@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Endless Dreams · 运镜台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10141d;color:#eef4ff;font:14px system-ui;display:grid;grid-template-rows:56px minmax(320px,1fr) 52px 210px;min-height:660px;height:100dvh;--edge:#303748;--mint:#79ead7}
+header,nav,footer,.row{display:flex;align-items:center;gap:10px}header,nav{padding:0 18px;border-bottom:1px solid var(--edge)}header b{font-size:16px}header b:first-child{color:var(--mint);letter-spacing:1px}small,.muted{color:#aab6cb}small{font-size:12px}.push{margin-left:auto}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #374254;background:#202837;border-radius:6px;padding:6px 10px}button,select{cursor:pointer}button:hover,button.on{color:var(--mint);border-color:var(--mint)}button:disabled{opacity:.4;cursor:default}.primary,.primary:hover{background:var(--mint);border-color:transparent;color:#10222b;font-weight:650}main{display:grid;grid-template-columns:1fr 296px;min-height:0}
+#view{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:black}#view canvas{display:block;position:absolute;inset:0;margin:auto}#view small{position:absolute;z-index:1;left:16px;top:14px;color:#c7d3ed;text-shadow:0 1px 4px black;pointer-events:none}aside{padding:16px;overflow:auto;background:#171e2a;border-left:1px solid var(--edge)}label{display:grid;grid-template-columns:62px auto 67px;align-items:center;font-size:13px;gap:7px;margin:9px 0}input{width:100%;min-width:0;font:13px ui-monospace,monospace;accent-color:var(--mint);padding:5px}input[type=range]{padding:0;margin:0}hr{border:0;border-top:1px solid var(--edge);margin:13px 0}
+nav{border-top:1px solid var(--edge);gap:7px}output{color:var(--mint);font:16px ui-monospace,monospace}#timeline{width:100%;height:100%;touch-action:none;cursor:crosshair}dialog{color:inherit;border:1px solid var(--edge);border-radius:10px;background:#192131;width:min(510px,95vw)}dialog::backdrop{background:#050810ac}textarea{width:100%;height:160px;font:13px monospace}p{line-height:1.65}#msg{display:block;margin-top:10px}button{white-space:nowrap}
+@media(max-width:900px){header small,nav small,.brand{display:none}header,nav{padding:0 6px;gap:4px;overflow:auto}button,select{padding:6px}main{grid-template-columns:1fr 248px}aside{padding:10px}}
+@media(max-width:640px){body{height:auto;grid-template-rows:50px auto 48px 185px}main{grid-template-columns:1fr;grid-template-rows:56vw 270px}header b{font-size:13px}nav{grid-row:2}main{grid-row:3}}
+body:has(#chapters){grid-template-rows:52px 40px minmax(295px,1fr) 50px 180px}
+#chapters{display:flex;gap:5px;padding:4px 10px;overflow:auto;background:#182130}
+#chapters button{font-size:12px;flex:1;border-color:transparent;background:none}
+#chapters button.on{background:#214347}
+body.wide main{position:fixed;inset:0;z-index:4;display:block}
+.wide #view{width:100%;height:100%}.wide aside,.wide #view small{display:none}
+@media(max-width:640px){body:has(#chapters){grid-template-rows:50px 40px 48px auto 185px}body:has(#chapters) main{grid-row:4}body:has(#chapters) nav{grid-row:3}}
+</style>
+<header><b class="brand">◈ REM</b><b>Endless Dreams</b><small>Midnight Ver.　/　运镜台</small><button class="push" id="undo">撤销</button><button id="load">导入</button><button id="save">导出镜头</button><button class="primary" id="ai">✧ AI 提案</button></header>
+<main><div id="view"><small>琴台预演　/　16∶9　　拖动取景 · 滚轮调视角</small></div>
+<aside><div class="row"><b id="mode">当前机位</b><button id="lock" class="push">锁定</button></div>
+<label style="grid-template-columns:88px 1fr">帧时间 / 秒<input id="stamp" type="number" min="0" max="242.798" step=".001"></label><div id="params"></div>
+<div class="row">出段<select id="ease"><option value="smooth">缓入缓出</option><option value="linear">匀速</option><option value="cut">保持后切</option></select></div>
+<hr><div class="row"><button class="primary" id="add">＋ 写入关键帧</button><button id="del">移除</button><button id="reset">还原</button></div>
+<small id="msg">改动后写入关键帧。方向键逐帧，空格播放。</small></aside></main>
+<nav><button id="prev" title="上一关键帧">◀│</button><button id="play" class="primary">▶ 播放</button><button id="next" title="下一关键帧">│▶</button><output></output><small>/ 04:02.798</small>
+<button id="vocal" class="on" aria-label="原唱" aria-pressed="true" title="切换原唱与 MIDI 钢琴（M）">♫ 原唱</button>
+<select id="rate"><option>0.5×</option><option selected>1×</option><option>1.5×</option></select>
+<button id="a">设入点</button><button id="b">设出点</button><button id="loop">循环</button>
+<button class="push" id="minus">−</button><button id="all">全曲</button><button id="plus">＋</button></nav>
+<canvas id="timeline"></canvas>
+<dialog><b id="title"></b><p id="explain"></p><textarea spellcheck="false"></textarea><p id="error"></p>
+<footer><button id="cancel">取消</button><button id="context">复制给 AI</button><button class="primary push" id="audition">试听提案</button></footer></dialog>
+<audio id="original" preload="auto" src="data:audio/mpeg;base64,/*SOUND_DATA*/"></audio>
+<audio id="piano" preload="auto" src="data:audio/mpeg;base64,/*PIANO_DATA*/"></audio>
+<script>/*THREE_LIB*/</script><script>const data=/*SCENE_DATA*/;
+/*APP_CODE*/</script></html>

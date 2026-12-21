@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REM · 和弦连线实验</title>
+<style>
+*{box-sizing:border-box}body{background:#090f19;color:#ebf2ff;font:15px system-ui;margin:0}main{max-width:1120px;margin:auto;padding:4vh 4vw}
+header,nav,footer,.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+b{color:#70efdc;letter-spacing:2px}h1{font-size:27px;margin:7px 0 14px}button,select{font:inherit;color:inherit;background:#162237;border:1px solid #30415b;padding:9px 14px;border-radius:8px;cursor:pointer}button[aria-pressed=true]{color:#071b20;background:#72ebd9;font-weight:600}button:hover{border-color:#72ebd9}
+section{background:#101b2c;border:1px solid #283951;border-radius:16px;overflow:hidden}nav,footer{padding:15px 20px;color:#afc0d9}select{padding:5px 9px;margin-left:5px}svg{display:block;width:100%;background:#0c1524;touch-action:none}text{font:16px system-ui;fill:#b6c8df;text-anchor:middle;pointer-events:none}.note{cursor:ns-resize}.note:hover{stroke:white;stroke-width:3}p{color:#acbfd8;line-height:1.7}#stats{font-variant-numeric:tabular-nums;color:#f4f8ff}summary{cursor:pointer;color:#8de1d9}
+</style>
+<main>
+<header><div><b>◇ REM　/　连线实验室</b><h1>和弦之间，线怎么走？</h1></div>
+<div class="controls"><button id="normal">均衡分合</button><button id="single">Soma3 · 单入继承</button></div></header>
+<section><nav id="counts"></nav>
+<svg id="graph" viewBox="0 0 960 440" aria-label="三个时刻的音符连线，时间向右，纵向拖动圆点可重新分配"></svg>
+<footer><span id="stats"></span><div><button id="play">▶ 演示走线</button> <button id="reset">还原</button></div></footer></section>
+<p id="rule"></p><p>时间从左往右。拖动音符上下换位，观察分叉和收线的位置。颜色表示线的来源，空心外圈表示在这里收尾。曲线仅示意拓扑。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), svg=$('graph'), palette=['#65e6df','#ffbe74','#b59aff','#fc8baa','#83bcff','#cbef94','#f5df73','#79d4ff']
+let single=location.hash==='#single',cols=[],drag=null,edges=[],animation=0
+const X=i=>96+384*i
+function column(i,n){
+ return Array.from({length:n},(_,j)=>({x:X(i),y:n===1?238:86+j*304/(n-1),id:'ABC'[i]+(j+1),color:palette[j]}))
+}
+// 有序匹配。较少一侧按顺序分配连续的一组，动态规划选择哪几组多拿一个。
+function match(A,B,unique){
+ const reverse=A.length>B.length&&!unique
+ const [a,b]=reverse?[B,A]:[A,B], q=Math.floor(b.length/a.length), memo=new Map()
+ function best(i,j){
+  if(i===a.length)return {cost:j===b.length?0:Infinity,pairs:[]}
+  const key=i+','+j
+  if(memo.has(key))return memo.get(key)
+  let win={cost:Infinity,pairs:[]}
+  for(const k of [q,q+1]){
+   if(j+k>b.length)continue
+   const group=b.slice(j,j+k),tail=best(i+1,j+k)
+   const cost=group.reduce((sum,v)=>sum+(a[i].y-v.y)**2,tail.cost)
+   if(cost<win.cost)win={cost,pairs:group.map(v=>reverse?[v,a[i]]:[a[i],v]).concat(tail.pairs)}
+  }
+  memo.set(key,win);return win
+ }
+ return best(0,0).pairs
+}
+function draw(){
+ cancelAnimationFrame(animation);$('play').textContent='▶ 演示走线'
+ const sorted=cols.map(c=>[...c].sort((a,b)=>a.y-b.y))
+ const pairs=[match(sorted[0],sorted[1],single),match(sorted[1],sorted[2],single)]
+ edges=pairs.flat()
+ let html=''
+ for(let y=48;y<430;y+=38)html+='<path d="M0 '+y+'H960" stroke="#18273c"/>'
+ sorted.forEach((col,i)=>{
+  html+='<text x="'+X(i)+'" y="31">'+['A · 起始','B · 下一拍','C · 再下一拍'][i]+'</text><path d="M'+X(i)+' 48V420" stroke="#33435d" stroke-dasharray="4 6"/>'
+  for(const p of col){
+   const incoming=edges.filter(e=>e[1]===p)
+   if(i)p.color=incoming.length===1?incoming[0][0].color:'#e1e9f7'
+   p.stop=i<2&&!edges.some(e=>e[0]===p)
+  }
+ })
+ for(const [a,b] of edges){
+  const path='M'+a.x+' '+a.y+' C'+(a.x+162)+' '+a.y+' '+(b.x-162)+' '+b.y+' '+b.x+' '+b.y
+  html+='<path class="edge" d="'+path+'" fill="none" stroke="'+a.color+'" stroke-width="2.6" opacity=".82"/>'
+ }
+ for(const p of cols.flat()){
+  html+='<circle cx="'+p.x+'" cy="'+p.y+'" r="16" fill="'+p.color+'" fill-opacity=".11" stroke="'+p.color+'" stroke-opacity="'+(p.stop?1:.22)+'"/><circle class="note" data-id="'+p.id+'" cx="'+p.x+'" cy="'+p.y+'" r="8" fill="'+p.color+'"/><text style="paint-order:stroke;stroke:#0c1524;stroke-width:5" x="'+(p.x+(p.x===864?34:-34))+'" y="'+(p.y-12)+'">'+p.id+'</text>'
+ }
+ svg.innerHTML=html
+ $('stats').textContent=pairs.map((e,i)=>['A → B','B → C'][i]+'　'+e.length+' 条').join('　　 ')+'　　 中途收尾 '+cols.flat().filter(p=>p.stop).length+' 个'
+ $('rule').textContent=single?'单入继承　每个终点恰好一条入线。分叉复制父线的类型，起点过多时按位置选出继续的线，其余在当拍收尾。':'均衡分合　每个音都参与。先让负载差不超过一条，再尽量缩短纵向距离。多线汇合用白点表示，后续从这里重新起线。'
+ $('normal').ariaPressed=String(!single);$('single').ariaPressed=String(single)
+}
+function reset(){
+ cols=[3,5,2].map((n,i)=>column(i,n))
+ $('counts').innerHTML=cols.map((c,i)=>'<label>'+'ABC'[i]+' 音数<select>'+palette.map((_,j)=>'<option '+(j+1===c.length?'selected':'')+'>'+(j+1)+'</option>').join('')+'</select></label>').join('')
+ document.querySelectorAll('select').forEach((el,i)=>el.onchange=()=>{cols[i]=column(i,+el.value);draw()})
+ draw()
+}
+$('normal').onclick=()=>{single=false;draw()};$('single').onclick=()=>{single=true;draw()};$('reset').onclick=reset
+svg.onpointerdown=e=>{drag=cols.flat().find(p=>p.id===e.target.dataset.id);if(drag)svg.setPointerCapture(e.pointerId)}
+svg.onpointermove=e=>{
+ if(!drag)return
+ const y=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).y
+ drag.y=Math.max(70,Math.min(404,y))
+ const order=[...cols['ABC'.indexOf(drag.id[0])]].sort((a,b)=>a.y-b.y)
+ order.forEach((p,i)=>p.y=Math.min(404-39*(order.length-1-i),Math.max(p.y,i?order[i-1].y+39:70)))
+ draw()
+}
+svg.onlostpointercapture=()=>drag=null
+$('play').onclick=()=>{
+ draw();const start=performance.now()
+ const paths=[...svg.querySelectorAll('.edge')].map((path,i)=>{
+  const marker=document.createElementNS(svg.namespaceURI,'circle')
+  marker.setAttribute('r',6);marker.setAttribute('fill','#fff');svg.append(marker)
+  return {path,marker,offset:edges[i][0].x===96?0:1,length:path.getTotalLength()}
+ })
+ function tick(t){
+  const u=(t-start)/1400
+  for(const {path,marker,offset,length} of paths){
+   const v=u-offset,p=path.getPointAtLength(length*Math.max(0,Math.min(1,v)))
+   marker.setAttribute('cx',p.x);marker.setAttribute('cy',p.y);marker.style.opacity=v>=0&&v<1?1:0
+  }
+  if(u<2)animation=requestAnimationFrame(tick);else draw()
+ }
+ animation=requestAnimationFrame(tick)
+}
+reset()
+</script></html>

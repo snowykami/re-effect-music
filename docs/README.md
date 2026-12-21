@@ -1,0 +1,15 @@
+# REM · AI 知识库
+
+日常操作见[首页快捷键](../README.md#快捷键)。预览、试听和验收统一在 Minecraft 中完成。
+
+| 任务 | 资料 |
+| --- | --- |
+| 构建、实机验证、接入新曲 | [导演模式](director.md) · [客户端与光影](minecraft.md) |
+| 查故障原因、解决方案与复验时间点 | [制作与导出排错记录](troubleshooting.md) |
+| 分发作品 | [一键打包整合包](modpack.md) |
+| 制作地图、核对坐标 | [场景与存档](scene.md) |
+| 粒子线、和弦与歌词 | [并发连线与曲线继承](particle-lines.md) |
+| 找谱、扒谱、查曲目资料 | [音乐索引](music/README.md) · [资源站](music/sources.md) · [转录](music/transcription.md) |
+| 追溯历史方案 | [设计](DESIGN.md) · [交接](HANDOFF.md) · [旧运镜台](camera.md) · [Remotion](remotion.md) |
+
+创作参考为 [SnowyKami 的早期作品](https://www.bilibili.com/video/BV1B1421t7i3/)。历史文档中的试听与校时流程以当前[导演模式](director.md)为准。

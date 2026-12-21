@@ -1,0 +1,38 @@
+{
+  "id": "rem_dreams",
+  "title": "Endless Dreams · Midnight Ver.",
+  "name": "REM Endless Dreams",
+  "version": "0.1.0",
+  "class": "rem.dreams.Dreams",
+  "map": "Endless-Dreams",
+  "legacyDirector": false,
+  "save": "Midnight-Stage",
+  "prepare": ["studio/build.py", "--mc"],
+  "assetEnv": ["REM_ENDLESS_DREAMS_AUDIO", "REM_SOUNDFONT"],
+  "testProbe": "Probe",
+  "packTracks": [],
+  "defaultAudioMode": "note",
+  "performanceMidi": "music/local/midnight-aligned.mid",
+  "exportTracks": ["piano", "original"],
+  "tracks": ["piano", "original", "mix", "lead", "backing"],
+  "trackNames": {
+    "piano": "钢琴",
+    "original": "原唱",
+    "mix": "原曲＋红石",
+    "lead": "主旋律",
+    "backing": "伴奏"
+  },
+  "mixes": {
+    "mix": {"piano": 1.0, "original": 0.6}
+  },
+  "orbitTurnsPerBeat": 3.0,
+  "sections": [
+    [0, "月下琴台"],
+    [41.8, "灯桥引路"],
+    [81.91, "星河疾行"],
+    [105, "星雨落湖"],
+    [125.08, "折线浮岛"],
+    [165.13, "星云对奏"],
+    [209.17, "归潮"]
+  ]
+}

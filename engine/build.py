@@ -1,0 +1,199 @@
+"""按作品构建 REM 模组及演出数据。"""
+import argparse, json, math, os, re, subprocess, sys, tempfile
+from pathlib import Path
+import sprites, stage
+from workspace import root, out, project, projects, select, slug, list_projects, configured
+from runtime import discover
+
+def compile_to(target, sources, extra=''):
+    jdk,cp=discover().jdk,discover().cp
+    target.mkdir(parents=True,exist_ok=True)
+    subprocess.run([jdk/'javac','-encoding','UTF-8','--release','25','-proc:none','-cp',cp+extra,'-d',target,*sources],check=True)
+
+def build(configs):
+    out.mkdir(exist_ok=True,parents=True)
+    jdk,version=discover().jdk,discover().version
+    iris=next((version/'mods').glob('iris-fabric-*.jar'),None)
+    if not iris:
+        raise SystemExit(f'未找到 Iris，请检查 {version / "mods"}')
+    with tempfile.TemporaryDirectory() as tmp:
+        classes=Path(tmp)/'engine'
+        compile_to(classes,[*(root/'core/src').rglob('*.java'),*(root/'engine/src').rglob('*.java')],
+                   os.pathsep+str(iris))
+        data=dict(schemaVersion=1,id='rem_engine',version='0.1.0',name='REM Engine',environment='client',
+                  depends=dict(minecraft='26.3',java='>=25'),mixins=['rem.mixins.json'])
+        (classes/'fabric.mod.json').write_text(json.dumps(data))
+        (classes/'rem.mixins.json').write_text(json.dumps(dict(required=True,package='rem.client.mixin',
+            client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin'],injectors=dict(defaultRequire=1))))
+        sprites.generate(classes)
+        stage.sounds(classes)
+        (out/'THIRD_PARTY_LICENSES.txt').write_text(stage.licenses(),encoding='utf-8')
+        stage.shader(out/"REM-Stage.zip")
+        engine=out/'rem-engine.jar'
+        subprocess.run([jdk/'jar','cf',engine,'-C',classes,'.'],check=True)
+        for config in configs:
+            project=json.loads(config.read_text(encoding='utf-8'))
+            song=Path(tmp)/project['id']
+            compile_to(song,list((config.parent/'src').rglob('*.java')),os.pathsep+str(engine))
+            (song/'fabric.mod.json').write_text(json.dumps(dict(schemaVersion=1,id=project['id'],
+                version=project['version'],name=project['name'],environment='client',
+                depends=dict(rem_engine='>=0.1.0'),entrypoints={'rem:project':[project['class']]})))
+            jar=out/(project['id'].replace('_','-')+'.jar')
+            subprocess.run([jdk/'jar','cf',jar,'-C',song,'.'],check=True)
+
+def assets(config):
+    work=config.parent
+    project=json.loads(config.read_text(encoding='utf-8'))
+    folder=out/'rem'/work.parent.name
+    folder.mkdir(parents=True,exist_ok=True)
+    score=json.loads(subprocess.check_output(['node',work/'export.cjs']))
+    score['audioTracks']=project['tracks']
+    score['trackNames']=project.get('trackNames',{})
+    render_tracks(folder,project['tracks'],project.get('mixes',{}))
+    if score.get('lyrics'):
+        import captions
+        score['captions']=captions.render(score.pop('lyrics'),score.pop('translations',{}),
+                                            japanese=score.pop('japanese',{}))
+    score=json.dumps(score,ensure_ascii=False,separators=(',',':')).encode()
+    with tempfile.NamedTemporaryFile(dir=folder,delete=False) as temp:
+        temp.write(score)
+    Path(temp.name).replace(folder/'show.json')
+
+def render_tracks(folder,tracks,mixes):
+    sources=set(tracks)-mixes.keys()
+    if not all(re.fullmatch(r'[a-zA-Z0-9_-]+',name) for name in tracks) or not mixes.keys()<=set(tracks):
+        raise ValueError('请检查音轨标识和混音名称')
+    for name,weights in mixes.items():
+        if not weights or not weights.keys()<=sources or not all(
+            type(v) in (int,float) and math.isfinite(v) and v>=0 for v in weights.values()
+        ) or not any(weights.values()):
+            raise ValueError(f'{name} 需要有效的源音轨和非负增益')
+    for track in sources:
+        source=out/'assets'/folder.name/(track+'.mp3')
+        dest=folder/(track+'.pcm')
+        if not dest.exists() or dest.stat().st_mtime<source.stat().st_mtime:
+            subprocess.run(['ffmpeg','-v','error','-y','-i',source,'-f','s16le','-ac','2','-ar','48000',dest.with_suffix('.pcm.part')],check=True)
+            dest.with_suffix('.pcm.part').replace(dest)
+
+    # 在同一采样时间轴上混音，切轨和定位沿用单轨播放器。
+    for name,weights in mixes.items():
+        cmd=['ffmpeg','-v','error','-y']
+        for track in weights:
+            cmd+=['-f','s16le','-ar','48000','-ac','2','-i',folder/(track+'.pcm')]
+        gains=' '.join(map(str,weights.values()))
+        filters=(f"amix=inputs={len(weights)}:weights='{gains}':normalize=0:dropout_transition=0,"
+                 "alimiter=limit=0.97:level=false:latency=true")
+        dest=folder/(name+'.pcm')
+        temp=dest.with_suffix('.pcm.part')
+        subprocess.run(cmd+['-filter_complex',filters,'-f','s16le',temp],check=True)
+        temp.replace(dest)
+
+def sync_ide():
+    env=discover()
+    version,jdk,libs=env.version,env.jdk,env.libs
+    scenes=[str(d.relative_to(root)) for p in projects() for d in [p.parent.parent/'scene'] if d.exists()]
+    music=[str(d.relative_to(root)) for p in projects() for d in [p.parent.parent/'music'] if d.exists()]
+    vscode = root / '.vscode'
+    vscode.mkdir(exist_ok=True)
+    settings_path = vscode / 'settings.json'
+    settings = json.loads(settings_path.read_text(encoding='utf-8')) if settings_path.exists() else {}
+    ide_libs = [p for p in libs if '-natives-' not in p.name]
+    for pattern in ('iris-fabric-*.jar', 'replaymod-*.jar', 'fabric-api-*.jar'):
+        for jar in sorted((version / 'mods').glob(pattern)):
+            if jar not in ide_libs:
+                ide_libs.append(jar)
+    source_paths = [
+        'core/src',
+        'engine/src',
+        'engine/render',
+        'engine/test',
+        *(str((p.parent / 'src').relative_to(root)) for p in projects()),
+        *scenes,
+        'experiments',
+    ]
+    settings.update({
+        'python.defaultInterpreterPath': '${workspaceFolder}/.venv/'+('Scripts/python.exe' if os.name=='nt' else 'bin/python'),
+        'python.analysis.extraPaths': [
+            'engine',
+            'studio',
+            *scenes,
+            *music,
+        ],
+        'java.configuration.runtimes': [
+            {
+                'name': 'JavaSE-25',
+                'path': str(jdk.parent),
+                'default': True,
+            }
+        ],
+        'java.project.sourcePaths': source_paths,
+        'java.project.outputPath': 'engine/out/ide-bin',
+        'java.project.referencedLibraries': [str(p) for p in ide_libs],
+    })
+    settings_path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + '\n',encoding='utf-8')
+
+
+def prepare(config, force=False, data_only=False):
+    info=project(config)
+    name=slug(config)
+    work=config.parent.parent
+    folder=out/'rem'/name
+    source=out/'assets'/name
+    def stale(outputs, inputs):
+        if force or not all(p.is_file() for p in outputs):
+            return True
+        limit=min(p.stat().st_mtime_ns for p in outputs)
+        return any(p.is_file() and p.stat().st_mtime_ns>limit for p in inputs)
+
+    common=[config,Path(__file__),root/'.env',root/'engine/workspace.py']
+    jars=[out/'rem-engine.jar',out/(info['id'].replace('_','-')+'.jar')]
+    java=[p for directory in (root/'engine/src',root/'core/src',config.parent/'src')
+          for p in directory.rglob('*.java')]
+    if not data_only and stale(jars,common+java+[root/'engine/sprites.py',root/'engine/stage.py',root/'engine/runtime.py']):
+        print('编译模组',name,flush=True)
+        build([config])
+    inputs=common+list((work/'music').glob('*.py'))+list((work/'music/local').glob('*.mid'))
+    inputs.extend((work/'music/local').glob('*.ttml'))
+    inputs.extend((work/'music/local').glob('*.json'))
+    inputs.extend((work/'scene').glob('*.zip'))
+    command=info.get('prepare')
+    if command:
+        inputs.append(root/command[0])
+    mp3=[source/(t+'.mp3') for t in info['tracks'] if t not in info.get('mixes',{})]
+    marker=source/'.prepared'
+    for key in info.get('assetEnv',[]):
+        path=configured(key)
+        if path:
+            inputs.append(path)
+    signature=json.dumps([os.getenv(k) for k in info.get('assetEnv',[])])
+    changed=not marker.exists() or marker.read_text(encoding='utf-8')!=signature
+    if command and not data_only and (changed or not all(p.exists() for p in mp3) or stale([marker],inputs)):
+        print('准备素材',name,flush=True)
+        venv=root/'.venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
+        interpreter=venv if venv.is_file() and sys.prefix==sys.base_prefix else sys.executable
+        subprocess.run([interpreter,root/command[0],*command[1:]],cwd=root,check=True)
+        marker.write_text(signature,encoding='utf-8')
+    files=[folder/'show.json',*(folder/(t+'.pcm') for t in info['tracks'])]
+    deps=common+list(config.parent.glob('*.json'))+list(source.glob('*'))+list(config.parent.rglob('*.cjs'))+list(config.parent.rglob('*.js'))
+    deps+=list((root/'studio').glob('*.js'))+[root/'engine/captions.py']
+    if data_only or not all(f.is_file() for f in files) or stale(files[:1],deps):
+        print('更新演出数据',name,flush=True)
+        assets(config)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('workspace',nargs='?')
+    parser.add_argument('--list',action='store_true',help='列出作品')
+    parser.add_argument('--all',action='store_true',help='构建全部已配置的作品')
+    parser.add_argument('--data-only',action='store_true',help='使用现有素材，仅导出演出数据和更新过的音轨')
+    parser.add_argument('--ide',action='store_true',help='更新 IDE 配置')
+    args=parser.parse_args()
+    if args.list:
+        list_projects()
+    elif args.ide:
+        sync_ide()
+    else:
+        if args.all and args.workspace:
+            parser.error('不能同时选择单个作品和全部作品')
+        for config in projects() if args.all else [select(args.workspace,interactive=True)]:
+            prepare(config,force=True,data_only=args.data_only)

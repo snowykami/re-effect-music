@@ -1,0 +1,53 @@
+package rem.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.util.HashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.*;
+import net.minecraft.client.renderer.entity.DisplayRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
+import rem.api.Project;
+
+/** 每个材质每帧只解析一次，所有模型都不进入存档。 */
+public final class StageModels implements Project.Models {
+    private final PoseStack stack;
+    private final SubmitNodeCollector nodes;
+    private final Vec3 eye;
+    private final HashMap<String,BlockModelRenderState> models=new HashMap<>();
+    public StageModels(PoseStack stack,SubmitNodeCollector nodes,Vec3 eye) {
+        this.stack=stack;
+        this.nodes=nodes;
+        this.eye=eye;
+    }
+    private BlockModelRenderState resolve(String name) {
+        var model=new BlockModelRenderState();
+        var block=BuiltInRegistries.BLOCK.getValue(Identifier.parse(name));
+        new BlockModelResolver(Minecraft.getInstance().getModelManager())
+            .update(model,block.defaultBlockState(),DisplayRenderer.BLOCK_DISPLAY_CONTEXT);
+        return model;
+    }
+    public void block(String material,double x,double top,double z,double width,double height,double depth,double pitch) {
+        render(material,x,top,z,width,height,depth,pitch,0xd000d0);
+    }
+    public void luminous(String material,double x,double top,double z,double width,double height,double depth,double pitch,double intensity) {
+        // 发光模型使用满方块光，天空光通道传递亮度包络。
+        int level=(int)Math.round(15*Math.clamp(intensity,0,1));
+        render(material,x,top,z,width,height,depth,pitch,(level<<20)|0xf0);
+    }
+    private void render(String material,double x,double top,double z,double width,double height,double depth,double pitch,int light) {
+        if(eye.distanceToSqr(x,top,z)>384*384) return;
+        var model=models.computeIfAbsent(material,this::resolve);
+        stack.pushPose();
+        stack.translate(x-eye.x,top-eye.y,z+depth-eye.z);
+        stack.rotate(Axis.XP,(float)pitch);
+        stack.translate(0,-height,-depth);
+        stack.scale((float)width,(float)height,(float)depth);
+        model.submit(stack,nodes,light,OverlayTexture.NO_OVERLAY,0);
+        stack.popPose();
+    }
+}

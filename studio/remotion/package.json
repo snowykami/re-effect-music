@@ -1,0 +1,24 @@
+{
+  "name": "rem-midnight",
+  "private": true,
+  "scripts": {
+    "prepare-assets": "uv run ../build.py --studio",
+    "studio": "remotion studio src/index.tsx",
+    "render": "remotion render src/index.tsx",
+    "still": "remotion still src/index.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.545",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.545",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.160.0",
+    "typescript": "5.9.3"
+  }
+}
