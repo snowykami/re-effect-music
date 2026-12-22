@@ -1,5 +1,6 @@
 """只在本机预览目录生成派生光影，保留原始 BSL。"""
 
+import re
 from pathlib import Path
 from stage import select_shader
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -7,8 +8,47 @@ from zipfile import ZipFile, ZIP_DEFLATED
 BASE = "BSL_v10.1.10.zip"
 PACK = "REM-Midnight.zip"
 
+FEATURES = {
+    "shadows": ("阴影", rb"#define SHADOW", b"//#define SHADOW"),
+    "reflections": ("BSL 反射", rb"#define REFLECTION 2", b"#define REFLECTION 0"),
+    "clouds": ("云层", rb"#define CLOUDS 2", b"#define CLOUDS 0"),
+}
 
-def prepare(game, dream=False, *, source=None):
+
+def preview_disabled(value):
+    value = (value or "fast").strip().lower()
+    if value == "full":
+        return set()
+    if value == "fast":
+        return set(FEATURES)
+    enabled = {item.strip() for item in value.split(",")}
+    if not enabled <= FEATURES.keys():
+        raise ValueError("预览光影请填 fast、full 或用逗号分隔的 shadows、reflections、clouds")
+    return FEATURES.keys() - enabled
+
+
+def preview_settings(data, disabled):
+    for key in disabled:
+        label, old, new = FEATURES[key]
+        pattern = rb"(?m)^([ \t]*)" + re.escape(old) + rb"(?=[ \t\r]|$)"
+        data, count = re.subn(pattern, rb"\1" + new, data)
+        if count != 1:
+            raise ValueError(f"无法唯一定位 BSL 的{label}设置，请检查光影版本")
+    return data
+
+
+# 导出用全局演出帧驱动 BSL 的时间、抖动和反射采样，包含 lib 下的共享代码。
+_CLOCKS = {
+    b"frameTimeCounter": b"remStageSeconds",
+    b"frameTime": b"remFrameDuration",
+    b"frameCounter": b"remFrameIndex",
+    b"framemod2": b"remPhase2",
+    b"framemod8": b"remPhase8",
+}
+_CLOCK_TOKEN = re.compile(rb"\b(" + b"|".join(_CLOCKS) + rb")\b")
+
+
+def prepare(game, dream=False, *, source=None, exporting=False, disabled=()):
     folder = game / "shaderpacks"
     base = source or folder / BASE
     if not base.is_file():
@@ -20,17 +60,10 @@ def prepare(game, dream=False, *, source=None):
     ):
         for name in src.namelist():
             data = src.read(name)
-            # 逐帧导出时按成片秒数驱动风、叶影与水波，交互预览沿用 BSL 时钟。
-            if name.startswith("shaders/program/") and name.endswith(".glsl"):
-                for source in (b"frameTimeCounter", b"float(worldTime) * 0.05"):
-                    old = b"float time = " + source + b" * ANIMATION_SPEED;"
-                    data = data.replace(
-                        old,
-                        b"uniform float remStageSeconds;\nfloat time = "
-                        b"(remStageSeconds >= 0.0 ? remStageSeconds : "
-                        + source
-                        + b") * ANIMATION_SPEED;",
-                    )
+            if exporting and name.endswith(".glsl"):
+                data = data.replace(b"float(worldTime) * 0.05 * ANIMATION_SPEED",
+                                    b"frameTimeCounter * ANIMATION_SPEED")
+                data = _CLOCK_TOKEN.sub(lambda match: _CLOCKS[match[0]], data)
             if dream and name == "shaders/program/composite5.glsl":
                 anchor = b"#if BLOOM_CONTRAST == 0"
                 if data.count(anchor) != 1:
@@ -59,6 +92,7 @@ def prepare(game, dream=False, *, source=None):
                 lights=b"".join(f"uniform vec4 remLight{i};\n".encode() for i in range(16))
                 data=data[:pos]+lights+Path(__file__).with_name("water.glsl").read_bytes()+data[pos:]
             if name == "shaders/lib/settings.glsl":
+                data = preview_settings(data, disabled)
                 data = data.replace(b"#define AURORA 0", b"#define AURORA 2")
             if name == "shaders/lib/atmospherics/clouds.glsl":
                 start = data.index(b"float AuroraSample(")

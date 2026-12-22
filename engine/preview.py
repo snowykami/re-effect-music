@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import shaderpack
+import encoding
 import argparse, json, math, shutil, subprocess, tempfile
 import os, sys
 from workspace import root, out, select, slug, project, list_projects, game_dir
@@ -15,23 +16,38 @@ parser.add_argument('--last',action='store_true',help='打开上次启动的工�
 parser.add_argument('--doctor',action='store_true',help='检查本机路径和当前作品')
 parser.add_argument('--rebuild',action='store_true',help='重新编译模组并准备作品数据')
 parser.add_argument("--dream", action="store_true", help="在独立实例试用蓝紫柔光")
+parser.add_argument("--effects", metavar="效果", help="开发预览光影，默认 fast，可填 full 或要开启的 shadows,reflections,clouds")
 parser.add_argument("--test", action="store_true", help="在临时存档实测")
 parser.add_argument(
     "--isolated", action="store_true", help="在独立临时目录启动带音频的预览副本"
 )
+parser.add_argument("--warmup", type=float, default=2.0, help="分段导出前预跑的秒数，默认 2 秒")
+parser.add_argument("--backend", choices=("opengl", "vulkan"), help="为独立导出实例指定图形后端，省略时由游戏选择")
 parser.add_argument("--at", type=float, default=0, help="打开时定位到指定秒数")
+parser.add_argument("--encoder", choices=["auto","cpu","videotoolbox","nvenc"],default="auto",help="自动探测 macOS VideoToolbox 或其他平台 NVENC，失败时使用软件编码")
 parser.add_argument("--background", action="store_true", help="进入演出后隐藏导出窗口，终端显示进度")
 parser.add_argument(
     "--render", type=int, metavar="FRAMES", help="在隔离实例逐帧导出，默认 1080p60"
 )
 parser.add_argument("--stage", type=Path, help="在独立预览中使用指定的候选存档")
 quality = parser.add_mutually_exclusive_group()
-quality.add_argument("--uhd", action="store_true", help="3840×2160 120 帧，HEVC 50 Mbps")
+quality.add_argument("--uhd", action="store_true", help="3840×2160 120 帧，HEVC Main 10，硬编目标 150 Mbps")
 quality.add_argument("--qhd", action="store_true", help="2560×1440 60 帧，H.264 目标 50 Mbps")
 quality.add_argument(
     "--master", action="store_true", help="2560×1440 120 帧，RGB 无损母版"
 )
 args = parser.parse_args()
+if args.effects is not None and (args.render is not None or args.test):
+    parser.error("--effects 仅用于开发预览，测试和导出始终使用完整光影")
+disabled = set()
+if args.render is None and not args.test:
+    default = "full" if args.dream else os.getenv("REM_PREVIEW_EFFECTS")
+    try:
+        disabled = shaderpack.preview_disabled(args.effects if args.effects is not None else default)
+    except ValueError as error:
+        parser.error(str(error))
+if args.backend and not args.render:
+    parser.error("--backend 仅用于逐帧导出")
 if args.background and not args.render:
     parser.error("--background 仅用于逐帧导出")
 if args.list:
@@ -47,7 +63,7 @@ env=discover()
 base,version,meta,jdk,cp=env.base,env.version,env.meta,env.jdk,env.cp
 if args.doctor:
     print(f'作品 {name}\nJDK {jdk.parent}\nMC {base}\n版本 {env.profile}\n实例 {version}\n地图 {template}\n存档 {game_dir(config)/"saves"/save}')
-    for pattern in ('iris-fabric-*.jar','sodium-*.jar','fabric-api-*.jar','replaymod-*.jar'):
+    for pattern in ('iris-fabric-*.jar','sodium-*.jar','fabric-api-*.jar'):
         print(pattern, next((version/'mods').glob(pattern),'未找到'))
     print('本地光影',shaderpack.PACK,'原包',version/'shaderpacks'/shaderpack.BASE,(version/'shaderpacks'/shaderpack.BASE).is_file())
     raise SystemExit()
@@ -107,26 +123,38 @@ for jar in ("rem-engine.jar",info["id"].replace("_","-")+".jar"):
 extra = []
 sources = []
 if args.render:
+    if not math.isfinite(args.warmup) or args.warmup < 0:
+        parser.error("预热秒数必须是非负有限数")
+    warmup = math.floor(min(args.warmup, args.at) * fps + 1e-8)
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         parser.error("导出需要 FFmpeg")
-    replay = next((version / "mods").glob("replaymod-*.jar"),None)
-    if not replay:
-        parser.error("导出需要在所选实例的 mods 目录安装 Replay Mod")
-    shutil.copy2(replay,game/"mods"/replay.name)
-    (game / "config/replaymod.json").write_text(
-        json.dumps(dict(recording=dict(recordSingleplayer=False, indicator=False)))
-    )
+    encoder=args.encoder
+    if args.master and encoder not in ("auto","cpu"):
+        parser.error("RGB 无损母版需要软件编码")
+    if encoder=="auto":
+        encoder="cpu" if args.master else ("videotoolbox" if sys.platform=="darwin" else "nvenc")
+    codec=encoding.options(encoder,width,fps,args.master)
+    if encoder!="cpu":
+        test_cmd=[ffmpeg,"-v","error","-f","lavfi","-i",f"color=s={width}x{height}:r={fps},format=rgba",
+                  "-frames:v","3","-c:v",*codec.split(),"-f","null","-"]
+        if subprocess.run(test_cmd,capture_output=True).returncode:
+            if args.encoder!="auto":
+                parser.error(f"当前设备或 FFmpeg 不支持 {encoder} 的所选画质")
+            print("硬件编码不可用，使用软件编码")
+            codec=encoding.options("cpu",width,fps)
+    print("视频编码",codec.split()[0],flush=True)
     sources = list((root / "engine/render").rglob("*.java"))
     extra = [
         f"-Drem.frames={args.render}",
+        f"-Drem.warmup={warmup}",
+        f"-Drem.outputStart={args.at}",
         f"-Drem.background={str(args.background).lower()}",
         f"-Drem.ffmpeg={ffmpeg}",
         f"-Drem.width={width}",
         f"-Drem.height={height}",
         f"-Drem.fps={fps}",
-        f"-Drem.lossless={str(args.master).lower()}",
-        f"-Drem.videotoolbox={str(sys.platform=='darwin').lower()}",
+        f"-Drem.codec={codec}",
     ]
 world=game/"saves"/save
 if not world.exists():
@@ -134,7 +162,10 @@ if not world.exists():
     if not (source/'level.dat').is_file():
         parser.error(f'请先生成地图 {source} 或通过 --stage 指定存档')
     shutil.copytree(source,world)
-shaderpack.prepare(game, dream=args.dream, source=version/'shaderpacks'/shaderpack.BASE)
+print("本地光影", "已关闭 " + "、".join(v[0] for k,v in shaderpack.FEATURES.items() if k in disabled)
+      if disabled else "完整效果", flush=True)
+shaderpack.prepare(game, dream=args.dream, exporting=bool(args.render),
+                   source=version/'shaderpacks'/shaderpack.BASE, disabled=disabled)
 opts = game / "options.txt"
 if not opts.exists():
     extra.append("-Drem.initialView=32")
@@ -143,6 +174,8 @@ if not opts.exists():
     )
 if args.render:
     with opts.open("a") as f:
+        if args.backend:
+            f.write(f'preferredGraphicsBackend:"{args.backend}"\n')
         f.write("chatVisibility:2\nenableVsync:false\nmaxFps:260\n")
 if test:
     folder=game/'rem'/name
@@ -164,7 +197,7 @@ with tempfile.TemporaryDirectory() as temp:
     compile_to(
         classes,
         [root / "engine/test/rem/client" / (helper + ".java"), *sources],
-        os.pathsep + str(out / "rem-engine.jar") + (os.pathsep + str(replay) if args.render else ""),
+        os.pathsep + str(out / "rem-engine.jar"),
     )
     if args.render:
         (classes / "export.mixins.json").write_text(
@@ -172,7 +205,7 @@ with tempfile.TemporaryDirectory() as temp:
                 dict(
                     required=True,
                     package="rem.export",
-                    client=["RenderHook", "WriterAccess", "ExportMouse"],
+                    client=["RenderHook", "HiddenSurface", "ExportMouse", "StageAtlas", "StageSprite", "StageAmbience"],
                     injectors=dict(defaultRequire=1),
                 )
             )
@@ -199,9 +232,9 @@ with log.open("w") as stream:
     command = [
             jdk / "java",
             *(["-XstartOnFirstThread"] if sys.platform=="darwin" else []),
-            "-Xmx3G",
+            *(["-XX:MaxRAMPercentage=35"] if args.render else ["-Xmx3G"]),
             *extra,
-            f"-Drem.start={args.at}",
+            f"-Drem.start={max(0, args.at - warmup/fps) if args.render else args.at}",
             f"-Drem.save={save}",
             "-cp",
             cp,
@@ -240,12 +273,21 @@ with log.open("w") as stream:
         subprocess.run(command, cwd=game, stdout=stream, stderr=subprocess.STDOUT,
                        timeout=180 if test else None, check=True)
 report=log.read_text(encoding='utf-8',errors='replace')
+if args.render and args.backend and f"using graphics backend {args.backend}," not in report.lower():
+    raise RuntimeError(f"未确认启用指定的图形后端 {args.backend}，请检查 {log}")
 if f'Using shaderpack: {shaderpack.PACK}' not in report or 'disabling shaders' in report:
     raise RuntimeError(f'REM-Midnight 未正常加载，请查看 {log}')
 if args.render and f"REM exported {args.render}" not in report:
     raise RuntimeError(log)
 if args.render:
-    print("画面导出完成",game/"picture.mp4",flush=True)
+    picture=game/"picture.mp4"
+    if shutil.which("ffprobe"):
+        video=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0",
+            "-show_streams","-of","json",picture]))["streams"][0]
+        if (video["width"],video["height"],video["avg_frame_rate"],int(video["nb_frames"])) != (
+                width,height,f"{fps}/1",args.render):
+            raise RuntimeError(f"输出尺寸、帧率或帧数不符，请检查 {game/'export.log'}")
+    print("画面导出完成",picture,flush=True)
 if test and "REM passed" not in report:
     raise RuntimeError(log)
 

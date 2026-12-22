@@ -26,6 +26,6 @@
 
 运行 `uv run engine/preview.py --list` 查看作品。用 `uv run engine/preview.py endless-dreams` 启动，或用 `--last` 返回上次的作品。只有一个配置完整的作品时可以省略名称。
 
-换设备后先运行 `uv run engine/preview.py --doctor`。找不到路径时，复制 [.env.example](.env.example) 为 `.env` 填写本机配置。
+换设备请先按[另一台 Mac 的导出测试](docs/director.md#另一台-mac-的导出测试)准备客户端和本地素材。运行 `uv run engine/preview.py endless-dreams --doctor` 核对路径，找不到时复制 [.env.example](.env.example) 为 `.env` 填写本机配置。
 
 [首次构建](docs/director.md#构建和验证) · [打包整合包](docs/modpack.md) · [AI 知识库](docs/README.md)

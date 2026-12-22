@@ -1,6 +1,6 @@
 # 从录音或图形谱提取音乐事件
 
-[知识库](README.md) · [网上找谱](sources.md) · [Forest Mixtape 案例](forest-mixtape.md)
+[知识库](README.md) · [网上找谱](sources.md) · [选谱与对齐案例](../../works/forest-mixtape/README.md)
 
 先找一段同时包含清晰起音和容易听混的乐句，截取约 15–30 秒，记下截取起点。只为画面会用到的声部花时间。鼓点驱动灯光可以直接用事件时间，连续滑音驱动轨迹可以直接用音高曲线。
 
@@ -25,7 +25,7 @@
 2. 在 [MuseScore Studio](https://handbook.musescore.org/file-management/working-with-musicxml-files) 打开文件并播放，对照原谱逐小节检查。重点听左右手是否错位、装饰音和连音组是否挤占下一拍、变速是否生效。
 3. 保留校订后的 MusicXML 供脚本读取小节和声部，从 MuseScore 的文件菜单导出 MIDI 给音符事件和 DAW 使用。若只需快速试听，[PlayScore 2](https://www.playscore.co/blog/convert-sheet-music-to-midi/) 可直接导入 PDF 并导出 MIDI 和 MusicXML，需要 Professional 订阅。
 
-用[《挪德卡莱》](nod-krai.md)试识别时检查第 6、8 小节的六连音，第 17 小节的五连音和第 19 小节的 103 BPM。谱面识别准确后仍需另做录音对齐。
+复核连音组、谱号切换和中途变速时，可参考[《挪德卡莱》本地转换记录](../../works/nod-krai/README.md#本地转换实验)。谱面识别准确后仍需另做录音对齐。
 
 ## 已有软件时的捷径
 

@@ -2,6 +2,18 @@
 
 从仓库根目录执行 `uv run engine/preview.py endless-dreams`。追加 `--at 9.72` 定位到前奏首音，使用 `--isolated` 启动临时地图副本。独立启动器只用于本地单人世界，发布的 JAR 通过 I 手动打开。
 
+## 开发预览光影
+
+普通预览默认使用 `fast`，关闭 BSL 阴影、反射和云层，保留泛光和 REM 粒子水面反光。检查灯光、水面或天空时可按需开启，重新启动预览后生效。
+
+```sh
+uv run engine/preview.py endless-dreams --effects reflections
+uv run engine/preview.py endless-dreams --effects shadows,clouds
+uv run engine/preview.py endless-dreams --effects full
+```
+
+列表表示**开启**的项目。命令行优先于环境变量和仓库根目录的 `.env`。蓝紫柔光试色 `--dream` 默认全开，可显式指定 `--effects`。实机测试和正式导出固定使用完整光影，整合包配置独立。
+
 ## 工作区与设备
 
 `--list` 列出作品，`--last` 打开上次预览，`--doctor` 显示所选作品的设备路径和依赖。显式选择优先于 `REM_WORKSPACE`。只有一个项目时自动选择，多个项目时在终端选择。新实例放在 `engine/out/workspaces/<作品目录>/`，仅加载当前作品模组。已有的 Endless Dreams 实例继续使用 `engine/out/director`。启动不会覆盖已有存档。
@@ -16,31 +28,48 @@
 | `REM_MC_INSTANCE` | 包含 mods、shaderpacks 的目录，默认先看版本目录，再看 MC 根目录 |
 | `REM_BRAVURA`、`REM_SOUNDFONT` | BravuraText.otf 和 MS Basic.sf3 的文件路径 |
 | `REM_FONT_EN`、`REM_FONT_ZH`、`REM_FONT_JA` | 本地预览的英、中、日字体路径。默认下载并校验 EB Garamond Italic 和 Noto Sans CJK SC、JP |
-| `REM_ENDLESS_DREAMS_AUDIO` | 本地原曲 MP3 |
+| `REM_<作品>_AUDIO` 等 | 各作品在 `project.json` 的 `assetEnv` 中声明的本地音频/素材路径变量 |
 | `REM_WINDOW_SCALE` | 帧缓冲与窗口尺寸比，macOS 默认 2，其他系统默认 1 |
+| `REM_PREVIEW_EFFECTS` | 开发预览默认值，填 `fast`、`full` 或逗号分隔的 `shadows,reflections,clouds` |
 
 [操作与快捷键](../README.md#快捷键) · [知识库](README.md)
 
 仅在匹配的本地单人主世界、旁观模式下接管相机。长距离跳转等待区块到达，画面可能还需几帧完成网格绘制。Java Sound 按 48 kHz 输出位置计时，静音时使用单调时钟。变速会变调，未补偿外设延迟。交互预览不修改原版 TPS 或随机刻。极光跟随演出时间，交互预览中的水波和风动使用 BSL 时钟，导出时与演出同步并抑制布景樱叶的随机花瓣。原版实体仍按实际游戏刻推进，逐帧导出不会重放实体物理。
 
-新建的预览与导出实例默认使用 32 区块视距，已有实例保留自己的设置。试装琴台时运行 `uv run "experiments/piano_sets.py"`，随后用 `uv run "engine/preview.py" --stage "engine/out/sets/garden" --at 19` 预览花树水庭，改用 `organ` 可预览管风琴拱廊。两者都使用临时存档。
+新建的预览与导出实例默认使用 32 区块视距，已有实例保留自己的设置。本地预览和导出可在所选 MC 实例的 `shaderpacks/` 中放入 `BSL_v10.1.10.zip`（启动时自动生成本地微调光影），对外分发整合包则使用自研原创光影 `REM-Stage`。各作品的专属地图、琴台试装与光影微调选项见各自作品文档（例如 [Endless Dreams 场景文档](../works/endless-dreams/docs/scene.md)）。
 
-本地预览、实机测试、地图拍摄和视频导出默认使用 REM-Midnight。把 BSL_v10.1.10.zip 放入所选 MC 实例的 `shaderpacks/`，启动时自动生成微调版。`--dream` 可在独立副本试用额外的蓝紫柔光。运行 `uv run engine/preview.py --at 239.81` 查看修平后的海面，存档仍为 Midnight-Stage。
+## 另一台 Mac 的导出测试
+
+以下流程以 Endless Dreams 为例，从仓库根目录执行。仓库包含中英 TTML 和日语译文。客户端、光影原包、原曲、MIDI 和构建缓存需另行准备。
+
+1. 安装 uv、Node.js、FFmpeg 和 FluidSynth。已有 Homebrew 可用 `brew install uv node ffmpeg fluid-synth`。安装完整 JDK 25 和 MuseScore 4，后者提供 BravuraText.otf 与 MS Basic.sf3，也可用 `.env` 指向已有文件。仅运行 MC 导出不需要安装 Studio 的 npm 依赖。
+2. 在启动器安装 Minecraft Java 26.3 的 Fabric 实例，安装匹配的 Fabric API、Iris、Sodium，放入 `shaderpacks/BSL_v10.1.10.zip`，启动到主菜单一次以补齐资源。尽量使用与对照机相同的版本。
+3. 私下复制 `works/endless-dreams/music/local/` 下的 `midnight-rough.mid` 和 `kivo.mid` 到相同路径。另备同版原曲 MP3，在根目录 `.env` 填写 `REM_ENDLESS_DREAMS_AUDIO` 的本机路径。首次生成字幕会从 GitHub 下载字体，网络受限时同步旧机的 `engine/out/fonts/`。如已有私下传输的 `REM-private-endless-dreams.zip`，可在仓库根目录用 `unzip -n "$HOME/Downloads/REM-private-endless-dreams.zip"` 恢复谱面与字体，仍需单独准备原曲。旧迁移包内的 TTML 不会覆盖仓库歌词。
+
+```sh
+uv sync --locked
+uv run engine/preview.py endless-dreams --doctor
+uv run engine/build.py endless-dreams
+uv run works/endless-dreams/scene/world.py
+uv run engine/preview.py endless-dreams --background --at 139 --render 720 --qhd --backend opengl --encoder videotoolbox
+```
+
+`--doctor` 报告 JDK、客户端、模组和光影路径，不能验证所有素材。最后一条导出 139–151 秒画面，2560×1440、60 fps、完整光影。打开终端打印的临时目录查看 `picture.mp4`。两台机器都接电，使用相同的提交、素材和参数，先预热一次，再跑三次比较接近结束时的累计帧率中位数。不要把首次构建、生成地图和启动客户端的时间计入渲染帧率。
 
 ## 构建和验证
 
-首次准备需要本地音乐素材、uv（根目录执行 `uv sync` 自动准备 Python 3.13 环境与依赖）、中英文字体和 BravuraText、Node、FluidSynth、MS Basic 音色、FFmpeg 及已安装 Fabric API、Iris、Sodium 的 Fabric 26.3 客户端，导出另需 Replay Mod。IDE 的 Java / Python 工程配置可通过 `uv run "engine/build.py" --ide` 重新同步。更新作品后依次执行以下命令。
+首次准备需要本地音乐素材、uv（根目录执行 `uv sync` 自动准备 Python 3.13 环境与依赖）、中英文字体和 BravuraText、Node、FluidSynth、MS Basic 音色、FFmpeg 及已安装 Fabric API、Iris、Sodium 的 Fabric 26.3 客户端。IDE 的 Java / Python 工程配置可通过 `uv run "engine/build.py" --ide` 重新同步。更新作品后依次执行以下命令。
 
 ```sh
-uv run "engine/build.py" endless-dreams
-uv run "works/endless-dreams/scene/world.py"
+uv run "engine/build.py" <作品目录>
+uv run "works/<作品目录>/scene/world.py"
 uv run "engine/check.py"
 uv run "engine/preview.py" --test
 ```
 
-`check.py` 以 MC 分镜脚本为参照，逐帧检查位置、朝向、横滚和视场角，同时检查时钟、插值及特效数值。`--test` 用临时世界和静音 PCM 实测按键、鼠标拖动定位及松手恢复播放、声卡时钟、跨段定位、循环和退出，成功后将七段分镜、78.598 秒转场和快捷键面板的实机截图保存到 `engine/out/shots/`。脚本的离线测试账号无法登录 Realms。
+`check.py` 以 MC 分镜脚本为参照，逐帧检查位置、朝向、横滚和视场角，同时检查时钟、插值及特效数值。`--test` 用临时世界和静音 PCM 实测按键、鼠标拖动定位及松手恢复播放、声卡时钟、跨段定位、循环和退出，成功后将实机截图保存到 `engine/out/shots/`。脚本的离线测试账号无法登录 Realms。
 
-《Endless Dreams》的地图生成器通过 [Seabed.java](../works/endless-dreams/scene/Seabed.java) 调用本机 26.3 的 `PerlinNoise`。在 [reef.py](../works/endless-dreams/scene/reef.py) 调整水深、浅滩与珊瑚分布。地形固定种子为 1911225302。改完重新运行 `world.py`，用 `uv run "engine/preview.py" --isolated --at 84.3` 检查新地图。已有存档不会自动换海床。
+修改作品地图生成脚本后重新运行对应 `world.py`，并用 `--isolated` 在临时副本中验收（已有游玩存档不会自动覆盖区块）。参考案例见 [Endless Dreams 场景文档](../works/endless-dreams/docs/scene.md)。
 
 ## 接入新作品
 
@@ -48,56 +77,76 @@ uv run "engine/preview.py" --test
 2. 在对应的 `mod/src` 实现 [Project](../core/src/rem/api/Project.java)，返回与作品目录相同的 id、匹配的世界名称和 Show。模组由 Fabric 的 `rem:project` 入口发现。不同作品使用不同世界名。可选的 stopTourCommand 用于停止旧版数据包巡游。
 3. 提供 `mod/export.cjs`，把需要的工程数据以 JSON 写入标准输出。构建器写入 `engine/out/rem/<作品目录>/show.json`，并从 `engine/out/assets/<作品目录>/` 读取同名 MP3 转为 PCM。本地素材单独保存，不打包进 JAR。修改导出的 JSON 和当前音轨 PCM 后自动重读。修改 Java 后需重建并重启。
 4. 镜头使用世界坐标，角度使用度。特效从 Frame.seconds() 求值，通过 Points.dot 提交。需要固定步模拟时调用 Frame.step(tps) 获取步号及步内比例，状态缓存、回溯和随机种子由该特效负责。导出采样可用 Frame.at(index,fps)。当前 REM 粒子池按需增长到 65,536，导演模式下 MC 每组从 77,824 开始概率限流，上限为 81,920。退出导演模式恢复原版阈值。逐帧导出见下节。
-5. 在 project.json 配置 `map` 和 `save`，分别对应 `engine/out/maps/` 下的地图模板和实例 saves 下的存档目录，默认都取作品目录名。可选 `prepare` 用数组指定仓库相对 Python 脚本和参数，`assetEnv` 列出素材路径变量。只运行可信作品的构建脚本。准备好预生成 MP3 时可省略脚本。Endless Dreams 专属实机测试使用 `testProbe`，旧实例兼容项 `legacyDirector` 仅用于原作品。
+5. 在 project.json 配置 `map` 和 `save`，分别对应 `engine/out/maps/` 下的地图模板和实例 saves 下的存档目录，默认都取作品目录名。可选 `prepare` 用数组指定仓库相对 Python 脚本和参数，`assetEnv` 列出素材路径变量。只运行可信作品的构建脚本。准备好预生成 MP3 时可省略脚本。可选 `testProbe` 用于注册作品专属实机探测，`legacyDirector` 仅用于兼容早期 `engine/out/director` 实例目录。
 6. 预览按时间戳更新源码、素材和演出数据。用 `--rebuild` 强制运行构建流程，或执行 `uv run engine/build.py --all` 构建全部已配置作品。地图仍按作品单独生成。
 
 ### 预览音轨
 
 在作品的 `mod/project.json` 中，`tracks` 决定 M 键切换顺序，第一项为默认音轨，静音由引擎追加。作品的 `Show.trackName` 可从 `trackNames` 读取中文名称。将混音标识加入 `tracks`，再用 `"mixes": {"mix": {"piano": 1.0, "original": 0.6}}` 指定各源轨的线性增益。源轨也要列在 `tracks` 中。构建器直接混合 PCM 并限制峰值，混音无需单独提供 MP3。
 
-执行 `python3 "engine/build.py" --data-only` 更新配置。只改增益时可热加载，增删或重排音轨后需重新启动预览。视频封装按项目的 `exportTracks` 顺序选择音轨，使用 `engine/mux.py --workspace endless-dreams` 选择作品。
+执行 `uv run "engine/build.py" --data-only <作品目录>` 更新配置。只改增益时可热加载，增删或重排音轨后需重新启动预览。视频封装按项目的 `exportTracks` 顺序选择音轨，使用 `engine/mux.py --workspace <作品目录>` 选择作品。
 
-预览统一在 MC 中进行。构建器调用 `studio/build.py --mc` 准备本地素材，不需要启动 Remotion。钢琴、分轨和音符事件统一使用 alignment.py 的首尾映射，首音 9.720 秒，17.120 到 223.463 秒沿用原谱，末和弦 233.035 秒，TTML 保留独立时间，避免整首伴奏随音节伸缩。第一行英文按音节高亮。第二行中文取自 TTML，日文取自 `works/endless-dreams/mod/lyrics.ja.json`（当前为本地暂译），按行首毫秒匹配。调整译文后运行 `uv run engine/build.py --data-only endless-dreams`。
+预览统一在 MC 中进行，无需启动 Remotion。各作品的本地音频对齐与多语字幕规则由作品自身的 `prepare` / `export.cjs` 决定（参考 [Endless Dreams 素材与对齐](../works/endless-dreams/docs/music.md#分段对齐与多语字幕)）。
 
-视觉整合包仍使用 [REM-Stage](../engine/shaders/rem-stage)，不附带 BSL。以下效果仅适用于 REM-Stage。场景倒影采样屏幕内可见的建筑，超出屏幕的部分回退到天空。演出粒子使用镜像几何和水面遮罩，镜面高度按最高水方块 Y=-1 设置。移植到不同水位的作品时需要同步调整 `particle.gsh` 中的 sea。
+### 舞台光影与粒子发光标记
 
+视觉整合包使用自研原创光影 [REM-Stage](../engine/shaders/rem-stage)，不附带 BSL。场景倒影采样屏幕内可见的建筑，超出屏幕的部分回退到天空；演出粒子使用镜像几何和水面遮罩，镜面高度默认按最高水方块 Y=−1 设置。移植到不同水位的作品时需要同步调整 `particle.gsh` 中的 `sea`。
 
-### 蝴蝶与水面
+对于通过 Iris uniform 接收显式光源的本地派生光影（最多每帧 16 个最亮采样点），REM 粒子的天光 14、方块光 15 用作发光标记，其他粒子使用同一光照组合时也可能受到影响。具体作品的光源采样实现见 [Endless Dreams 特效参数](../works/endless-dreams/docs/effects.md#蝴蝶线头与水面反光)。
 
-蝶身、主尾迹和三螺旋共用平滑轨迹。击拍前最多 150 ms 发出短流光，落点仍按 MIDI 计算。REM-Midnight 通过 Iris 选取每帧最亮的 16 个采样点，按水波法线估算蝶身、近端尾迹、舞线、伴飞蝴蝶、落音和击拍的反光。该近似不追踪遮挡，也不逐粒子镜像。REM 粒子的天光 14、方块光 15 用作派生光影的发光标记，其他粒子使用同一光照组合时也可能受到影响。
+## REM Renderer 导出
 
-## Replay Mod 导出
-
-本机 26.3、Replay Mod 2.6.28 和 Retina 2× 下，960×540 窗口对应 1920×1080 帧缓冲。启动器输出临时目录路径。不要调整窗口、最小化或在导出中重建演出数据。可先用 `--render 120 --at 175` 测两秒画面。全曲步骤如下。
+本机 26.3 和 Retina 2× 下，960×540 窗口对应 1920×1080 帧缓冲。启动器输出临时目录路径。不要调整窗口、最小化或在导出中重建演出数据。可先用 `--render 120 --at 175` 测两秒画面。全曲步骤如下。
 
 ```sh
-uv run "engine/preview.py" --render 14568
-uv run "engine/mux.py" "上一步临时目录/picture.mp4" "engine/out/Endless-Dreams-1080p60.mp4"
+uv run "engine/preview.py" <作品目录> --render <帧数>
+uv run "engine/mux.py" --workspace <作品目录> "上一步临时目录/picture.mp4" "engine/out/preview-1080p60.mp4"
 ```
 
 导出实例不接管鼠标。加 `--background` 后，MC 启动并进入演出时隐藏窗口，终端每秒显示画面进度、处理速度和预计剩余时间。前台导出也显示在窗口标题栏。帧数按已交给编码器的画面统计，收尾后再封装音轨和章节。进度不进入成片。后台导出仍需要图形桌面，保持电脑唤醒。
 
-2K60 高清预览使用 H.264，目标平均 50 Mbps，峰值参数 65 Mbps。下列命令使用原曲＋红石混音。
+默认 `--encoder auto` 在 macOS 探测 VideoToolbox，其他系统探测 NVENC，失败时回退软件编码。可用 `--encoder cpu` 强制软件编码。显式指定 `--encoder videotoolbox` 或 `--encoder nvenc` 时，硬件试编码失败会停止。1080p60 硬编目标 30 Mbps，软编沿用 CRF 15。`--master` 固定使用 1440p120 RGB 无损软编。
+
+2K60 高清预览使用 H.264，目标平均 50 Mbps，峰值参数 65 Mbps；4K120 全曲成片使用 HEVC Main 10，硬编目标 150 Mbps。封装时加 `--track mix` 可输出单条立体声混音轨，省略该选项时按作品的 `exportTracks` 分轨（具体帧数按作品总时长 × 帧率计算，实操示例见 [Endless Dreams 导出记录](../works/endless-dreams/docs/troubleshooting.md#验收参数与全曲导出命令)）：
 
 ```sh
-uv run "engine/preview.py" endless-dreams --background --qhd --render 14568
-uv run "engine/mux.py" --workspace endless-dreams --track mix "上一步临时目录/picture.mp4" "engine/out/Endless-Dreams-1440p60-Midnight-mix-50M.mp4"
+# 2K60 预览
+uv run "engine/preview.py" <作品目录> --background --qhd --render <帧数>
+uv run "engine/mux.py" --workspace <作品目录> --track mix "上一步临时目录/picture.mp4" "engine/out/preview-1440p60.mp4"
+
+# 4K120 成片
+uv run "engine/preview.py" <作品目录> --uhd --render <帧数>
+uv run "engine/mux.py" --workspace <作品目录> --track mix "上一步临时目录/picture.mp4" "engine/out/master-4K120.mp4"
 ```
 
-《Endless Dreams》4K120 全曲使用 HEVC，目标 50 Mbps。用 `--track mix` 封装一条原曲和红石同时播放的立体声音轨。省略该选项时按作品的 `exportTracks` 分轨。
+导出实例按帧号除以输出帧率求值，REM 在单人地图中重放镜头、粒子和字幕，直接异步回读主颜色缓冲并由专用线程送入 FFmpeg。无需安装 Replay Mod。封装保留视频并加入音轨和章节。输出文件重名时需另选名称。
+
+### 粒子演出的压制与测速
+
+独立导出支持 `--backend opengl` 和 `--backend vulkan`，省略时保留 MC 默认选择。`--encoder` 单独选择视频编码器。启动器会核对客户端日志，如果无法确认请求的后端已启用，会报错。分段时所有片段使用同一后端，切换前先检查水反、阴影、字幕和接缝。可用下面两条命令在同一台机器上依次测试。
 
 ```sh
-uv run "engine/preview.py" endless-dreams --uhd --render 29136
-uv run "engine/mux.py" --workspace endless-dreams --track mix "上一步临时目录/picture.mp4" "engine/out/Endless-Dreams-4K120-Midnight-mix.mp4"
+uv run "engine/preview.py" endless-dreams --background --uhd --at 139 --render 1440 --backend opengl
+uv run "engine/preview.py" endless-dreams --background --uhd --at 139 --render 1440 --backend vulkan
 ```
 
-导出实例按帧号除以输出帧率求值，REM 在单人地图中重放镜头、粒子和字幕，交由 Replay Mod 的 FFmpegWriter 编码。没有生成或读取 .mcpr 网络回放。封装保留视频并加入音轨和章节。输出文件重名时需另选名称。
+4K120 保留每个时间采样，输出 SDR BT.709、4:2:0、两秒 GOP。MC 输入为 8 位 RGBA，10 位编码可以减少转换和压制中的量化误差，无法恢复源画面缺失的精度。以下为 [REM 本地参数](../engine/encoding.py)，平台转码后仍需复看。
+
+| 用途 | 建议 |
+| --- | --- |
+| 快速交付 | VideoToolbox 或 NVENC 目标 150 Mbps，峰值参数 210 Mbps，缓冲 300 Mbit。NVENC 用 P6、HQ、VBR、四分之一分辨率首遍分析、24 帧前瞻、3 个 B 帧和空间 AQ 8。首遍分析不改变最终分辨率。参考 [NVIDIA FFmpeg 指南](https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/ffmpeg-with-nvidia-gpu/) |
+| 有时间做精压 | 直接从 REM 用 `--encoder cpu` 跑 x265 slow、CRF 16、AQ 模式 3，沿用峰值和缓冲参数。暗部优先，体积随复杂度变化。先检查星点、蝴蝶细线与水面暗部，再决定是否值得全曲慢压。参考 [x265 参数](https://x265.readthedocs.io/en/latest/cli.html) |
+| 还要调色剪辑 | 可另行从源帧制作 ProRes 422 HQ 中间片，保留更多色度信息，避免多次有损压制。当前导出器未内置该档。参考 [Apple ProRes 白皮书](https://www.apple.com/support/assets/docs/products/finalcutpro/Apple_ProRes_June_2014.pdf) |
+
+[YouTube 上传建议](https://support.google.com/youtube/answer/1722171) 给出的 4K SDR 高帧率 H.264 参考值为 53–68 Mbps，覆盖 48、50、60 fps。B 站和 120 fps 交付需单独核对，不能套用这组数字。
+
+[桌面 RTX 4060](https://www.nvidia.com/en-eu/geforce/graphics-cards/40-series/rtx-4060-4060ti/) 有一个第八代 NVENC。每帧 4K RGBA 回读约 33 MB，另有光影渲染、管道传输与上传开销。[编码器吞吐](https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-application-note/) 不能直接换算成 MC 导出速度。跨机对比时应使用相同地图、光影、视距和粒子密集片段，检查整段耗时、输出帧数并逐帧放大核对暗部细线与粒子拖尾。实测样片对比数据见 [Endless Dreams 导出基准](../works/endless-dreams/docs/troubleshooting.md#本曲压制与导出测速记录)。
 
 ## 运行中更新
 
 独立预览通过 rem.dataRoot 直接读取 `engine/out/rem/<作品目录>/`。每 10 个客户端 tick 检查一次文件状态，发现变化后后台等待 200 ms，读取并校验，再由主线程切换。演出暂停时也可更新。更新失败保留旧版，修正文件再保存即可。切换音轨时重新读取对应 PCM。总时长、音轨列表变化需按 X 后按 I，Java 代码和 JAR 变化需重启。
 
-修改分镜源文件后，在仓库根目录执行以下命令单独导出演出数据和已有的预览音轨。原始 MIDI 或音频素材变化需先运行 `uv run "studio/build.py" --mc`。地图方块不会随演出文件变动。
+修改分镜源文件后，在仓库根目录执行以下命令单独导出演出数据和已有的预览音轨。原始 MIDI 或音频素材变化需先重新运行作品的素材准备步骤。地图方块不会随演出文件变动。
 
 ```sh
 uv run "engine/build.py" --data-only

@@ -3,5 +3,17 @@
 __pycache__/
 *.py[cod]
 .vscode/settings.json
+.idea/
+node_modules/
+*.class
+hs_err_pid*.log
+*.hprof
 
 .env
+.env.*
+!.env.example
+
+# 新作品的本机音源、谱面和试听缓存
+/works/*/music/local/
+/music/local/
+/REM-private-*.zip

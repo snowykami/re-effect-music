@@ -171,6 +171,6 @@ uv run engine/pack.py --work endless-dreams
 uv run engine/test_pack.py engine/out/packs/endless-dreams-0.1.0-visual-offline.mrpack
 ```
 
-本曲的 `performanceMidi` 指向作品目录下的 `music/local/midnight-aligned.mid`。精简版通过原版资源包 `REM.zip` 加载粒子贴图和单音，无需 Fabric API。整曲切换时会预解码到内存，四分钟立体声约占 44 MiB，解码期间峰值更高。
+作品可在 `project.json` 中通过 `performanceMidi` 指定补充力度与踏板的对齐 MIDI（例如 [Endless Dreams 音乐文档](../works/endless-dreams/docs/music.md)）。精简版通过原版资源包 `REM.zip` 加载粒子贴图和单音，无需 Fabric API。整曲切换时会预解码到内存，四分钟立体声约占 44 MiB，解码期间峰值更高。
 
 本机已测试 macOS 的独立实例、七章和片尾、切轨、拖动、暂停、倍速与补入 OGG。发布前仍需在目标启动器实际导入并检查 Windows 显卡表现。自选光影、整曲、谱面、歌词及离线模组的分发权限需分别确认。

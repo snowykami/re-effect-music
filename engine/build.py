@@ -98,7 +98,7 @@ def sync_ide():
     settings_path = vscode / 'settings.json'
     settings = json.loads(settings_path.read_text(encoding='utf-8')) if settings_path.exists() else {}
     ide_libs = [p for p in libs if '-natives-' not in p.name]
-    for pattern in ('iris-fabric-*.jar', 'replaymod-*.jar', 'fabric-api-*.jar'):
+    for pattern in ('iris-fabric-*.jar', 'fabric-api-*.jar'):
         for jar in sorted((version / 'mods').glob(pattern)):
             if jar not in ide_libs:
                 ide_libs.append(jar)
@@ -153,6 +153,7 @@ def prepare(config, force=False, data_only=False):
         print('编译模组',name,flush=True)
         build([config])
     inputs=common+list((work/'music').glob('*.py'))+list((work/'music/local').glob('*.mid'))
+    inputs.extend((work/'music/lyrics').glob('*.ttml'))
     inputs.extend((work/'music/local').glob('*.ttml'))
     inputs.extend((work/'music/local').glob('*.json'))
     inputs.extend((work/'scene').glob('*.zip'))

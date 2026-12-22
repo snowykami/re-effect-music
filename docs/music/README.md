@@ -8,9 +8,9 @@
 | --- | --- |
 | 只有歌名 | [找谱渠道、检索词与候选版本](sources.md) |
 | 只有音频、部分声部或扫描谱 | [分离、转录、校谱与同步](transcription.md) |
-| 想看同一首歌的不同编配 | [挪德卡莱的钢琴、弦乐、合唱与总谱](nod-krai.md) |
-| 想看一个真实选曲过程 | [Forest Mixtape 的四份 MIDI](forest-mixtape.md) |
-| 想把旧版钢琴谱对到新版录音 | [Endless Dreams (Midnight Ver.)](endless-dreams.md) |
+| 想看同一首歌的不同编配（参考案例） | [挪德卡莱的钢琴、弦乐、合唱与总谱](../../works/nod-krai/README.md) |
+| 想看一个真实选曲过程（参考案例） | [Forest Mixtape 的四份 MIDI](../../works/forest-mixtape/README.md) |
+| 想把旧版钢琴谱对到新版录音（参考案例） | [Endless Dreams (Midnight Ver.)](../../works/endless-dreams/docs/music.md) |
 
 项目建议把原始文件与修订版分开。每份素材在作品笔记里记下曲名和录音版本、作者与制谱者、来源链接、获取日期、可用范围、修改内容、时间基准和未确认部分。分别核对录音、编曲、谱面和歌词的使用条件。没有确认可再分发时，公共仓库只记录链接和自己的工作笔记。
 

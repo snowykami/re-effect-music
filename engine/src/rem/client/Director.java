@@ -208,25 +208,29 @@ public final class Director {
             close();
             return;
         }
-        live.tick();
+        if(!EXPORTING) live.tick();
         if(free) return;
         var p=pose;
-        double dist=mc.player.distanceToSqr(p.x(),p.y()-1.62,p.z());
+        // 分段起点不同也使用相同的区块中心，避免沿用上一段的玩家位置。
+        double tx=EXPORTING ? Math.floor(p.x()/16)*16+8 : p.x();
+        double tz=EXPORTING ? Math.floor(p.z()/16)*16+8 : p.z();
+        double dist=mc.player.distanceToSqr(tx,p.y()-1.62,tz);
+        double follow=EXPORTING ? 8*8 : 16*16;
         if(dist>48*48 && !waiting) {
             resume=clock.playing();
             clock.pause();
             waiting=true;
         }
-        if(dist>16*16 && --cooldown<=0) {
+        if(dist>follow && --cooldown<=0) {
             cooldown=10;
             var id=mc.player.getUUID();
             server.execute(()->{
                 var player=server.getPlayerList().getPlayer(id);
                 if(active==this && player!=null && player.isSpectator() && player.level()==server.overworld())
-                    player.teleportTo(p.x(),p.y()-1.62,p.z());
+                    player.teleportTo(tx,p.y()-1.62,tz);
             });
         }
-        if(waiting && dist<=16*16) {
+        if(waiting && dist<=follow) {
             int cx=(int)Math.floor(p.x()/16),cz=(int)Math.floor(p.z()/16);
             for(int x=-1;x<=1;x++) for(int z=-1;z<=2;z++) if(!level.hasChunk(cx+x,cz+z)) return;
             waiting=false;

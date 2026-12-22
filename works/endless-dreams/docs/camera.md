@@ -1,6 +1,10 @@
-# 运镜台
+# Endless Dreams · 历史运镜台
 
-本地打开 `works/endless-dreams/music/local/camera.html`。页面内嵌原唱、音符起音、歌词行首和琴台几何，仅供本地预览。与别人交换镜头时单独导出 JSON。源码在 [studio](../studio/)，重建需要 npm、uv、FFmpeg、琴台 ZIP、粗对齐 MIDI 和本地录音。
+[作品文档索引](README.md) · [导演模式](../../../docs/director.md)
+
+> 历史原型记录。当前预览、试听和验收统一使用 Minecraft 客户端与[导演模式](../../../docs/director.md)。
+
+本地打开 `works/endless-dreams/music/local/camera.html`。页面内嵌原唱、音符起音、歌词行首和琴台几何，仅供本地预览。与别人交换镜头时单独导出 JSON。源码在 [studio](../../../studio/)，重建需要 npm、uv、FFmpeg、琴台 ZIP、粗对齐 MIDI 和本地录音。
 
 ```sh
 npm ci --prefix "studio" --ignore-scripts
@@ -27,7 +31,7 @@ uv run "studio/build.py" "/path/to/Midnight.mp3"
 
 用同一条时间轴分别生成原始琴台版 `camera.html` 和全曲版 `show.html`，浏览器保存键分开。全曲版在 `works/endless-dreams/music/local/`。顶部点击章节直接播放，Shift 点击从过渡前播放，F 切换纯画面，双击画面也可以退出。默认从 18.25 秒进入琴台，点击时间轴左端可听完整前奏。`flight.mp4` 是六个不连续选段的 51 秒合辑，选段内保留连续运镜。
 
-全曲版的 Z 为相对随行原点的纵向位置。世界位置与注视点都加上 [motion.js](../studio/motion.js) 对速度分段积分所得的距离，约 1,551.55 格。倒拖时由当前秒数直接求值。导出的 JSON 只有相对机位，需结合该曲速度表重建运动。两版镜头文件不能直接互换。静态地图只覆盖原来的琴台，预览里沿途地形由网页生成。
+全曲版的 Z 为相对随行原点的纵向位置。世界位置与注视点都加上 [motion.js](../../../studio/motion.js) 对速度分段积分所得的距离，约 1,551.55 格。倒拖时由当前秒数直接求值。导出的 JSON 只有相对机位，需结合该曲速度表重建运动。两版镜头文件不能直接互换。静态地图只覆盖原来的琴台，预览里沿途地形由网页生成。
 
 | 原唱时间 | 演出及转场 | 画面检查点 |
 | --- | --- | --- |

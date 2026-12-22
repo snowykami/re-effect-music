@@ -1,6 +1,6 @@
 # 挪德卡莱 Nod-Krai · 谱源收藏
 
-[音乐知识库](README.md) · [通用资源站](sources.md) · [音画同步](transcription.md)
+[音乐知识库](../../docs/music/README.md) · [通用资源站](../../docs/music/sources.md) · [音画同步](../../docs/music/transcription.md)
 
 参考录音为 [AURORA × HOYO-MiX，博客 00:13.47 起](https://blog.sfkm.me/music?id=2756019200&start=13.47)，播放器显示全长 4:20。用[官方主题曲现场介绍](https://ys.mihoyo.com/main/m/news/detail/159109)核对曲名与演出阵容，搜索时排除战斗曲、地区组曲和预告片配乐。
 

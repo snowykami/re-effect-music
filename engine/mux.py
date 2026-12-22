@@ -1,4 +1,4 @@
-"""将 Replay 逐帧画面与导演预览使用的作品 PCM 音轨封装为带章节的全曲 MP4。"""
+"""将 REM 逐帧画面与导演预览使用的作品 PCM 音轨封装为带章节的全曲 MP4。"""
 import argparse
 import json
 import math

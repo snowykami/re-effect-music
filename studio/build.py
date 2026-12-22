@@ -48,7 +48,9 @@ for i, tr in enumerate(mido.MidiFile(midi).tracks):
         if event.type == 'note_on' and event.velocity:
             notes.append([ms/1000,event.note,i-1])
 if studio or mc:
-    ttml = local/'1911225302.ttml'
+    ttml = song/'music/lyrics/1911225302.ttml'
+    if not ttml.exists():
+        ttml = local/ttml.name
     if ttml.exists():
         from ttml import read_ttml
         lyrics, translations = read_ttml(ttml)

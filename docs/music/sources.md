@@ -44,12 +44,11 @@
 - 要人声滑音、歌词与音符关系，优先保留 UST / USTX、VSQX、SVP 等原工程。用 [OpenUtau](https://github.com/openutau/OpenUtau/wiki/Getting-Started) 或 [UtaFormatix](https://github.com/sdercolin/utaformatix3) 检查支持范围。转换后抽查音素、音高曲线和多声部。
 - 要验证解析器，可用 [MusicXML 示例集](https://www.musicxml.com/music-in-musicxml/example-set/)；要测钢琴转录或对齐，可查 [MAESTRO 的录音与演奏 MIDI](https://magenta.tensorflow.org/datasets/maestro)，使用前阅读数据许可。
 
-## 项目候选
+## 作品参考
 
-- [挪德卡莱 Nod-Krai](nod-krai.md) 收录交响总谱视频、合唱片段、钢琴与提琴谱，以及 MIDI 候选。
-- 《打上花火》对照[钢琴版](https://www.midishow.com/midi/43501.html)和[多乐器版](https://www.midishow.com/midi/178333.html)。
-- 《如愿》对照[钢琴版](https://www.midishow.com/midi/190148.html)和[合奏版](https://www.midishow.com/midi/196823.html)。
+具体曲目的谱源筛选与对照笔记保存在各自 `works/<作品>/` 目录，可作为选谱参考：
 
-- [Forest Mixtape](forest-mixtape.md) 有同曲异速、移调和单轨双通道等情况。
-- 《使一颗心免于哀伤》先看 [hz510 的合奏版](https://www.midishow.com/midi/187227.html)，页面列出 14 轨、变速、弯音与踏板，可与[双轨钢琴版](https://www.midishow.com/midi/187080.html)比较。未证实是旧作所用文件。
-- 《让风告诉你》可对比 [3:37 钢琴版](https://www.midishow.com/en/midi/133435.html)和[小调改编版](https://www.midishow.com/midi/151536.html)。做多人歌词时另用 TTML 标识歌手，勿按钢琴轨数推断演唱者。
+- [Endless Dreams (Midnight Ver.)](../../works/endless-dreams/docs/music.md)：旧版双轨钢琴谱对齐新版双人声录音的完整流程。
+- [挪德卡莱 Nod-Krai](../../works/nod-krai/README.md)：交响总谱视频、合唱片段、钢琴与提琴谱及 MIDI 候选对照。
+- [Forest Mixtape](../../works/forest-mixtape/README.md)：同曲异速、移调与单轨双通道 MIDI 筛选记录。
+- [使一颗心免于哀伤](../../works/if-i-can-stop-one-heart/README.md) · [让风告诉你](../../works/let-the-wind-tell-you/README.md)：合奏版与钢琴版对照笔记。

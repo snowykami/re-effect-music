@@ -1,28 +1,45 @@
 package rem.client;
 
-import com.replaymod.render.*;
-import com.replaymod.render.rendering.*;
-import com.replaymod.render.frame.BitmapFrame;
-import com.replaymod.render.hooks.EntityRendererHandler.IEntityRenderer;
-import com.replaymod.render.utils.ByteBufferPool;
-import com.replaymod.lib.de.johni0702.minecraft.gui.utils.lwjgl.Dimension;
-import java.util.Map;
-import java.io.File;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
-import org.lwjgl.system.MemoryUtil;
-import rem.export.WriterAccess;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 
-/** 仅导出实例加载。以演出帧号驱动 REM，连同歌词交给 Replay 的编码器。 */
+/** 按演出帧号采集含字幕的主颜色缓冲。 */
 public final class Export {
     static final int total=Integer.getInteger("rem.frames",0);
-    static final double start=Double.parseDouble(System.getProperty("rem.start","0"));
+    static final double start=Double.parseDouble(System.getProperty("rem.outputStart","0"));
     static final int width=Integer.getInteger("rem.width",1920),height=Integer.getInteger("rem.height",1080);
     static final int fps=Integer.getInteger("rem.fps",60);
     static int issued,written;
+    static int warmup=Integer.getInteger("rem.warmup",0);
+    // 对齐整帧起点，避免分段加法的舍入误差改变音符边界。
+    static double timeAt(int offset) {
+        double frame=start*fps;
+        if(Math.abs(frame-Math.round(frame))<1e-8) return (Math.round(frame)+offset)/(double)fps;
+        return start+offset/(double)fps;
+    }
+    public static int seekTicks=-1;
+    private static int lastTick=-1;
+    private static void textures(Minecraft mc,double time) {
+        int tick=(int)Math.floor(time*20+1e-8);
+        if(lastTick==tick) return;
+        var atlas=(TextureAtlas)mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
+        seekTicks=lastTick>=0 && tick==lastTick+1 ? -1 : tick;
+        try {
+            atlas.cycleAnimationFrames();
+            lastTick=tick;
+        } finally {
+            seekTicks=-1;
+        }
+    }
     static long ready,firstFrame,lastUpdate,copyNs,writerNs;
-    static VideoRenderer renderer;
-    static FFmpegWriter writer;
+    private static int chunks=-1;
+    private static long stableSince;
+    private static boolean settled;
+    public static boolean hidden;
+    static Encoder writer;
+    static final java.util.ArrayDeque<GpuBuffer> pool=new java.util.ArrayDeque<>();
     static boolean done;
     // 只写系统标题栏和日志，不进入截图或字幕层。
     private static void progress(Minecraft mc) {
@@ -57,6 +74,7 @@ public final class Export {
             if(d.waiting) return;
             if(ready==0) {
                 d.audio(-1);
+                textures(mc,timeAt(-warmup));
                 mc.gui.setScreen(null);
                 // macOS 会把带标题栏的窗口压到桌面可用高度。
                 var window=mc.getWindow();
@@ -68,69 +86,92 @@ public final class Export {
                 }
                 ready=System.nanoTime()+4_000_000_000L;
                 if(Boolean.getBoolean("rem.background"))
-                    System.out.println("REM hidden "+org.lwjgl.sdl.SDLVideo.SDL_HideWindow(window.handle()));
+                    hidden=org.lwjgl.sdl.SDLVideo.SDL_HideWindow(window.handle());
+                System.out.println("REM hidden "+hidden);
                 return;
             }
-            if(System.nanoTime()<ready) return;
-            if(renderer==null) {
-                String codec=Boolean.getBoolean("rem.lossless")
-                    ? "libx264rgb -preset veryfast -qp 0 -pix_fmt rgb24"
-                    : "libx264 -preset veryfast -crf 15 -pix_fmt yuv420p";
-                if(width==2560 && fps==60) {
-                    codec="libx264 -preset medium -b:v 50M -maxrate 65M -bufsize 100M -g 120 -pix_fmt yuv420p"
-                        +" -vf scale=out_color_matrix=bt709 -colorspace bt709 -color_primaries bt709 -color_trc bt709";
-                } else if(width==3840 && fps==120) {
-                    codec=(Boolean.getBoolean("rem.videotoolbox") ? "hevc_videotoolbox" : "libx265 -preset fast")
-                        +" -b:v 50M -maxrate 60M -bufsize 60M -g 240 -tag:v hvc1 -pix_fmt yuv420p"
-                        +" -vf scale=out_color_matrix=bt709 -colorspace bt709 -color_primaries bt709 -color_trc bt709";
+            if(!settled) {
+                long now=System.nanoTime();
+                int loaded=mc.level.getChunkSource().getLoadedChunksCount();
+                if(loaded!=chunks || !mc.levelRenderer.hasRenderedAllSections()) {
+                    chunks=loaded;
+                    stableSince=now;
                 }
-                var settings=new RenderSettings(RenderSettings.RenderMethod.DEFAULT,RenderSettings.EncodingPreset.MP4_CUSTOM,
-                    width,height,fps,30000000,new File(mc.gameDirectory,"picture.mp4"),false,false,false,false,false,null,
-                    360,180,false,false,false,RenderSettings.AntiAliasing.NONE,System.getProperty("rem.ffmpeg"),
-                    "-f rawvideo -pix_fmt rgba -s %dx%d -r %d -i - -an -c:v %s picture.mp4".formatted(width,height,fps,codec),true);
-                renderer=new VideoRenderer(settings,null,null);
-                writer=((WriterAccess)renderer).remWriter();
-                // 机位由 REM 驱动，解绑默认世界采集钩子，保留双语字幕合成层。
-                var handler=((IEntityRenderer)(Object)mc.gameRenderer).replayModRender_getHandler();
-                if(handler!=null) handler.close();
+                if(now<ready || now-stableSince<1_000_000_000L) {
+                    if(now-ready>60_000_000_000L)
+                        throw new IllegalStateException("场景区块加载超时，请检查视距和地图");
+                    return;
+                }
+                settled=true;
+                System.out.println("REM scene ready chunks="+chunks);
             }
-            if(renderer.hasFailed()) throw new IllegalStateException("Replay 导出失败");
+            // 逐帧恢复时域历史，预热画面不提交编码器。
+            if(warmup>0) {
+                if(Math.abs(d.now.seconds()-timeAt(-warmup))<.000001) {
+                    warmup--;
+                    textures(mc,timeAt(-warmup));
+                    d.clock.seek(timeAt(-warmup));
+                }
+                return;
+            }
+            if(writer==null) {
+                writer=new Encoder(width,height,fps,System.getProperty("rem.codec"));
+            }
             if(written==total) {
                 done=true;
-                writer.close();
+                writer.finish();
+                pool.forEach(GpuBuffer::close);
                 System.out.println("REM exported "+written);
                 mc.stop();
                 return;
             }
-            if(issued==total || mc.gui.screen()!=null) return;
-            double time=start+issued/(double)fps;
+            if(issued==total || issued-written>=4 || mc.gui.screen()!=null) return;
+            double time=timeAt(issued);
             if(Math.abs(d.now.seconds()-time)>.000001) return;
+            var target=mc.gameRenderer.mainRenderTarget();
+            var texture=target.getColorTexture();
+            if(target.width!=width || target.height!=height || texture.getFormat().blockSize()!=4)
+                throw new IllegalStateException("导出画面尺寸或颜色格式错误 "+target.width+"x"+target.height);
+            var device=RenderSystem.getDevice();
+            var buffer=pool.isEmpty()?device.createBuffer(()->"REM readback",
+                GpuBuffer.USAGE_COPY_DST|GpuBuffer.USAGE_MAP_READ,4L*width*height):pool.removeFirst();
             int number=issued++;
-            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
-                try(image) {
-                    int w=image.getWidth(),h=image.getHeight();
-                    if(w!=width || h!=height || written!=number)
-                        throw new IllegalStateException("帧序或分辨率错误 "+number+" "+written+" "+w+"x"+h);
+            device.createCommandEncoder().copyTextureToBuffer(texture,buffer,0L,()->{
+                if(done) return;
+                try {
+                    if(written!=number) throw new IllegalStateException("回读帧序错误 "+number);
                     long before=System.nanoTime();
-                    var pixels=ByteBufferPool.allocate(w*h*4);
-                    MemoryUtil.memCopy(image.getPointer(),MemoryUtil.memAddress(pixels),w*h*4L);
-                    long copied=System.nanoTime();
-                    writer.consume(Map.of(Channel.BRGA,new BitmapFrame(number,new Dimension(w,h),4,pixels)));
-                    copyNs+=copied-before;
-                    writerNs+=System.nanoTime()-copied;
+                    byte[] pixels=writer.acquire();
+                    long acquired=System.nanoTime();
+                    try(var view=buffer.map(true,false)) {
+                        view.data().get(pixels);
+                    }
+                    pool.addLast(buffer);
+                    copyNs+=System.nanoTime()-acquired;
+                    writerNs+=acquired-before;
+                    writer.submit(pixels);
                     if((written+1)%300==0) {
-                        System.out.printf(java.util.Locale.ROOT,"REM ms/frame copy %.3f writer %.3f%n",copyNs/3e8,writerNs/3e8);
+                        System.out.printf(java.util.Locale.ROOT,"REM ms/frame readback %.3f queueWait %.3f%n",copyNs/3e8,writerNs/3e8);
                         copyNs=writerNs=0;
                     }
                     if(++written%300==0 || written==1) System.out.println("REM frames "+written+"/"+total);
                     progress(mc);
+                } catch(Throwable error) {
+                    fail(mc,error);
                 }
-            });
-            if(issued<total) d.clock.seek(start+issued/(double)fps);
+            },0);
+            if(issued<total) {
+                textures(mc,timeAt(issued));
+                d.clock.seek(timeAt(issued));
+            }
         } catch(Throwable e) {
-            done=true;
-            e.printStackTrace();
-            mc.stop();
+            fail(mc,e);
         }
+    }
+    private static void fail(Minecraft mc,Throwable e) {
+        done=true;
+        if(writer!=null) writer.abort();
+        e.printStackTrace();
+        mc.stop();
     }
 }

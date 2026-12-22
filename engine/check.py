@@ -1,6 +1,15 @@
 from build import compile_to,root,out,discover
 from pathlib import Path
-import os,subprocess,tempfile
+import os,runpy,subprocess,tempfile
+
+credit = runpy.run_path(root / "works/endless-dreams/scene/credit.py")
+assert credit["CREDIT_LINES"] == ("Produced by", "Snowykami"), "请核对地图署名拼写"
+boxes = []
+credit["credit"](boxes)
+for top, width in ((448, 62), (428, 51)):
+    columns = [x for x, _, z, *_, block in boxes if block == "white_concrete" and top-16 <= z <= top]
+    assert max(columns) - min(columns) + 1 == width, "请核对地图署名字宽与间距"
+
 cp,jdk=discover().cp,discover().jdk
 jars=os.pathsep+str(out/'rem-engine.jar')+os.pathsep+str(out/'rem-dreams.jar')
 with tempfile.TemporaryDirectory() as tmp:
