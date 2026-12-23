@@ -1,133 +1,113 @@
-"""四重奏的山城露台。以舞台中心为原点，远景只保留面向观众的可见面。"""
-from math import sin, cos, pi
+"""四重奏的海岸剧场。舞台中心 (44.5, 9, -62)，观众朝北。"""
+from math import hypot, sin, cos
 from random import Random
-import props
+from city import W, F, Q, G, L, D
+from trees import tree
+
+TILE = 'dark_prismarine'
+EDGE = 'waxed_oxidized_cut_copper'
 
 
-def build():
-    props.start()
-    rng=Random(8074)
-    colors={
-        'ridge':'384965','hill':'29425a','rock':'29354c','moss':'2b5555','hedge':'23434a',
-        'pine':'1a3842','tip':'3e6868','branch':'392f44','bud':'985a82','petal':'d491a8',
-        'wall':'67668a','shade':'424867','roof':'345671','tile':'59829a','marble':'b0b4d2',
-        'gold':'daa568','lamp':'ffdc92','ink':'282e50','trim':'68c3c9','stone':'8389a8','amber':'bd8b69','dusk':'575675','blush':'c97996'}
-    uv={}
-    for i,(name,rgb) in enumerate(colors.items()):
-        u,v=i%6*20,i//6*20
-        base=bytes.fromhex(rgb)
-        for y in range(16):
-            for x in range(16):
-                delta=rng.randrange(-7,8)
-                props.atlas.putpixel((u+x,v+y),tuple(min(255,c+delta) for c in base))
-        uv[name]=(u+.5,v+.5,u+15.5,v+15.5)
+def build(c):
+    rng = Random(8074)
 
-    def block(x,y,z,w,h,d,c):
-        faces=props.root['faces']
-        props.box(x-w/2,y,z-d/2,w,h,d,uv[c])
-        # 镜头始终朝北，背面不可见。
-        faces.pop(-6)
+    def put(x, y, z, block, w=1, h=1, d=1):
+        c.box(44+x, 9+y, -62+z, block, w, h, d)
 
-    def fir(x,y,z,h):
-        block(x,y,z,.12*h,h*.8,.12*h,'branch')
-        for i in range(5):
-            w=h*(.31-.053*i)
-            block(x,y+h*(.18+.158*i),z,w,h*.19,w,'tip' if i==4 else 'pine' if i%2 else 'hedge')
+    # 两翼高，中间低。石岸连续落入海面，留出舞台背后的下沉花园。
+    flowers = []
+    for z in range(-45, 11):
+        for x in range(-35, 36):
+            edge = 1 - hypot(x/34, (z+18)/27) + .03*sin(x*.61+z*.42)
+            if edge <= 0:
+                continue
+            rise = max(0, -z-15)*.35 + abs(x)*.18
+            height = round(min(32*edge, 6+rise+sin(.48*x)+cos(.67*z)+sin(.2*x+.3*z)))
+            if height < 1:
+                continue
+            put(x,-9,z,'stone',1,height)
+            put(x,height-10,z,'moss_block' if height>2 else 'andesite')
+            if height>2 and rng.random()<.19:
+                flowers.append((x,height-9,z,rng.choice(['fern','short_grass','azure_bluet','pink_tulip'])))
 
-    def cherry(x,y,z,h):
-        block(x,y,z,.38,h*.71,.4,'branch')
-        for i in range(7):
-            dx=sin(i*2.4)*h*.43
-            top=y+h-.45*abs(dx)+rng.uniform(-.34,.28)
-            dz=z+cos(i*2.4)*1.1
-            for n in range(3):
-                u=(n+.5)/3
-                block(x+u*dx,y+.55*h+u*(top-.85-y-.55*h),z+u*(dz-z),
-                      abs(dx)/3+.26,.39,abs(dz-z)/3+.24,'branch')
-            for j in range(3):
-                size=rng.uniform(.71,1.22)
-                block(x+dx+rng.uniform(-.45,.45),top-.94+j*.31,dz,size,.44,size,('bud','blush','petal')[j])
-            for k in range(5):
-                a=k*2.4
-                block(x+dx+.64*sin(a),top-.94+.18*k,dz+.6*cos(a),.45,.43,.48,
-                      'bud' if k<2 else 'blush' if k<4 else 'petal')
-            if i%2:
-                block(x+dx,top-1.52,dz+.28,.37,.73,.48,'bud')
+    def plant(x,z,h,species):
+        column=c.grid[:,224-62+z,224+44+x]
+        y=column.nonzero()[0][-1].item()
+        tree(c,44+x,y+1,z-62,h,species)
 
-    # 山脊在两侧逐渐升高，中部压低，留出极光与烟花。
-    for layer,z in enumerate((-36,-25,-14,-8)):
-        step=(2.4,1.7,1.3,.94)[layer]
-        for i in range(-20,21):
-            x=step*i
-            top=(5.3,2.6,.5,-.66)[layer]+abs(x)*.14+sin(x*.49+layer)*.63+rng.uniform(-.42,.42)
-            block(x,-5,z,step,5+top,step*2,('ridge','hill','rock','rock')[layer])
-            block(x,top,z,step,.33,step*2,'hill' if layer==0 else 'moss')
-            if layer in (1,2) and abs(x)>3.6 and not 3<x<8 and rng.random()<.82:
-                fir(x,top+.3,z+.25,rng.uniform(2.3,5.7))
-            if layer==3 and abs(x)>6.2 and i%3==0:
-                cherry(x,top+.18,z,rng.uniform(2.6,4.1))
-
-    # 山腰的窗与斜屋顶。
-    for x,y,z,w in [(-14,3,-20,4),(-10,2,-16,3.6),(5.2,2.15,-18,3.7),(9.7,3.32,-21,4.8),(13,2,-15,3.8)]:
-        block(x,-2,z,w,y+5,3,'wall')
-        for j in range(4):
-            block(x,y+3+j*.37,z,w+.6-j*.88,.41,3.5,'tile' if not j else 'roof')
-        for side in (-1,1):
-            for j in range(2):
-                block(x+side*w*.24,y+.18+j*1.4,z+1.53,.57,.91,.14,'ink')
-                block(x+side*w*.24,y+.24+j*1.4,z+1.62,.29,.62,.07,'amber' if rng.random()<.74 else 'dusk')
-
-    # 青瓦山花、三重台基、暖光内殿和前排柱廊。
-    x,z=-3.7,-24
-    block(x,-3,z,11,4.8,5,'shade')
-    block(x,1.8,z,10,4.4,3,'wall')
-    for j in range(3):
-        block(x,1.7+j*.22,z+1,12-j*.62,.24,6-j*.54,'marble')
-    for i in range(-3,4):
-        u=x+1.53*i
-        block(u,2.35,z+2.65,.54,3.64,.59,'stone')
-        block(u,5.77,z+2.65,.86,.34,.82,'gold')
-        if i<3:
-            block(u+.765,2.37,z+1.58,.87,3.22,.16,'dusk')
-            block(u+.765,2.4,z+1.69,.24,1.9,.11,'amber')
-    block(x,6,z,11.7,.4,6.6,'marble')
-    for i in range(-9,10):
-        h=2.18-.225*abs(i)
-        block(x+i*.63,6.4,z,.63,h,6.35,'roof')
-        block(x+i*.63,6.4+h,z,.63,.18,6.79,'tile')
-        block(x+i*.63,6.33+h,z+3.22,.63,.12,.22,'gold')
-    for i in range(8):
-        a=i*pi/4
-        block(x+.55*cos(a),7.16+.55*sin(a),z+3.22,.21,.2,.14,'gold')
-    block(x,7,z+3.23,.42,.5,.16,'lamp')
-
-    # 白石阶从林间逐级登上殿前，左右错落种植矮松。
-    for i in range(12):
-        block(x,-.82+i*.235,-13-i*.68,3.1,.24,.69,'stone')
-        for side in (-1,1):
-            block(x+1.69*side,-.76+i*.235,-13-i*.68,.29,.31,.69,'shade')
-            if i%4==1:
-                block(x+1.69*side,-.43+i*.235,-13-i*.68,.18,.21,.21,'lamp')
-    for u in (-8,-6.8,-.65,.64,2):
-        fir(u,.5,-12,rng.uniform(1.7,3.5))
-
-    # 近景花池及小灯，压低至膝盖以下。
+    for x in range(-20,21,4):
+        plant(x,-34+round(2*sin(x)),rng.randint(5,10),'spruce')
     for side in (-1,1):
-        for j in range(3):
-            u=side*(4.33-j*.43)
-            v=.92-1.86*j
-            block(u,0,v,.43,.34,.43,'ink')
-            block(u,.34,v,.48,.064,.48,'gold')
-            block(u,.404,v,.28,.36,.28,'lamp')
-            block(u,.764,v,.41,.069,.41,'ink')
-            block(u,.833,v,.15,.09,.15,'gold')
-        for j in range(13):
-            u=side*(4.21+.24*cos(j*2.4))
-            v=.38-.43*j
-            block(u,.01,v,.43,.24,.48,'hedge')
-            block(u,.24,v,.19,.14,.19,'petal' if j%2 else 'lamp')
-    props.save('terraces')
+        for x,z,h in [(23,-24,10),(19,-14,8),(11,-11,7),(15,-7,8),(7,-8,5)]:
+            plant(x*side,z,h,'cherry' if x in (11,15) else 'spruce')
 
+    # 青瓦民居。木梁分隔窗格，灯嵌进深窗，屋檐逐层收进。
+    for x,z,y in [(-16,-21,1),(-12,-15,-1),(6,-19,0),(13,-25,2),(16,-16,0)]:
+        put(x-3,-9,z-3,F,7,9+y,7)
+        put(x-2,y,z-2,'light_gray_terracotta',5,6,5)
+        for side in (-1,1):
+            put(x+2*side,y,z+2,'stripped_spruce_log',1,6)
+            for floor in (1,4):
+                put(x+side,y+floor,z+2,'orange_stained_glass',1,2)
+                put(x+side,y+floor,z+1,L if rng.random()<.7 else 'blue_terracotta')
+                put(x+side,y+floor-1,z+3,'spruce_slab')
+        for j in range(4):
+            put(x-3+j,y+6+j,z-3,EDGE if j==0 else TILE,7-2*j,1,7)
 
-if __name__=='__main__':
-    build()
+    # 山顶神殿与贯通花园的阶梯。
+    put(-10,-9,-28,D,13,11,9)
+    put(-10,2,-28,F,13,1,9)
+    put(-9,3,-27,W,11,4,5)
+    for x in range(-9,2):
+        if x%2:
+            put(x,3,-21,Q,1,4)
+            put(x,6,-21,'chiseled_quartz_block')
+        else:
+            put(x,3,-23,'blue_terracotta',1,4)
+            put(x,4,-23,'orange_stained_glass',1,2)
+            put(x,4,-24,L if x%4 else 'blue_terracotta')
+    put(-10,7,-28,W,13,1,9)
+    for x in range(-6,7):
+        h=1+(6-abs(x))//2
+        put(x-4,8,-28,TILE,1,h,9)
+        put(x-4,8+h,-28,EDGE,1,1,9)
+    put(-4,9,-20,'chiseled_quartz_block')
+    for dx,dy in [(0,1),(0,-1),(-1,0),(1,0)]:
+        put(dx-4,9+dy,-20,G)
+    for i in range(12):
+        y=2-i//2
+        put(-6,y+1,-19+i,'air',5,5)
+        put(-6,-9,-19+i,F,5,10+y)
+        for x in (-6,-2):
+            put(x,y+1,-19+i,'polished_andesite')
+            if i%4==0:
+                put(x,y+2,-19+i,'lantern')
+
+    # 石台与柱廊均为存档方块，台口两级下沉，保留中间视线。
+    for i in (2,1,0):
+        put(-6-i,-9,-6-i,F,13+2*i,9-i,9+2*i)
+        put(-6-i,-1-i,-6-i,W,13+2*i,1,9+2*i)
+    for side in (-1,1):
+        for z in (-5,-2,1):
+            x=side*(6 if z==-2 else 5)
+            h=5 if z==1 else 4
+            put(x,0,z,Q,1,h)
+            put(x,0,z,'chiseled_quartz_block')
+            put(x,h,z,G)
+            put(x,h+1,z,'smooth_quartz_slab')
+            put(x-side,-1,z,L)
+        for z in (-4,-3,-2,-1,0):
+            put(side*5,0,z,'flowering_azalea_leaves' if z%2 else 'cherry_leaves')
+            if z%2==0:
+                put(side*5,1,z,'lantern')
+        put(side*4,0,1,'pink_petals')
+    # 导播间地板下的栈台，前沿低于穿窗镜头。
+    put(-4,-2,8,'dark_oak_planks',9,2,7)
+    for x in (-4,0,4):
+        for z in (8,14):
+            put(x,-9,z,'stripped_spruce_log',1,7)
+
+    for x,y,z,flower in flowers:
+        column = c.grid[:,224+z-62,224+x+44]
+        if column[8+y] == c.ids['moss_block'] and not column[9+y]:
+            put(x,y,z,flower)

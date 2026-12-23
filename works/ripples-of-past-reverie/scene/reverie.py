@@ -5,6 +5,7 @@ from city import City
 from trees import limb, cluster
 import halls
 import meadow
+import terraces
 
 
 def banks(c,x,z,r):
@@ -66,4 +67,5 @@ def landscape():
     meadow.build(c)
     halls.build(c)
     shore(c)
+    terraces.build(c)
     return c.grid,list(c.ids)

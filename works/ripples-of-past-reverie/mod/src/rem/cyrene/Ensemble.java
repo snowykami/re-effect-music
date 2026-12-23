@@ -7,7 +7,7 @@ import static java.lang.Math.*;
 
 /** 以乐台中心为原点，观众沿 -Z 望向舞台。 */
 final class Ensemble {
-    static final double X=115.5,Y=74,Z=74;
+    static final double X=44.5,Y=9,Z=-62;
     static boolean active(double t) { return t>=80 && t<90.667; }
     private static final int[] INK={0x83eeff,0xffabd9,0xffd584,0x9cbaff};
     private static final String[] COMMANDS={"command_block","chain_command_block","repeating_command_block"};
@@ -28,41 +28,21 @@ final class Ensemble {
     }
     static void models(Models m,double t) {
         if(t>=87.111) {
-            m.prop("rem_cyrene:booth",X,Y,83.5,0,0,0,1,0);
-            m.prop("rem_cyrene:luna",X+.75,Y,85.2,0,180,0,1,t);
+            m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,0);
+            m.prop("rem_cyrene:luna",X+.75,Y,Z+11.2,0,180,0,1,t);
             double push=dawn(t);
-            commandRail(m,X-2.54,84.22,1,push);
-            commandRail(m,X+2.68,87.41,-1,push);
-            m.luminous("gold_block",X+.191,Y+1.18,84.65-.39*push,.26,.075,.095,0,.5);
+            commandRail(m,X-2.54,Z+10.22,1,push);
+            commandRail(m,X+2.68,Z+13.41,-1,push);
+            m.luminous("gold_block",X+.191,Y+1.18,Z+10.65-.39*push,.26,.075,.095,0,.5);
             // 屏幕上的游标与本小节同步。
-            m.luminous("sea_lantern",X-2.02+1.95*(t-87.111)/3.556,Y+1.56,83.94,.013,.40,.012,0,.9);
+            m.luminous("sea_lantern",X-2.02+1.95*(t-87.111)/3.556,Y+1.56,Z+9.94,.013,.40,.012,0,.9);
         }
-        for(int i=0;i<3;i++) {
-            m.block("smooth_quartz",X-6-.32*i,Y-.24*i,Z-6,12+.64*i,.24,8+.34*i,0);
-            m.block("gold_block",X-6-.32*i,Y-.24*i-.09,Z+2+.34*i,12+.64*i,.028,.02,0);
-        }
-        for(int side:new int[]{-1,1}) for(int i=0;i<4;i++) {
-            double x=X+side*(4.85+.28*i),z=Z+.12-1.86*i,h=4.6-.56*i;
-            m.block("quartz_pillar",x-.24,Y+h,z-.24,.48,h,.48,0);
-            for(int k=0;k<3;k++) {
-                double r=.32+.05*k;
-                m.block(k==1?"gold_block":"quartz_bricks",x-r,Y+h+k*.12,z-r,2*r,.12,2*r,0);
-                m.block("smooth_quartz",x-r,Y+.36-k*.12,z-r,2*r,.12,2*r,0);
-            }
-            m.luminous("ochre_froglight",x-.22,Y+.54,z+.23,.44,.12,.05,0,.75);
-        }
-        m.prop("rem_cyrene:terraces",X,Y,Z,0,0,0,1,0);
         // 沿台口镶两道金边，中间嵌青色菱形纹。
         for(int i=0;i<2;i++)
             m.block("gold_block",X-5.94,Y+.006,Z+1.56+.31*i,11.88,.012,.036,0);
         for(int i=-13;i<=13;i++) for(int j=-2;j<=2;j++) {
             double w=.05*(3-abs(j));
             m.block(i%3==0?"waxed_oxidized_copper":"cut_sandstone",X+i*.42-w/2,Y+.005,Z+1.708+.042*j,w,.01,.042,0);
-        }
-        for(int side:new int[]{-1,1}) for(int j=0;j<12;j++) {
-            double x=X+side*(4.94+.19*sin(9*j)),z=Z-5.4+j*.51;
-            m.block("flowering_azalea_leaves",x-.5,Y+.49+.17*cos(j*3),z,1,.65,.64,0);
-            if(j%3==1) m.block("cherry_leaves",x-.39,Y+.87,z,.84,.59,.7,0);
         }
         m.block("cherry_planks",X-1.53,Y+.22,Z-3.1,3.9,.22,2.72,0);
         m.prop("rem_cyrene:harpist",X-2.05,Y,Z,0,0,0,1,t);
@@ -77,20 +57,20 @@ final class Ensemble {
             for(int j=0;j<7*11;j++) {
                 int i=j%7;
                 double power=.5+.44*sin(8*t+j*4.);
-                p.dot(X-3.38+i*1.19,Y+.35+.29*(j/7),87.86,.016,0x70efed,power);
+                p.dot(X-3.38+i*1.19,Y+.35+.29*(j/7),Z+13.86,.016,0x70efed,power);
             }
-            p.sprite(Sprite.HALO,X+.24,Y+1.19,84.69-.39*push,.09+.058*push,0xffcb77,.26+.18*push);
+            p.sprite(Sprite.HALO,X+.24,Y+1.19,Z+10.69-.39*push,.09+.058*push,0xffcb77,.26+.18*push);
             if(push>0) for(int j=0;j<44;j++) {
                 double u=j/44.,a=push-u*.5;
-                if(a>0) p.dot(X+.24-u*.8,Y+1.18+u*u*.86,84.69-.39*push-.31*u,.021,0xffdc92,sin(PI*a));
+                if(a>0) p.dot(X+.24-u*.8,Y+1.18+u*u*.86,Z+10.69-.39*push-.31*u,.021,0xffdc92,sin(PI*a));
             }
         }
         // 灯芯及自花池升起的浮尘。只在台侧活动，避开四声部的音符轨迹。
         for(int side:new int[]{-1,1}) {
             for(int j=0;j<3;j++) {
-                double x=X+side*(4.33-j*.43),z=Z+1.08-1.86*j;
-                p.sprite(Sprite.HALO,x,Y+.58,z,.27,0xffcd76,.38+.04*sin(t*4+j));
-                p.sprite(Sprite.CORE,x,Y+.58,z,.067,0xffedbb,.83);
+                double x=X+side*5,z=Z+.5-2*j;
+                p.sprite(Sprite.HALO,x,Y+1.45,z,.27,0xffcd76,.38+.04*sin(t*4+j));
+                p.sprite(Sprite.CORE,x,Y+1.45,z,.067,0xffedbb,.83);
             }
             for(int j=0;j<34;j++) {
                 double a=t*.24+j*.618034,u=a-floor(a);

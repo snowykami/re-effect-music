@@ -23,7 +23,7 @@
 
 [Luna 导播间](scene/booth.py)参考[自设图](https://github.com/snowykami/stickers/blob/main/ref/luna_master_ref.png)。观察窗外直接渲染乐队，桌面时间轴跟随最后一小节，顶部预监复用相册截图，仪表与代码为示意。正反打两组命令方块随推杆依次点亮指示灯，仅展示模型，不执行指令。运行 `uv run works/ripples-of-past-reverie/scene/booth.py` 重建皮肤、动作和设备。推杆位移与手臂共用 89.333–90.444 秒的动作区间，调整后检查穿窗及“光”的衔接。
 
-合奏段的[山城与花台](scene/terraces.py)为独立立体布景，限观众侧机位。修改后运行 `uv run works/ripples-of-past-reverie/scene/terraces.py`，用导演模式检查 79–92 秒的进出场、屋顶和琴弦遮挡。
+合奏段的[山城与花台](scene/terraces.py)由存档方块搭建，台面中心为 (44.5, 9, -62)，面向北侧神殿。台口嵌纹、鼓垫、乐手和乐器由导演模式叠加。修改后运行 `uv run works/ripples-of-past-reverie/scene/world.py`，用导演模式检查 79–92 秒的进出场、屋顶和琴弦遮挡。
 
 ### 星光与画像
 
@@ -81,7 +81,7 @@ uv run engine/preview.py ripples-of-past-reverie
 
 ## 双语试听
 
-独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v10。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v11。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
 
 按 M 依次切换英文原唱、中文原唱、中文＋钢琴、钢琴、中文＋英文＋钢琴及静音。钢琴沿用改编 MIDI。两版原唱均含伴奏，三轨混听把原唱总增益按中文约六成、英文约四成分配，钢琴保持 1。增益可在 [project.json](mod/project.json) 调整。
 
