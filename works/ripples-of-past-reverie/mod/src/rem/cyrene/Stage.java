@@ -22,6 +22,8 @@ final class Stage {
             m.block("blue_terracotta",109.87,1.55,-149.75,1.26,.07,.60,0);
             for(double x:new double[]{109.91,110.99}) for(double z:new double[]{-149.71,-149.29})
                 m.block("dark_oak_planks",x,1.39,z,.10,.37,.10,0);
+            m.block("spruce_planks",110,1.02,-149,1,.18,1,0);
+            m.block("dark_oak_planks",110,2,-148.58,1,.98,.58,0);
             m.prop("rem_cyrene:snowykami",110.5,1.70,-149.39,0,0,0,1,t);
         }
         if(t>=31.111 && t<50.667) {
