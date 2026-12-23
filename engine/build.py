@@ -176,6 +176,7 @@ def prepare(config, force=False, data_only=False):
         build([config])
     inputs=common+list((work/'music').glob('*.py'))+list((work/'music/local').glob('*.mid'))
     inputs.extend((work/'music/lyrics').glob('*.ttml'))
+    inputs.extend((work/'music/lyrics').glob('*.json'))
     inputs.extend((work/'music/local').glob('*.ttml'))
     inputs.extend((work/'music/local').glob('*.mp3'))
     if info.get('postAudio'):

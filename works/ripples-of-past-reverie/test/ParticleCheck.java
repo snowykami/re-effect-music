@@ -154,6 +154,8 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     public static void main(String[] args) throws Exception {
         var show=new Cyrene().load(Path.of("engine/out/rem/ripples-of-past-reverie"));
         var probe=new ParticleCheck();
+        if(!show.alternateCaptions() || show.captions().length!=28 || show.secondaryCaptions().length!=39)
+            throw new AssertionError("中英文原唱必须各自带译文并按音轨互斥显示");
         for(String track:new String[]{"zh","en","zh_piano","trio","piano",""})
             if(show.secondaryFirst(track)!=track.equals("en")) throw new AssertionError("主字幕错误 "+track);
         for(double t:new double[]{91.5,93.5,95.7,97.5,99.3,101,102.6,105.3,107.1}) {

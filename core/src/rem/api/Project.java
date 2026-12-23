@@ -26,6 +26,8 @@ public interface Project {
         default Transition[] transitions() { return null; }
         default Caption[] captions() { return null; }
         default Caption[] secondaryCaptions() { return null; }
+        /** 两套字幕各带译文时，按音轨只显示其中一套。 */
+        default boolean alternateCaptions() { return false; }
         default boolean secondaryFirst(String track) { return false; }
         /** 字幕相对字号，双语作品两行共用。 */
         default float captionScale() { return 1f; }

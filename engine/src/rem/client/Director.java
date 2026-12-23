@@ -50,7 +50,7 @@ public final class Director {
                 }
             }
             captions.draw(g,swap?show.secondaryCaptions():show.captions(),t,panel,scale);
-            secondary.draw(g,swap?show.captions():show.secondaryCaptions(),t,panel,scale);
+            if(!show.alternateCaptions()) secondary.draw(g,swap?show.captions():show.secondaryCaptions(),t,panel,scale);
         }
     }
     final Minecraft mc;

@@ -51,7 +51,8 @@ def bake(score, public=False):
                                  language=score.pop('lyricLanguage','en'),book=book)
     secondary=score.pop('secondaryLyrics',[])
     if secondary:
-        score['secondaryCaptions']=render(secondary,{},public,secondary=True,book=book)
+        score['secondaryCaptions']=render(secondary,score.pop('secondaryTranslations',{}),public,
+                                          secondary=True,book=book)
 
 
 def render(lines, translations, public=False, japanese=None, *, language='en', secondary=False, book=False):
@@ -68,14 +69,14 @@ def render(lines, translations, public=False, japanese=None, *, language='en', s
         main=book_face(language=='en',74 if language=='en' else 72)
     else:
         main=(font('REM_FONT_ZH',ZH,72) if language=='zh' else font('REM_FONT_EN',EN,60 if secondary else 82))
-    zh=font('REM_FONT_ZH',ZH,53)
+    translation_face=book_face(language=='zh',56) if book else font('REM_FONT_ZH',ZH,53)
     ja=font('REM_FONT_JA',JA,53) if japanese else None
     result=[]
     for line in lines:
         text=''.join(s['text'] for s in line)
         key=str(line[0]['start'])
         # 分别使用地区字形，按整行实际宽度居中，单语时不留空位。
-        parts=[(zh,translations.get(key,'')),(ja,(japanese or {}).get(key,''))]
+        parts=[(translation_face,translations.get(key,'')),(ja,(japanese or {}).get(key,''))]
         parts=[(face,value) for face,value in parts if value]
         gap=84
         width=sum(face.getlength(value) for face,value in parts)+gap*max(0,len(parts)-1)

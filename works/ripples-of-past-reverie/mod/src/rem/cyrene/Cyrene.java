@@ -27,6 +27,7 @@ public final class Cyrene implements Project {
                  Map<String,Word[]> words, Map<String,String> languages,
                  Map<String,WordArt> lettering) implements Show {
         Score { lettering=new java.util.HashMap<>(); }
+        public boolean alternateCaptions() { return true; }
         public boolean secondaryFirst(String track) {
             return languages!=null && "en".equals(languages.get(track));
         }
