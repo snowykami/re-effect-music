@@ -42,8 +42,7 @@ public final class Cyrene implements Project {
             if(t<31.111) return 22900;
             if(t<50.667) return 3900;
             if(t<76) return 18000;
-            if(t<111.111) return 17100-Math.round(4100*smooth((t-86)/6))
-                    +Math.round(4100*smooth((t-94)/4.7));
+            if(t<111.111) return Origins.skyTicks(t);
             if(t<130.667) return 12000+Math.round(4000*smooth((t-114)/16));
             if(t<172) return 18300;
             return 23100+Math.round(1700*smooth((t-154)/30));

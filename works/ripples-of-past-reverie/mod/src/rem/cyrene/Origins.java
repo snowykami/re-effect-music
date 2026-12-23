@@ -11,10 +11,22 @@ final class Origins {
     private static final double X=115.5, Z=99;
     private static final int GOLD=0xffd28c, PEARL=0xffefe4, BLUE=0x86deff;
 
+    // 水道的夜色先转入晨曦，再用四句念白走完一天。跨零点时沿同一方向推进。
+    static long skyTicks(double t) {
+        double ticks=17100+6200*smooth((t-86)/(LIGHT-86))
+                +13100*smooth((t-LIGHT)/(SEA-LIGHT))
+                +1400*dusk(t)+3300*smooth((t-NIGHT)/1.778);
+        return Math.round(ticks)%24000;
+    }
+
+    private static double dusk(double t) {
+        return smooth((t-SEA)/(NIGHT-SEA));
+    }
+
     static void draw(Points p,double t) {
         if(t<LIGHT || t>=111.111) return;
         // 星点散布在海湾深处，近岸的星随波光升起。
-        double stars=smooth((t-96.65)/2.1)*smooth((111.111-t)/1.1);
+        double stars=smooth((t-SEA-.55)/(NIGHT-SEA-.55))*smooth((111.111-t)/1.1);
         if(stars>0) for(int i=1;i<=1200;i++) {
             double z=119+48*fract(i*.33989);
             double x=X+(z-90)*2.45*(fract(i*.75487767)-.5);
@@ -27,8 +39,7 @@ final class Origins {
         double dawn=smooth((t-LIGHT)/1.83);
         double cloud=smooth((t-SKY)/1.35);
         double sea=smooth((t-SEA)/1.12);
-        double night=smooth((t-NIGHT)/1.35);
-        double day=1-night;
+        double day=1-dusk(t);
 
         // 光从谱面中央的重音升起，在水天交界处落下。
         double y=9.6+1.2*dawn-6.8*cloud;
@@ -68,7 +79,7 @@ final class Origins {
             double rise=smooth((t-NIGHT-.37*fract(i*.618))/1.1);
             double height=surface+.17*shimmer+rise*(3.24+8.65*fract(i*.41421));
             int tint=abs(x)<1.22?GOLD:i%4==0?0xc7acff:BLUE;
-            double alpha=glow*strength*(.64+.36*smooth(abs(x)/2.5))*(.3+.57*shimmer)*(i%4==0?1:1-.81*rise);
+            double alpha=glow*strength*(.64+.36*smooth(abs(x)/2.5))*(.25+.46*shimmer)*(i%4==0?1:1-.81*rise);
             double px=X+x+rise*.33*sin(i);
             p.dot(px,height,z,.065,tint,alpha);
             if(i%59==0) p.sprite(Sprite.STAR,px,height,z,.28,tint,alpha*(.4+.6*rise));
