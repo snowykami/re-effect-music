@@ -55,7 +55,7 @@ def targets(notes,hand):
 def stroke(events,t):
     # 手指可代劳相邻几键。先按乐句平滑掌心，再让手腕随重音轻压。
     i=bisect_right(events,(t,float('inf')))-1
-    at,x,_,_,_=events[max(0,i)]
+    x=events[max(0,i)][1]
     if i<0:
         x=.24*(-1 if x<0 else 1)
     reach=pressure=weight=total=depth=0
@@ -75,7 +75,7 @@ def stroke(events,t):
     # 长休止保持上次落点，末尾随余音缓缓抬手。
     hold=max(0,1-weight)
     center=(total+hold*x)/(weight+hold)
-    z=.614+.38*depth/(weight+hold)
+    z=.764+.38*depth/(weight+hold)
     return center,z,pressure,reach
 
 
@@ -124,10 +124,10 @@ def legs():
         knee=limb(0,(x,0,0),[[t,-89+1.6*v,0,0] for t,v in keys] if side<0 else [[0,-87,0,0]],part,0,6)
         limb(knee,(0,-6*UNIT,0),[[0,88,0,0]],part,6,10)
         # 鞋跟固定，鞋尖与铜踏板反向绕各自的支点转动。
-        props.bone(0,(x,-.68,.314),[[t,-16+11*v,0,0] for t,v in keys] if side<0 else None)
+        props.bone(0,(x,-.68,.314 if side<0 else .25),[[t,-16+11*v,0,0] for t,v in keys] if side<0 else None)
         limb(len(props.bones)-1,(0,2*UNIT,2*UNIT),None,part,10,12)
-        pedal=props.bone(0,(x,-.626,.86),[[t,7-12*v,0,0] for t,v in keys] if side<0 else None)
-        props.box(-.06,-.034,-.25,.12,.034,.26,(98.3,22.3,99.7,23.7),pedal)
+        pedal=props.bone(0,(x,-.626,.93),[[t,5.6-9.6*v,0,0] for t,v in keys] if side<0 else None)
+        props.box(-.06,-.034,-.33,.12,.034,.34,(98.3,22.3,99.7,23.7),pedal)
 
 
 def build():

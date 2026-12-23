@@ -4,7 +4,7 @@
 
 [第二版分镜提案 · 一页涟漪](storyboard-v2.md) · [官方中文正片时间表](official-mv.md) · [整体脚本第一稿 · 等你回头的那座城](storyboard.md) · [与官方短片的对照笔记](reference.md)
 
-当前主线《一页涟漪》按 [MIDI 演出镜头表](mod/export.cjs)运行。第二版提案保留作旧稿。实体人物、风筝和列车不参与演出。跨景用翻页、萤火、五线谱、花瓣和水波遮挡换景。连续运动的镜头共享端点，特写切入时重新计算速度。各段时间使用歌曲秒数。
+当前主线《一页涟漪》按 [MIDI 演出镜头表](mod/export.cjs)运行。第二版提案保留作旧稿。SnowyKami 在首尾水庭坐奏，风筝和列车不参与演出。跨景用翻页、萤火、五线谱、花瓣和水波遮挡换景。连续运动的镜头共享端点，特写切入时重新计算速度。各段时间使用歌曲秒数。
 
 | 时间 | 画面 | 音乐关系 |
 | --- | --- | --- |
@@ -17,7 +17,9 @@
 | 138–172 | 星图 | 保持钢琴演奏，七个图形汇成星翼，再聚成昔涟画像，最后化蝶 |
 | 172–结尾 | 水庭 | 跟随[最后一只蝶](mod/src/rem/cyrene/Farewell.java)退回水面，182.330 秒的末音触发金色涟漪 |
 
-更换 MIDI 后，先用 [prepare.py](music/prepare.py) 更新演出数据，再从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/score.py`，同步生成开头和尾奏的谱面贴图及游标坐标。
+更换 MIDI 后，先用 [prepare.py](music/prepare.py) 更新演出数据，再从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/score.py`，同步生成开头和尾奏的谱面贴图及游标坐标。随后运行 `uv run works/ripples-of-past-reverie/scene/pianist.py`，从同一版音符和本地 cyrene.mid 的 CC64 烘焙双手与踏板。掌心跟随邻近音群，琴键仍逐音触发。换踏前后各留约 0.1 秒给脚踝旋转。
+
+[纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。其余三套为配色试样。
 
 ### 星光与画像
 

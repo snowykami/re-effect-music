@@ -18,13 +18,13 @@ final class Stage {
             Piano.scoreBook(m,t);
             // 水庭石台前接出木踏板，让琴凳四脚都落在实处。
             m.block("spruce_planks",109.45,1.02,-150.12,2.1,.18,1.14,0);
-            m.block("dark_oak_planks",109.85,1.48,-149.77,1.3,.09,.64,0);
-            m.block("blue_terracotta",109.87,1.55,-149.75,1.26,.07,.60,0);
-            for(double x:new double[]{109.91,110.99}) for(double z:new double[]{-149.71,-149.29})
+            m.block("dark_oak_planks",109.85,1.48,-149.92,1.3,.09,.64,0);
+            m.block("blue_terracotta",109.87,1.55,-149.90,1.26,.07,.60,0);
+            for(double x:new double[]{109.91,110.99}) for(double z:new double[]{-149.86,-149.44})
                 m.block("dark_oak_planks",x,1.39,z,.10,.37,.10,0);
             m.block("spruce_planks",110,1.02,-149,1,.18,1,0);
-            m.block("dark_oak_planks",110,2,-148.58,1,.98,.58,0);
-            m.prop("rem_cyrene:snowykami",110.5,1.70,-149.39,0,0,0,1,t);
+            m.block("dark_oak_planks",110,2,-148.72,1,.98,.72,0);
+            m.prop("rem_cyrene:snowykami",110.5,1.70,-149.54,0,0,0,1,t);
         }
         if(t>=31.111 && t<50.667) {
             Chairs.models(m,t,notes);
