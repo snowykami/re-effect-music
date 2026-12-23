@@ -7,14 +7,15 @@ import static rem.cyrene.Cyrene.Score.smooth;
 
 /** 从相册飞出的三道光，沿林窗进入麦田。尾迹与翅膀都从绝对时间重建。 */
 final class Crossing {
+    static final double START=43.472; // “请把我模糊的字迹当作笑脸”
     private static final int[] COLORS={0xffb1d5,0x94edff,0xffc78b};
     private record Point(double x,double y,double z) {}
 
     private static Point path(Cyrene.Score score,double t,int i) {
         var eye=score.camera(t);
-        double u=smooth((t-45.333-i*.13)/1.18);
+        double u=smooth((t-START-i*.17)/1.53);
         double free=smooth((t-50.3)/2.1);
-        double phase=2.68*t+2.094*i;
+        double phase=2.68*(t+.26*max(0,50.667-t))+2.094*i;
         double depth=10+1.35*i+free*10;
         double yaw=toRadians(eye.yaw()),pitch=toRadians(eye.pitch());
         double spread=(1.4+free*4)*sin(phase)+.7*(i-1);
@@ -28,12 +29,12 @@ final class Crossing {
         double pulse=0;
         for(var n:score.notes()) {
             if(n[0]>t) break;
-            if(n[0]>=46 && n[0]<50.667 && t-n[0]<.4)
+            if(n[0]>=START && n[0]<50.667 && t-n[0]<.4)
                 pulse=max(pulse,n[2]/90.*exp(-10*(t-n[0])));
         }
         double cameraZ=score.camera(t).z();
         // 中央支渠的水面在 9 + 8/9，沿视线留下几段被水波打碎的蝶光。
-        double shine=smooth((t-48.72)/.66)*smooth((52.444-t)/1.5);
+        double shine=smooth((t-48)/.85)*smooth((52.444-t)/1.5);
         if(shine>0) for(int j=0;j<170;j++) {
             double z=110+j*.26;
             if(z-cameraZ<1 || abs(z-157)<2) continue;
@@ -45,7 +46,7 @@ final class Crossing {
                          strength*(.59-.16*abs(k)));
         }
         for(int i=0;i<3;i++) {
-            double start=45.333+i*.13;
+            double start=START+i*.17;
             double fade=smooth((t-start)/.4)*smooth((52.444-t-i*.19)/1.18);
             if(fade<=0) continue;
             int color=COLORS[i];
@@ -56,7 +57,7 @@ final class Crossing {
             double bank=-.48*tanh(7*(b.x+c.x-2*a.x));
             double beat=PI*6*t/Stage.BEAT+i*2.4;
             double size=(.32+.055*i)*smooth((t-start)/.55)
-                    *(1+.23*smooth((t-47.4)/.7)*smooth((49.5-t)/.8));
+                    *(1+.23*smooth((t-46.2)/.94)*smooth((49-t)/1.04));
             for(int j=0;j<ButterflyShape.COUNT;j+=2) {
                 double dx=size*ButterflyShape.X[j],dy=size*ButterflyShape.Y[j];
                 double flap=bank+copySign(1,dx)*(.45+.84*sin(beat-.38*abs(dx)));

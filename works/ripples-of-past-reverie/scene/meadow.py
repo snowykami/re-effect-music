@@ -9,6 +9,25 @@ def _fade(distance):
     return t*t*(3-2*t)
 
 
+def _range_height(u, z):
+    # 两条山脊错开山口，斜向支脊沿坡脚消失。尖顶与沟槽共用连续的折线噪声。
+    if z<210:
+        return 0
+    x = u+3*sin(z*.13)+1.5*sin(.21*u+.16*z)
+    near = z-250+8*sin(.055*u)+.13*u
+    far = z-293-9*cos(.072*u)+.08*u
+    relief = 0
+    for d,scale,offset in ((near,29,0),(far,48,24)):
+        a = x+offset+.24*d+1.7*sin(.18*d+.06*u)
+        crest = 1-.39*abs(sin(a*.061+1.4))-.22*abs(sin(a*.143-.7))
+        crest -= .12*abs(cos(.32*a+.07*d))+.06*abs(sin(.63*a))
+        crest *= .62+.38*_fade(abs(u-offset*.35)/25)
+        slope = abs(d+2*sin(.21*a)+sin(.39*a))/(scale*1.05)
+        shoulder = .16*abs(sin(.15*x-.09*d)+.53*cos(.26*x+.18*d))
+        relief += scale*(crest+shoulder*min(1,slope*4))*max(0,1-slope)**1.35
+    return relief*_fade((z-210)/23)*_fade((338-z)/35)*_fade((100-abs(u))/32)
+
+
 def _height(u, z):
     # 中心走廊保持平缓，两侧缓坡遮住其他场景，远山分成两层。
     bank = _fade((abs(u)-24)/65)
@@ -16,19 +35,17 @@ def _height(u, z):
     hills = 10 + folds + bank*(18 + 6*cos(.072*z+u*.04))
     hills += 9*_fade(1-abs(z+59+6*sin(u*.085))/21)
     hills += 10*_fade(1-abs(z-55+9*cos(u*.067))/28)
-    if z > 84:
+    if z > 68:
         # 椭圆谷地中央是排水平整的农田，边缘渐变为林坡。
         valley = hypot((u+3*sin(z*.07))/52, (z-163)/65)
         rise = _fade((valley-.92)/.57)
-        hills = 10 + rise*(.74*folds + bank*(12+6*cos(z*.09-u*.04)))
-        for ridge, height, width in ((254, 15, 32), (304, 32, 40)):
-            outline = .75 + .22*sin(u*.1+ridge)+.15*cos(u*.25+ridge)+.08*sin(u*.56)
-            hills += height*outline*_fade(1-abs(z-ridge+10*sin(u*.09+ridge))/width)
+        basin = 10 + rise*(.74*folds + bank*(12+6*cos(z*.09-u*.04)) + _range_height(u,z))
+        hills += (basin-hills)*_fade((z-68)/36)
     gap = min(max(abs(u)-12, abs(z+117)-37),
               max(abs(u)-12, abs(z)-19),
               max(abs(u)-13, abs(z-162)-31))
     shore = min(u+109,100-u,z+210,338-z)
-    return round((10+(hills-10)*_fade(gap/17))*_fade(shore/14))
+    return round((10+(hills-10)*_fade(gap/17))*_fade(shore/(14+14*_fade((z-70)/65))))
 
 
 def _court(c):
@@ -98,6 +115,17 @@ def _groves(c):
                 if 8<y<23:
                     tree(c,u-110,y,z,rng.randrange(6,13),
                           rng.choice(('oak','oak','birch')))
+    # 山脚疏密相间的林带向山腰收细，沟谷和峭壁露出岩层。
+    forest = Random(5741)
+    for row in range(224,309,6):
+        for col in range(-83,84,7):
+            u,z = col+forest.randrange(5),row+forest.randrange(5)
+            y = _height(u,z)
+            if not 10<=y<=31 or forest.random()>.53+.3*sin(.14*u+.08*z)-.025*(y-16):
+                continue
+            if max(abs(_height(u+i,z+j)-y) for i,j in ((2,0),(-2,0),(0,2),(0,-2)))>3:
+                continue
+            tree(c,u-110,y,z,forest.randint(5,9),'spruce')
     for u,z in [(-46,140),(42,190),(-21,217),(29,211),(-43,198)]:
         tree(c,u-110,_height(u,z),z,10,'oak')
 
@@ -113,9 +141,12 @@ def build(c):
             if not y:
                 continue
             c.box(x,0,z,'stone',1,y)
-            if z>229 and y>24+3*cos(u*.13+z*.07):
-                c.box(x,y-1,z,'calcite' if y>33 else 'andesite')
-                continue
+            if z>218:
+                seam = 2*sin(.31*u+.22*z)+cos(.54*u-.19*z)+sin(.88*u+.57*z)
+                if y>26+seam:
+                    rock = 'calcite' if y>39+seam*1.5 else 'andesite' if seam>0 else 'stone'
+                    c.box(x,y-3,z,rock,1,3)
+                    continue
             c.box(x,max(0,y-4),z,'dirt',1,min(3,y-1))
             c.box(x,y-1,z,'grass_block')
             if z>=105:

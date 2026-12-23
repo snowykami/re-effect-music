@@ -9,7 +9,7 @@
 | 时间 | 画面 | 音乐关系 |
 | --- | --- | --- |
 | 0–31.111 | [水庭](scene/reverie.py)推向书中琴 | [简化双谱表](scene/score.py)每四小节翻一页。14 秒推近琴谱，21 秒转向琴键，27 秒带出[树下照片](mod/src/rem/cyrene/Opening.java)。金色星标跟随起音，旋律亮粉色，伴奏亮冰蓝色，长音保持高亮 |
-| 31.111–50.667 | [树下相册](mod/src/rem/cyrene/Chairs.java) | 旋律花瓣从相册右页飞出，伴奏星点在椅前短落，起音时点亮座面。37 秒看奖杯，41 秒看日记，45.333 秒起跟随三只蝶绕树穿林，末次和弦点亮蝶翼 |
+| 31.111–50.667 | [树下相册](mod/src/rem/cyrene/Chairs.java) | 旋律花瓣从相册右页飞出，伴奏星点在椅前短落，起音时点亮座面。37 秒看奖杯，41 秒看日记，43.472 秒从「请」字起跟随三只蝶绕树穿林，末次和弦点亮蝶翼 |
 | 50.667–76 | [午夜麦田](scene/meadow.py) | 冰蓝流星穿线或落麦，九次起音唤起十八只小蝶，汇成大蝶后散入极光 |
 | 76–111.111 | [樱花水道至海湾](scene/halls.py) | 两声部在两侧展开，91.111 秒起接入[九词分镜](storyboard-nine-words.md)，花瓣化鸟，托星成心 |
 | 111.111–130.667 | 秋千上的书与[粒子竖琴](mod/src/rem/cyrene/Harp.java) | 115–118 秒靠近竖琴。左手伴奏拨弦，右手旋律从书页飞出。120 秒起翻页逐渐加快，125.333 秒起纸张按起音离开书脊，书芯随之变薄 |
@@ -76,7 +76,7 @@ uv run engine/preview.py ripples-of-past-reverie
 
 ## 双语试听
 
-独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v6。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v7。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
 
 按 M 依次切换英文原唱、中文原唱、中文＋钢琴、钢琴、中文＋英文＋钢琴及静音。钢琴沿用改编 MIDI。两版原唱均含伴奏，三轨混听把原唱总增益按中文约六成、英文约四成分配，钢琴保持 1。增益可在 [project.json](mod/project.json) 调整。
 

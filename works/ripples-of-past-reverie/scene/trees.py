@@ -39,6 +39,13 @@ def tree(c,x,y,z,h,species='cherry'):
     tall=species=='birch'
     wood=species+'_wood'
     leaves=species+'_leaves'
+    if species=='spruce':
+        # 高山针叶树，枝轮逐层收尖，雪线下保留一截裸干。
+        c.box(x,y,z,wood,1,h)
+        for j in range(2,h,2):
+            cluster(c,rng,(x,y+j,z),1.1+.21*(h-j),leaves,.45)
+        c.box(x,y+h,z,leaves,1,2)
+        return
     # 交错的根须和向光弯曲的主轴。
     base=max(.58,h*(.115 if cherry else .10))
     angle=rng.random()*tau
