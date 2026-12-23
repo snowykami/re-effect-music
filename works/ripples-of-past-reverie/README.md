@@ -11,7 +11,7 @@
 | 0–31.111 | [水庭](scene/reverie.py)推向书中琴 | [简化双谱表](scene/score.py)按降 B 大调标记调号，每页三组大谱表，前奏每三小节翻页。14 秒推近琴谱，21 秒转向琴键，27 秒带出[树下照片](mod/src/rem/cyrene/Opening.java)。金色星标跟随起音，旋律亮粉色，伴奏亮冰蓝色，长音保持高亮 |
 | 31.111–50.667 | [树下相册](mod/src/rem/cyrene/Chairs.java) | 旋律花瓣从相册右页飞出，伴奏星点在椅前短落，起音时点亮座面。37 秒看奖杯，41 秒看日记，43.472 秒从「请」字起跟随三只蝶绕树穿林，末次和弦点亮蝶翼 |
 | 50.667–76 | [午夜麦田](scene/meadow.py) | 冰蓝流星穿线或落麦，九次起音唤起十八只小蝶，汇成大蝶后散入极光 |
-| 76–111.111 | [樱花水道至海湾](scene/halls.py) | 两声部在两侧展开，91.111 秒起接入[九词分镜](storyboard-nine-words.md)，花瓣化鸟，托星成心 |
+| 76–111.111 | [樱花水道至海湾](scene/halls.py) | 80–90.667 秒切至[露天四重奏](mod/src/rem/cyrene/Ensemble.java)，低声部拨竖琴，重拍带动打击乐，高声部交给里拉琴和双管。90.667 秒回水道，91.111 秒起接入[九词分镜](storyboard-nine-words.md)，花瓣化鸟，托星成心 |
 | 111.111–130.667 | 秋千上的书与[粒子竖琴](mod/src/rem/cyrene/Harp.java) | 115–118 秒靠近竖琴。左手伴奏拨弦，右手旋律从书页飞出。120 秒起翻页逐渐加快，125.333 秒起纸张按起音离开书脊，书芯随之变薄 |
 | 130.667–138 | 星空琴台 | 星尘由中央向两翼聚成 88 键，镜头从斜侧回到正面，落条最多提前 1.8 秒入场，触键时两侧散出随力度变化的星点 |
 | 138–172 | 星图 | 保持钢琴演奏，七个图形汇成星翼，再聚成昔涟画像，最后化蝶 |
@@ -19,7 +19,7 @@
 
 更换 MIDI 后，先用 [prepare.py](music/prepare.py) 更新演出数据，再从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/score.py`，同步生成开头和尾奏的谱面贴图及游标坐标。随后运行 `uv run works/ripples-of-past-reverie/scene/pianist.py`，从同一版音符和本地 cyrene.mid 的 CC64 烘焙双手与踏板。掌心跟随邻近音群，琴键仍逐音触发。换踏前后各留约 0.1 秒给脚踝旋转。
 
-[纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。其余三套为配色试样。
+[纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器。
 
 ### 星光与画像
 

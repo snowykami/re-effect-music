@@ -28,8 +28,8 @@ def rects(part,layer):
             (x+d+w,y+d,d,h),(x+d,y,w,d),(x+d+w,y,w,d)]
 
 
-def skin(name):
-    hair,mid,shine,eye,ribbon,navy,shirt=PALETTES[name].split()
+def skin(name, palette=None):
+    hair,mid,shine,eye,ribbon,navy,shirt=(palette or PALETTES[name]).split()
     colors=dict(zip('hmseanW', [hair,mid,shine,eye,ribbon,navy,shirt]))
     colors.update(k='322d4c',p='ffe1d1',c='f2a69e',b='fffaff',g='ffc875',d='cecde5',l='827794')
     img=Image.new('RGBA',(64,64))

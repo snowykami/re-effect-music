@@ -11,6 +11,7 @@ final class Stage {
     static final int PINK=0xff96bd, ICE=0x89efff;
 
     static void models(Models m,double t,double[][] notes) {
+        if(Ensemble.active(t)) { Ensemble.models(m,t); return; }
         var piano=Piano.at(t);
         if(t<50.667) Opening.models(m,t);
         if(piano!=null) piano.models(m,t,notes);
@@ -64,6 +65,7 @@ final class Stage {
     }
 
     static void draw(Points p,double t,double[][] notes,rem.api.Morph.Key[] stars,double[] strokes,Constellations.Butterfly[] flock) {
+        if(Ensemble.active(t)) { Ensemble.draw(p,t,notes); return; }
         if(t>=111.111 && t<130.667) Harp.draw(p,t,notes);
         if(t>=117.55 && t<130.667) Pages.draw(p,t,notes);
         if(t<31.111) Opening.draw(p,t);
