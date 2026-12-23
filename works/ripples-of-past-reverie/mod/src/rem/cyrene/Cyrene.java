@@ -40,7 +40,8 @@ public final class Cyrene implements Project {
         public long skyTicks(double t) {
             if(LAB) return 19800;
             if(t<31.111) return 22900;
-            if(t<50.667) return 3900;
+            if(t<50.667) return 3900+Math.round(8200*smooth((t-45.333)/2.000)
+                    +1300*smooth((t-47.333)/2.223)+4600*smooth((t-49.556)/1.111));
             if(t<76) return 18000;
             if(t<111.111) return Origins.skyTicks(t);
             if(t<130.667) return 12000+Math.round(4000*smooth((t-114)/16));
@@ -112,6 +113,7 @@ public final class Cyrene implements Project {
             if(LAB) return;
             if(t>=50.667 && t<76) Field.draw(points,t,this);
             else Stage.draw(points,t,notes,stars,strokes,flock);
+            if(t>=45.333 && t<52.444) Crossing.draw(points,t,this);
             if(t<31.111 || t>=172) MusicStand.draw(points,t,notation,notes);
         }
 

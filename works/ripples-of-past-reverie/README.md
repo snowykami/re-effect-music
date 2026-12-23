@@ -9,7 +9,7 @@
 | 时间 | 画面 | 音乐关系 |
 | --- | --- | --- |
 | 0–31.111 | [水庭](scene/reverie.py)推向书中琴 | [简化双谱表](scene/score.py)每四小节翻一页。14 秒推近琴谱，21 秒转向琴键，27 秒带出[树下照片](mod/src/rem/cyrene/Opening.java)。金色星标跟随起音，旋律亮粉色，伴奏亮冰蓝色，长音保持高亮 |
-| 31.111–50.667 | [树下相册](mod/src/rem/cyrene/Chairs.java) | 旋律花瓣从相册右页飞出，伴奏星点在椅前短落，起音时点亮座面。37 秒看奖杯，41 秒看日记，末次和弦把余光送入麦田 |
+| 31.111–50.667 | [树下相册](mod/src/rem/cyrene/Chairs.java) | 旋律花瓣从相册右页飞出，伴奏星点在椅前短落，起音时点亮座面。37 秒看奖杯，41 秒看日记，45.333 秒起跟随三只蝶绕树穿林，末次和弦点亮蝶翼 |
 | 50.667–76 | [午夜麦田](scene/meadow.py) | 冰蓝流星穿线或落麦，九次起音唤起十八只小蝶，汇成大蝶后散入极光 |
 | 76–111.111 | [樱花水道至海湾](scene/halls.py) | 两声部在两侧展开，91.111 秒起接入[九词分镜](storyboard-nine-words.md)，花瓣化鸟，托星成心 |
 | 111.111–130.667 | 秋千上的书与[粒子竖琴](mod/src/rem/cyrene/Harp.java) | 115–118 秒靠近竖琴。左手伴奏拨弦，右手旋律从书页飞出。120 秒起翻页逐渐加快，125.333 秒起纸张按起音离开书脊，书芯随之变薄 |
@@ -21,7 +21,7 @@
 
 ### 星光与画像
 
-- 麦田保留 REM-Midnight。固定星空随相机平移消除近景视差。普通流星在画面顶部往下 33% 处响应起音，前四颗流星在 54.889、57.556、62.222、65.778 秒触麦。第五次由蝶翼粉光点麦，72.889 秒的长音在同一株麦穗上触发金色涟漪和逆行星，沿 2.22 秒的延音升入极光。星尘与蝴蝶按绝对时间求值。
+- 相册到麦田的[蝶群航迹](mod/src/rem/cyrene/Crossing.java)按演出时间重建，沿老树西侧穿过林窗。麦田保留 REM-Midnight，主渠和支渠接到木桥下方，田边补浅水塘。固定星空随相机平移消除近景视差。普通流星在画面顶部往下 33% 处响应起音，前四颗流星在 54.889、57.556、62.222、65.778 秒触麦。第五次由蝶翼粉光点麦，72.889 秒的长音在同一株麦穗上触发金色涟漪和逆行星，沿 2.22 秒的延音升入极光。星尘与蝴蝶按绝对时间求值。
 - 星翼原有 1,260 点，直接换成 14,500 点时同位粒子重叠，容易闪亮。每个翼点保留一个连续运动的主粒子，其他粒子错峰渐显。138.222 秒起由 21 次真实起音接力，每个图形分三笔、历时 3.78 秒。156.222–161.778 秒从星翼散聚为画像，最后约 3.11 秒由 24 支笔沿近邻路径并行勾勒，保留原始画像点序文件。画像停留 4.89 秒后从 166.667 秒起按八次起音分成 32 只粉蓝蝴蝶。
 - 蝶群原先沿画面平移，双翼一直正对镜头。现按三维航迹切线定朝向，转弯时由横向加速度计算侧倾，沿身体纵轴拍翅。起飞点取自画像相邻点的重心。麦田中那只大蝶是星座轮廓，保留平面构图。
 - 换画像后从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/star_art.py` 重新生成配对。检查 `engine/out/sky-art/wing-ink.png` 和 164–172 秒实机片段。
@@ -76,7 +76,7 @@ uv run engine/preview.py ripples-of-past-reverie
 
 ## 双语试听
 
-独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v3。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v4。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
 
 按 M 依次切换英文原唱、中文原唱、中文＋钢琴、钢琴、中文＋英文＋钢琴及静音。钢琴沿用改编 MIDI。两版原唱均含伴奏，三轨混听把原唱总增益按中文约六成、英文约四成分配，钢琴保持 1。增益可在 [project.json](mod/project.json) 调整。
 

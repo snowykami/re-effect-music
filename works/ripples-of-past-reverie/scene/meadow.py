@@ -81,19 +81,22 @@ def _field(c, u, z, y):
     if y != 10 or hypot((u+3*sin(z*.07))/52, (z-163)/65) > .86+.04*sin(.25*u+.12*z):
         return False
     x = u-110
-    # 田埂自两侧向远处蜿蜒，保留中央无遮挡的低机位航道。
+    # 两格主渠随田埂弯曲，支渠补足两侧灌溉。横向木桥下留一层水。
     side = 1 if u>=0 else -1
+    cross = z-round(2*sin(u*.12)+cos(u*.24)) in (156,157,184,185,206)
+    channel = False
     for lane, width in enumerate((8,23,38)):
         centre = width+round(2*sin(z*.09+side+lane)+1.5*cos(.045*z+lane))
-        if abs(u) in (centre,centre+1):
-            c.box(x,9,z,'dirt_path' if (x+3*z)%7 else 'coarse_dirt')
-            if abs(u)==centre+1 and (z+side*3+lane*4)%12==0:
-                c.box(x,9,z,'stripped_spruce_log')
-                c.box(x,10,z,'spruce_fence',1,1+lane%2)
-                c.box(x,11+lane%2,z,'lantern')
+        channel |= abs(u) in (centre,centre+1)
+        if abs(u)==centre+2 and (z+side*3+lane*4)%12==0:
+            c.box(x,9,z,'stripped_spruce_log')
+            c.box(x,10,z,'spruce_fence',1,1+lane%2)
+            c.box(x,11+lane%2,z,'lantern')
             return True
-    bend = round(2*sin(u*.12)+cos(u*.24))
-    if z-bend in (156,157,184,185,206):
+    if channel or abs(u) in (0,16,31,44):
+        c.box(x,8,z,'water')
+        c.box(x,9,z,'spruce_planks' if cross else 'water')
+    elif cross:
         c.box(x,9,z,'dirt_path')
         if abs(u)>4 and (u+z)%13==0:
             c.box(x,9,z,'ochre_froglight')
@@ -153,6 +156,17 @@ def build(c):
                 patch = sin(.23*u+.3*cos(.39*z))+cos(.34*z-.17*u)
                 c.box(x,y,z,flowers[int((u*.03+sin(z*.12))*4)%5]
                       if patch>.66 or p<.015 else 'short_grass')
+    # 弯道、桥头和田缘可能超出水源的四格范围。按固定顺序补浅水塘。
+    for z in range(105,224):
+        for x in range(-161,-58):
+            if c.grid[10,z+224,x+224]!=c.ids['wheat']:
+                continue
+            if c.ids['water'] not in c.grid[9,z+220:z+229,x+220:x+229]:
+                for dz in range(3):
+                    if c.grid[10,z+224+dz,x+224]!=c.ids['wheat']:
+                        break
+                    c.box(x,10,z+dz,'air')
+                    c.box(x,9,z+dz,'water')
     _court(c)
     _groves(c)
     rng = Random(3316968660)
@@ -168,3 +182,12 @@ def build(c):
                   (-8,37,10),(6,40,14)):
         _tree(c,rng,-110+u,_height(u,z),z,h,'oak_leaves')
     _tree(c,rng,-111,10,14,23,'oak_leaves')
+
+    # 绕主树西侧的林窗，保留顶上树冠与山脊，只修剪航线附近的枝叶。
+    for z in range(4,52):
+        x = round(-117+6*_fade((z-14)/20))
+        y = round(16+9*_fade((z-17)/20))
+        for dx in range(-6,7):
+            for dy in range(-4,8):
+                if dx*dx+(dy-1)**2<=37 and c.grid[y+dy,z+224,x+dx+224] in (c.ids['oak_leaves'],c.ids['oak_log']):
+                    c.box(x+dx,y+dy,z,'air')
