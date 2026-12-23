@@ -21,7 +21,8 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         if(Math.abs(z-275.6)<1e-7 && opacity>.1) {
             starPlane++;
             long xy=31*Double.doubleToLongBits(x)+Double.doubleToLongBits(y);
-            if(Math.abs(x-110)<2 && Math.abs(y-112.05)<1.4) face=31*face+xy;
+            // 发饰、脸部中线和书页底部均应固定，不能只锁住眼睛。
+            if(Math.abs(x-110)<3 || y>114.5 || y<105.8) face=31*face+xy;
             if(Math.abs(x-110)>5) locks=31*locks+xy;
             // 轮廓有亮度脉冲，尺寸介于外围余尘与星芒之间。
             if(size>=.079 && size<=.123) outlines++;
@@ -185,9 +186,12 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         probe.sample(show,162*60);
         if(probe.starPlane!=14500) throw new AssertionError("画像不完整 "+probe.starPlane);
         long face=probe.face, locks=probe.locks;
-        probe.sample(show,163*60);
-        if(face==0 || face!=probe.face || locks==probe.locks)
-            throw new AssertionError("发束应随风移动，五官保持稳定");
+        for(int i=162*60+15;i<166*60+40;i+=15) {
+            probe.sample(show,i);
+            if(face==0 || face!=probe.face || locks==probe.locks)
+                throw new AssertionError("发束应随风移动，脸、发饰和书页保持稳定 "+i);
+            locks=probe.locks;
+        }
         probe.checkMusic(show);
         probe.checkSeats(show);
         probe.check(show,0,30);
