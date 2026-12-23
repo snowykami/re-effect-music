@@ -76,13 +76,12 @@ uv run engine/preview.py ripples-of-past-reverie
 
 生成的 `cyrene.mid` 保留双轨、480 PPQ 和歌词，主体按录音脉冲设为 67.5 BPM。前八拍右手延后一个十六分音符，左手弱拍收轻，去掉 15 个零时长重复音。在原谱第 120 拍（从零计）插入四拍 F 属和声过门，176 秒后跟随尾奏渐慢。MIDI 至 183.63 秒，试听留出约 3 秒余音。本作使用 88 键琴台，保留原音高。
 
-先听 `cyrene-mix.mp3`，再用 `cyrene-compare.mp3` 左原曲、右钢琴核对 1:44–1:53 的过门与 2:51–3:03 的尾句。独奏见 `cyrene-piano.mp3`。原唱在混合前先衰减 6.5 dB，再以 0.6 权重混入。
-
+运行 `uv run works/ripples-of-past-reverie/music/audition.py` 可从导演模式最终混音生成中文 `cyrene-mix.mp3` 和英文 `cyrene-mix-en.mp3`。独奏见 `cyrene-piano.mp3`。用 `cyrene-compare.mp3` 左原曲、右钢琴核对 1:44–1:53 的过门与 2:51–3:03 的尾句。
 
 ## 双语试听
 
-独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v11。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v11。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。三轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
 
-按 M 依次切换英文原唱、中文原唱、中文＋钢琴、钢琴、中文＋英文＋钢琴及静音。钢琴沿用改编 MIDI。两版原唱均含伴奏，三轨混听把原唱总增益按中文约六成、英文约四成分配，钢琴保持 1。增益可在 [project.json](mod/project.json) 调整。
+按 M 切换钢琴、钢琴＋中文、钢琴＋英文及静音。两版原唱均含伴奏。[混音配置](mod/project.json)分别将中文、英文原唱按 0.255、0.285 与单位增益的钢琴混合。[念白与母带处理](music/narration.py)在加入对应语言的念白后给两版混音补偿 2.6 dB，四倍过采样限幅。纯钢琴保留独奏动态，无念白。
 
-[中文 TTML](https://blog.sfkm.me/api/v1/music/song/3316968660/lyric/ttml) 与 [英文 TTML](https://blog.sfkm.me/api/v1/music/song/3316971855/lyric/ttml) 来自博客公开接口，均署名 ITManCHINA。英文录音为 Cassie Wei、HOYO-MiX 的 Ripples of Past Reverie。中文原唱的 28 行逐字歌词配[博客 AI 英译](https://blog.sfkm.me/api/v1/music/song/3316968660/lyric/translations?source=ttml-amll&lang=en)，[本地缓存](music/lyrics/3316968660.en.json)按原文和出现次数匹配。英文原唱的 39 行逐音节歌词配英文 TTML 自带中译。原文随演唱高亮，译文按原文整行切换。混唱、纯钢琴和静音沿用中文版。原始 TTML 保存在 music/lyrics。英文里仅标整词的多音节词由 [prepare.py](music/prepare.py) 的 CUTS 估算内部分界，保留词首尾时间和拼写。复查首句、约 59 秒的快句和 172 秒起的尾句时可单听英文。
+[中文 TTML](https://blog.sfkm.me/api/v1/music/song/3316968660/lyric/ttml) 与 [英文 TTML](https://blog.sfkm.me/api/v1/music/song/3316971855/lyric/ttml) 来自博客公开接口，均署名 ITManCHINA。英文录音为 Cassie Wei、HOYO-MiX 的 Ripples of Past Reverie。中文原唱的 28 行逐字歌词配[博客 AI 英译](https://blog.sfkm.me/api/v1/music/song/3316968660/lyric/translations?source=ttml-amll&lang=en)，[本地缓存](music/lyrics/3316968660.en.json)按原文和出现次数匹配。英文原唱的 39 行逐音节歌词配英文 TTML 自带中译。原文随演唱高亮，译文按原文整行切换。纯钢琴和静音沿用中文版。原始 TTML 保存在 music/lyrics。英文里仅标整词的多音节词由 [prepare.py](music/prepare.py) 的 CUTS 估算内部分界，保留词首尾时间和拼写。复查首句、约 59 秒的快句和 172 秒起的尾句时可切到钢琴＋英文。

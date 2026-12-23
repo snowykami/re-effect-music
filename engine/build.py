@@ -78,9 +78,13 @@ def assets(config):
         temp.write(score)
     Path(temp.name).replace(folder/'show.json')
 
+def audio_sources(tracks,mixes):
+    # 混音素材不必单独出现在播放器中，禁止混音递归引用。
+    return (set(tracks).union(*mixes.values()))-mixes.keys()
+
 def render_tracks(folder,tracks,mixes):
-    sources=set(tracks)-mixes.keys()
-    if not all(re.fullmatch(r'[a-zA-Z0-9_-]+',name) for name in tracks) or not mixes.keys()<=set(tracks):
+    sources=audio_sources(tracks,mixes)
+    if not all(re.fullmatch(r'[a-zA-Z0-9_-]+',name) for name in sources.union(tracks)) or not mixes.keys()<=set(tracks):
         raise ValueError('请检查音轨标识和混音名称')
     for name,weights in mixes.items():
         if not weights or not weights.keys()<=sources or not all(
@@ -187,7 +191,7 @@ def prepare(config, force=False, data_only=False):
     command=info.get('prepare')
     if command:
         inputs.append(root/command[0])
-    mp3=[source/(t+'.mp3') for t in info['tracks'] if t not in info.get('mixes',{})]
+    mp3=[source/(t+'.mp3') for t in audio_sources(info['tracks'],info.get('mixes',{}))]
     marker=source/'.prepared'
     for key in info.get('assetEnv',[]):
         path=configured(key)

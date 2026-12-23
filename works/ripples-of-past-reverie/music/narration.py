@@ -1,5 +1,6 @@
 """片源计时独立，字头和场景共用下表的钢琴起音。"""
 from pathlib import Path
+import subprocess
 import sys
 
 import numpy as np
@@ -8,7 +9,7 @@ from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
 LOCAL = Path(__file__).parent / "local" / "official-mv"
 RATE = 48000
-TRACKS = {"zh": "zh", "zh_piano": "zh", "trio": "zh", "en": "en"}
+TRACKS = {"zh_piano": "zh", "en_piano": "en"}
 # 目标秒，中文词与原片起止，英文词与原片起止。两版剪辑相差约两秒。
 WORDS = [
     (91.111, ("光", 16.86, 17.56), ("Light", 14.89, 15.76)),
@@ -66,21 +67,27 @@ def overlay(lang):
 
 
 def mix(folder):
-    if not available():
-        return
-    for lang in ("zh", "en"):
-        voice, duck = overlay(lang)
-        for track, language in TRACKS.items():
-            if language != lang:
-                continue
-            pcm = np.memmap(folder / (track+".pcm"), dtype="<i2", mode="r+").reshape(-1,2)
+    spoken = available()
+    for track, lang in TRACKS.items():
+        path = folder / (track+".pcm")
+        if spoken:
+            voice, duck = overlay(lang)
+            pcm = np.memmap(path, dtype="<i2", mode="r+").reshape(-1,2)
             part = pcm[90*RATE:110*RATE]
-            solo = track in ("zh", "en")
-            audio = part/32768 * (1-(.62 if solo else .52)*duck) + voice*(1 if solo else .86)
-            # 左右声道共享短峰值衰减，不改变其它段落的采样或时长。
+            audio = part/32768 * (1-.52*duck) + voice*.86
             peak = uniform_filter1d(maximum_filter1d(np.abs(audio).max(axis=1), 1921), 961)
             part[:] = np.rint(32768*audio/np.maximum(1, peak/.97)[:,None])
             pcm.flush()
+            del part, pcm
+        # 混音及念白一起补偿，四倍采样率限制瞬态，补回前瞻延时。
+        target = path.with_suffix('.part')
+        raw = ['-f','s16le','-ar',str(RATE),'-ac','2']
+        filters = ('aresample=192000,volume=2.6dB,'
+                   'alimiter=limit=0.83:attack=5:release=90:level=false:latency=true,aresample=48000')
+        subprocess.run(['ffmpeg','-v','error','-y',*raw,'-i',path,'-af',filters,*raw,target],check=True)
+        if target.stat().st_size != path.stat().st_size:
+            raise ValueError(f'{track} 限幅后时长变化')
+        target.replace(path)
 
 
 if __name__ == "__main__":

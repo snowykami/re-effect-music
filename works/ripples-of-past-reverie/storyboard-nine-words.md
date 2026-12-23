@@ -28,7 +28,7 @@
 
 按 M 切换音轨。只有英文原唱将英文歌词放在上排，其余情况中文在上。两行歌词各自跟随原有词轴，光标跟随上排。歌词和粒子字共用制作机的宋体（Songti SC Bold）与 Georgia 正体，缺少对应字体时回退到 Noto Sans CJK SC。
 
-英文原唱用英文旁白及英文粒子字幕。中文原唱、中文＋钢琴、中英＋钢琴用中文旁白及中文粒子字幕。纯钢琴与静音显示中文粒子字，不加入旁白。导出画面时用 `--track zh_piano` 等标识选轨，再用同一音轨封装。默认导出英文版。
+钢琴＋英文用英文旁白及英文粒子字幕。钢琴＋中文用中文旁白及中文粒子字幕。纯钢琴与静音显示中文粒子字，不加入旁白。导出画面时用 `--track zh_piano` 等标识选轨，再用同一音轨封装。默认导出钢琴版，英文版使用 `--track en_piano`。
 
 中文 P1 和英文 P3 的 48 kHz、24 位官方混音分别放入 `music/local/official-mv/zh.flac` 和 `en.flac`。在装有 Demucs 和 PyTorch 的环境运行 [separate_words.py](music/separate_words.py) 一次，分离两版 12–35 秒的声音，生成本地 `zh-voice.wav` 和 `en-voice.wav`。缺少两份分离素材时可构建无旁白版。
 

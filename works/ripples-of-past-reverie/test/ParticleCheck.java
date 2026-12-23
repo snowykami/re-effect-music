@@ -163,18 +163,19 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         var probe=new ParticleCheck();
         if(!show.alternateCaptions() || show.captions().length!=28 || show.secondaryCaptions().length!=39)
             throw new AssertionError("中英文原唱必须各自带译文并按音轨互斥显示");
-        for(String track:new String[]{"zh","en","zh_piano","trio","piano",""})
-            if(show.secondaryFirst(track)!=track.equals("en")) throw new AssertionError("主字幕错误 "+track);
+        if(!java.util.Arrays.equals(show.audioTracks(),new String[]{"piano","zh_piano","en_piano"}))
+            throw new AssertionError("音轨顺序错误");
+        for(String track:new String[]{"zh_piano","en_piano","piano",""})
+            if(show.secondaryFirst(track)!=track.equals("en_piano")) throw new AssertionError("主字幕错误 "+track);
         for(double t:new double[]{91.5,93.5,95.7,97.5,99.3,101,102.6,105.3,107.1}) {
             int i=(int)Math.round(t*60);
-            long zh=probe.sample(show,i,"zh"), en=probe.sample(show,i,"en");
+            long zh=probe.sample(show,i,"zh_piano"), en=probe.sample(show,i,"en_piano");
             long piano=probe.sample(show,i,"piano");
-            if(zh!=probe.sample(show,i,"trio") || zh!=probe.sample(show,i,"zh_piano")
-                    || piano!=probe.sample(show,i,"") || zh==en || zh!=piano || en==piano)
+            if(piano!=probe.sample(show,i,"") || zh==en || zh!=piano || en==piano)
                 throw new AssertionError("旁白字幕分轨错误 "+t);
         }
-        probe.checkWords(show,"zh");
-        probe.checkWords(show,"en");
+        probe.checkWords(show,"zh_piano");
+        probe.checkWords(show,"en_piano");
         // 两端点数量不同，避免只绘制与七种属性等量的画像点。
         probe.sample(show,154*60);
         if(probe.outlines!=1470 || probe.starPlane<=probe.outlines)
