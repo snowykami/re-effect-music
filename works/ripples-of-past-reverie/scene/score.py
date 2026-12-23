@@ -1,4 +1,4 @@
-"""生成水庭独用的琴谱。四小节一跨页，按原谱音高绘制简化的双谱表。"""
+"""生成水庭独用的琴谱。每页三组大谱表，按原谱音高绘制简化的双谱表。"""
 import json
 import sys
 from math import sin, pi
@@ -11,62 +11,73 @@ from workspace import music_file
 
 
 def print_music():
-    atlas=props.atlas.resize((512,512))
+    # 纸面为 512 × 640 像素，保留 props 的归一化材质坐标和底部色板。
+    atlas=props.atlas.resize((2048,2048),Image.Resampling.NEAREST)
     pen=ImageDraw.Draw(atlas)
-    font=ImageFont.truetype(str(music_file('REM_BRAVURA')),42)
-    signs=[]
-    for symbol in ('\ue050','\ue062'):
+    font=ImageFont.truetype(str(music_file('REM_BRAVURA')),64)
+    ink='#462432'
+
+    # 字体基线与谱线不重合。裁去字形留白后，以 G 线、F 线和变音记号的音位为锚。
+    signs={}
+    for symbol,width,height,anchor in (('',32,82,51),('',35,43,13),
+                                       ('',13,32,24),('',10,34,17)):
         mask=font.getmask(symbol,mode='L')
-        img=Image.frombytes('L',mask.size,bytes(mask))
-        sign=img.crop(img.getbbox())
-        sign.thumbnail((15,31))
-        signs.append(sign)
-    # 每行按实际起音分列，双手同拍共列。紧邻的装饰音也独占一列。
+        image=Image.frombytes('L',mask.size,bytes(mask))
+        signs[symbol]=(image.crop(image.getbbox()).resize((width,height),Image.Resampling.LANCZOS),anchor)
+
+    def glyph(symbol,x,y):
+        image,anchor=signs[symbol]
+        atlas.paste(ink,(x,y-anchor),image)
+
     marks=[]
     notes=json.loads((Path(__file__).resolve().parents[3]/'engine/out/assets/ripples-of-past-reverie/score.json').read_text())['notes']
-    ink='#543036'
-    for page in range(12):
-        x,y=128*(page%4),160*(page//4)
-        pen.rectangle((x+6,y+6,x+121,y+153),outline='#cd9554',width=2)
-        pen.polygon([(x+59,y+7),(x+64,y+3),(x+69,y+7),(x+64,y+11)],fill='#994453')
-        start=page*32/9 if page<9 else 172+(page-9)*4
-        duration=32/9 if page<9 else 4
-        for row in range(2):
-            begin=start+row*duration/2
-            group=[(i,n) for i,n in enumerate(notes) if (n[0]<31.111 or n[0]>=172)
-                   and begin-.0001<=n[0]<begin+duration/2-.0001]
-            times=sorted({n[0] for _,n in group})
-            columns={t:round(35+j*73/max(1,len(times)-1)) for j,t in enumerate(times)}
-            top=y+22+row*68
-            pen.line((x+13,top,x+13,top+46),fill=ink,width=2)
-            pen.line((x+114,top,x+114,top+46),fill=ink)
-            for hand in range(2):
-                h=top+hand*30
-                for k in range(5):
-                    pen.line((x+13,h+4*k,x+114,h+4*k),fill='#995750')
-                sign=signs[hand]
-                atlas.paste(ink,(x+15,h-6 if not hand else h),sign)
-                for index,(t,pitch,_,channel,length) in group:
-                    if channel!=hand: continue
-                    # 按自然音级排列，降号与加线单独落笔。高八度段以 8va 标出。
-                    degree=(0,1,1,2,2,3,4,4,5,5,6,6)[pitch%12]+7*(pitch//12)
-                    octave=not hand and page in (0,1,10,11)
-                    if octave:
-                        degree-=7
-                        pen.text((x+31,h-13),'8va',fill=ink,font_size=9)
-                    px=x+columns[t]
-                    py=h+8-2*(degree-(29 if hand else 41))
-                    for line in range(h-4,py-1,-4):
-                        pen.line((px-4,line,px+4,line),fill=ink)
-                    for line in range(h+20,py+1,4):
-                        pen.line((px-4,line,px+4,line),fill=ink)
-                    if pitch%12 in (1,3,6,8,10):
-                        pen.line((px-6,py-5,px-6,py+1,px-4,py-1,px-6,py-1),fill=ink)
-                    pen.ellipse((px-3,py-2,px+3,py+2),fill=ink)
-                    d=1 if py>=h+8 else -1
-                    pen.line((px+2*d,py,px+2*d,py-11*d),fill=ink,width=2)
-                    marks.append(dict(index=index,time=t,pitch=pitch,hand=hand,page=page,
-                                      x=px-x,y=py-y,top=top-y,stem=d))
+    # 前奏每组两拍，尾奏按渐慢后的分句换行。最后一次翻页发生在水庭离镜期间。
+    edges=[i*16/9 for i in range(18)]+[31.111]
+    rows=list(zip(edges,edges[1:]))
+    tail=[172,173.778,176,177.89,180.03,181.78,184]
+    rows.extend(zip(tail,tail[1:]))
+    for line,(begin,end) in enumerate(rows):
+        page,row=divmod(line,3)
+        x,y=512*(page%4),640*(page//4)
+        if row==0:
+            pen.rectangle((x+20,y+22,x+491,y+617),outline='#c99250',width=5)
+            pen.polygon([(x+239,y+22),(x+256,y+10),(x+273,y+22),(x+256,y+34)],fill='#994453')
+        group=[(i,n) for i,n in enumerate(notes) if begin-.0001<=n[0]<end-.0001]
+        times=sorted({n[0] for _,n in group})
+        columns={t:round(153+j*294/max(1,len(times)-1)) for j,t in enumerate(times)}
+        top=y+65+row*188
+        pen.line((x+39,top,x+39,top+134),fill=ink,width=5)
+        pen.line((x+472,top,x+472,top+134),fill=ink,width=3)
+        for hand in range(2):
+            h=top+hand*86
+            for k in range(5):
+                pen.line((x+39,h+12*k,x+472,h+12*k),fill='#905047',width=4)
+            glyph('\ue062' if hand else '\ue050',x+45,h+(12 if hand else 36))
+            # 降 B 大调。高音谱表降 B4、E5，低音谱表降 B2、E3。
+            glyph('\ue260',x+90,h+(36 if hand else 24))
+            glyph('\ue260',x+108,h+(18 if hand else 6))
+            octave=False
+            for index,(t,pitch,_,channel,length) in group:
+                if channel!=hand: continue
+                degree=(0,1,1,2,2,3,4,4,5,5,6,6)[pitch%12]+7*(pitch//12)
+                px=x+columns[t]
+                if not hand and (line<4 or t>176):
+                    degree-=7
+                    if not octave:
+                        pen.text((px-25,h-33),'8va',fill=ink,font_size=21)
+                        octave=True
+                py=h+24-6*(degree-(29 if hand else 41))
+                for level in (*range(h-12,py-1,-12),*range(h+60,py+1,12)):
+                    pen.line((px-15,level,px+15,level),fill=ink,width=3)
+                if pitch%12 in (4,11):
+                    glyph('\ue261',px-28,py)
+                elif pitch%12 in (1,6,8):
+                    glyph('\ue260',px-28,py)
+                d=1 if py>=h+24 else -1
+                pen.line((px+8*d,py,px+8*d,py-34*d),fill=ink,width=4)
+                pen.ellipse((px-10,py-7,px+10,py+7),fill=ink)
+                marks.append(dict(index=index,time=t,pitch=pitch,hand=hand,page=page,
+                                  x=px-x,y=py-y,top=top-y,stem=d))
     marks.sort(key=lambda m:m['index'])
     (props.folder.parent/'mod/notation.json').write_text(json.dumps(marks,separators=(',',':'))+'\n')
     props.atlas=atlas
@@ -87,8 +98,8 @@ def build():
         props.quad(part,[(x1,h,-.7),(x1,h,.7),(x2,h,.7),(x2,h,-.7)],(u,v,u+2,v+40))
     for i in range(16):
         strip(props.root,0,i,i/16-1,(i+1)/16-1,.105)
-        strip(props.root,11,i,i/16,(i+1)/16,.105)
-    for leaf in range(5):
+        strip(props.root,7,i,i/16,(i+1)/16,.105)
+    for leaf in range(3):
         parent=-1
         for i in range(16):
             keys=[]
