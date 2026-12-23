@@ -21,7 +21,7 @@
 
 [纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器。
 
-[Luna 导播间](scene/booth.py)参考[自设图](https://github.com/snowykami/stickers/blob/main/ref/luna_master_ref.png)。观察窗外直接渲染乐队，桌面时间轴跟随最后一小节，天气曲线与代码为示意。运行 `uv run works/ripples-of-past-reverie/scene/booth.py` 重建皮肤、动作和设备。推杆位移与手臂共用 89.333–90.444 秒的动作区间，调整后检查穿窗及“光”的衔接。
+[Luna 导播间](scene/booth.py)参考[自设图](https://github.com/snowykami/stickers/blob/main/ref/luna_master_ref.png)。观察窗外直接渲染乐队，桌面时间轴跟随最后一小节，顶部预监复用相册截图，仪表与代码为示意。正反打两组命令方块随推杆依次点亮指示灯，仅展示模型，不执行指令。运行 `uv run works/ripples-of-past-reverie/scene/booth.py` 重建皮肤、动作和设备。推杆位移与手臂共用 89.333–90.444 秒的动作区间，调整后检查穿窗及“光”的衔接。
 
 合奏段的[山城与花台](scene/terraces.py)为独立立体布景，限观众侧机位。修改后运行 `uv run works/ripples-of-past-reverie/scene/terraces.py`，用导演模式检查 79–92 秒的进出场、屋顶和琴弦遮挡。
 

@@ -1,6 +1,6 @@
 """乐台后方的导播间。观察窗外直接使用演出中的四重奏。"""
 from math import sin, acos, atan2, hypot, degrees
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 import props
 from pianist import UNIT, LENGTH, limb
 from skins import skin, OUT
@@ -49,7 +49,7 @@ def operator():
         upper,lower=[],[]
         for t in times:
             z=.445+.34*move(t) if side>0 else .57+.019*sin(t*14)
-            y=.205 if side>0 else .232+.018*sin(t*28)
+            y=.166 if side>0 else .232+.018*sin(t*28)
             tilt=degrees(atan2(z,y))
             bend=degrees(acos(hypot(y,z)/(2*LENGTH)))
             upper.append([t,bend-tilt-3-4*move(t),0,0])
@@ -84,7 +84,7 @@ def station():
     label(22,20,'天气  /  晴朗',36,7)
     label(22,84,'夜空     →     晨曦',31,5)
     for i in range(52):
-        draw.line((18+i*7,233,18+i*7,217-39*(1+sin(i*.097-2))),fill=colors[4 if i<30 else 5],width=4)
+        draw.line((18+i*7,233,18+i*7,217-31*(1+sin(i*.097-2))),fill=colors[4 if i<30 else 5],width=4)
     label(427,20,'粒子编排',35,7)
     for i,line in enumerate(['onBeat {','   stars.emit()','   sky.dawn()','}']):
         draw.text((428,70+i*39),line,font=book_face(True,29),fill=colors[4 if i%2 else 6])
@@ -129,11 +129,78 @@ def station():
         draw.rectangle((22+18*i,846-34*sin(i*.8),35+18*i,948),colors[4+i%3])
     screen(1.24,1.11,.39,1.91,.62,0,663,690,966)
     box(-1.37,3.29,.14,1.35,.08,.08,2)
+    # 复用相册小样做预监画面，其余仪表直接烘焙在图集空白处。
+    panels=[]
+    for i,title in enumerate(['樱湾','星夜','回放','声场','区块','时钟','红石']):
+        v=4+i*140
+        panels.append((812,v,1020,v+128))
+        draw.rectangle(panels[-1],'#08142c',outline=colors[3],width=2)
+        if i<3:
+            with Image.open(props.photos_dir/(['river','moon','piano'][i]+'.jpg')) as image:
+                props.atlas.paste(ImageOps.fit(image,(200,95)),(816,v+29))
+            for x in (820,1000):
+                draw.line((x,v+44,x,v+35,x+(10 if x==820 else -10),v+35),colors[7],2)
+        else:
+            for x in range(820,1016,16):
+                draw.line((x,v+30,x,v+120),colors[1])
+            for y in range(32,124,14):
+                draw.line((818,v+y,1014,v+y),colors[1])
+            if i==3:
+                for j in range(3):
+                    draw.line([(820+k,v+74+int(31*sin(k*.019)*sin(k*.12+j))) for k in range(192)],colors[4+j],2)
+            elif i==4:
+                for j in range(12):
+                    for k in range(6):
+                        c=4 if (j+3*k)%11==0 else 8 if sin(j+k*.8)>0 else 2
+                        draw.rectangle((821+16*j,v+33+14*k,833+16*j,v+43+14*k),colors[c])
+            elif i==5:
+                for j in range(3):
+                    r=39-j*9
+                    draw.arc((872-r,v+76-r,872+r,v+76+r),-80,210-j*50,colors[4+j],5)
+                label(925,v+48,'20 TPS',19,4)
+                label(925,v+82,'同步',18,7)
+            else:
+                for j in range(3):
+                    y=v+49+j*31
+                    draw.line([(822+k,y-14*((k//(14+9*j))%2)) for k in range(188)],colors[4+j],3)
+        label(821,v+6,title,17,7)
+        draw.rectangle((973,v+10,1009,v+17),colors[4+i%3])
+    # 两侧监看墙、中间留出观察窗，顶排为下一场预监。
+    for side in (-1,1):
+        for row,index in enumerate((3,4,5) if side<0 else (6,5,4)):
+            screen(side*2.86,1.53+row*.78,.19,1.33,.69,*panels[index])
+        # 侧墙散热栅与分段光带。
+        for j in range(6):
+            z=.52+j*.67
+            box(side*3.94,0,z,.09,4.34,.13,2)
+            box(side*3.88,1.16,z,.04,1.86,.035,4 if j%3==0 else 3)
+            for k in range(5):
+                box(side*3.89,3.12+k*.09,z,.04,.04,.42,1)
+        box(side*2.86,1.08,.24,1.42,.036,.07,4)
+    for j in range(3):
+        screen(-.13+j*.87,3.25,.15,.79,.43,*panels[j])
+    # 反打镜头里的服务器监看屏，显示面朝向 -Z。
+    for j in range(2):
+        x=1.16+1.73*j
+        for row in range(2):
+            y=1.61+row*1.04
+            box(x,y,4.22,1.71,1.02,.1,0)
+            props.quad(props.root,[(x+.81,y+.97,4.16),(x+.81,y+.05,4.16),
+                (x-.81,y+.05,4.16),(x-.81,y+.97,4.16)],tuple(k/8 for k in panels[3+j+row*2]))
+        box(x,1.56,4.17,1.67,.022,.06,4)
+    # 命令方块的导轨和红石信号槽。
+    for x,z in [(-2.54,.72),(2.68,3.91)]:
+        if z>3:
+            for dx in (-.61,.61):
+                box(x+dx,.91,4.09,.07,.18,.58,2)
+        box(x,1.09,z,1.31,.09,.51,2)
+        box(x,1.18,z,1.29,.028,.49,0)
+        box(x,1.12,z,1.23,.025,.53,6)
     # 控制台的电平指示和旋钮。
     for i in range(3):
         for j in range(7):
-            box(-2.36+i*.12,1.09,.72+.058*j,.081,.019,.034,4 if j<4 else 5 if j<6 else 6)
-        box(-2.36+i*.12,1.09,1.19,.082,.061,.082,0)
+            box(-2.46+i*.12,1.09,1.01+.022*j,.081,.019,.016,4 if j<4 else 5 if j<6 else 6)
+        box(-2.46+i*.12,1.09,1.19,.082,.061,.082,0)
     for i in range(15):
         for j in range(4):
             box(.83+i*.071,1.09,.884+j*.073,.062,.025,.061,3 if j else 0)

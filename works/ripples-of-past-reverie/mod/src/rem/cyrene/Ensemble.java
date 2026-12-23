@@ -10,6 +10,19 @@ final class Ensemble {
     static final double X=115.5,Y=74,Z=74;
     static boolean active(double t) { return t>=80 && t<90.667; }
     private static final int[] INK={0x83eeff,0xffabd9,0xffd584,0x9cbaff};
+    private static final String[] COMMANDS={"command_block","chain_command_block","repeating_command_block"};
+    private static void commandRail(Models m,double x,double z,double direction,double push) {
+        for(int i=0;i<COMMANDS.length;i++) {
+            double cx=x+direction*(i-1)*.415;
+            m.block(COMMANDS[i],cx-.18,Y+1.568,z-.18,.36,.36,.36,0);
+            double level=Cyrene.Score.smooth((push-i*.32)/.18);
+            m.block("redstone_lamp",cx-.078,Y+1.201,z+direction*.24-.06,.156,.105,.12,0);
+            if(level>0) {
+                double w=.124*level;
+                m.luminous("shroomlight",cx-w/2,Y+1.19,z+direction*.303-.006,w,.078,.012,0,level);
+            }
+        }
+    }
     private static double dawn(double t) {
         return Cyrene.Score.smooth((t-89.333)/1.111);
     }
@@ -18,6 +31,8 @@ final class Ensemble {
             m.prop("rem_cyrene:booth",X,Y,83.5,0,0,0,1,0);
             m.prop("rem_cyrene:luna",X+.75,Y,85.2,0,180,0,1,t);
             double push=dawn(t);
+            commandRail(m,X-2.54,84.22,1,push);
+            commandRail(m,X+2.68,87.41,-1,push);
             m.luminous("gold_block",X+.191,Y+1.18,84.65-.39*push,.26,.075,.095,0,.5);
             // 屏幕上的游标与本小节同步。
             m.luminous("sea_lantern",X-2.02+1.95*(t-87.111)/3.556,Y+1.56,83.94,.013,.40,.012,0,.9);
