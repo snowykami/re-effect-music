@@ -44,6 +44,8 @@ def metadata():
 def states(values):
     palette = list(dict.fromkeys(values))
     def properties(name):
+        if name=='hanging_lantern':
+            return dict(hanging='true',waterlogged='false')
         if name.endswith('_leaves'):
             return dict(persistent='true',distance='7',waterlogged='false')
         return {'wheat':{'age':'7'},'farmland':{'moisture':'7'}}.get(name)
@@ -51,7 +53,7 @@ def states(values):
         entries=[]
         for block in palette:
             props=properties(block)
-            name=String('minecraft:'+block)
+            name=String('minecraft:'+('lantern' if block=='hanging_lantern' else block))
             entries.append(Compound(id=name,properties=Compound({k:String(v) for k,v in props.items()}))
                            if props else Compound({'':name}))
         result=Compound(palette=List[Compound](entries))

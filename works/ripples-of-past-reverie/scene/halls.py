@@ -155,9 +155,14 @@ def tide_gate(c):
             if h>0:
                 put(X+dx,0,165+dz,'stone',1,h)
                 put(X+dx,h-1,165+dz,'moss_block')
-    c.disk(118,0,100,1.6,'moss_block')
-    for x,z in ((117,100),(119,101),(118,101)):
-        put(x,1,z,'azure_bluet')
+    # 让前缘露出水面，发芽点周围留白。
+    for z,left,right in ((99,118,119),(100,116,120),(101,117,119),(102,119,119)):
+        put(left,0,z,'moss_block',right-left+1)
+    for x,z,plant in ((116,100,'moss_carpet'),(117,101,'azure_bluet'),
+                      (119,101,'pink_petals'),(120,100,'fern'),(119,102,'mossy_cobblestone_slab')):
+        put(x,1,z,plant)
+    for x,z in ((115,99),(116,98),(117,99),(120,102),(121,101)):
+        put(x,0,z,'lily_pad')
 
 
 def carriage(c):

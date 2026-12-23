@@ -2,6 +2,7 @@
 from math import sin, cos, tau, hypot
 from random import Random
 from city import City
+from trees import limb, cluster
 import halls
 import meadow
 
@@ -35,18 +36,21 @@ def banks(c,x,z,r):
 def shore(c):
     banks(c,110,-148,36)
     c.disk(110,0,-148,3,'moss_block')
+    fringe=('oxeye_daisy','pink_petals','moss_carpet','azure_bluet','fern','pink_tulip','moss_carpet')
     for i in range(15):
         a=tau*i/15
-        c.box(110+round(2.5*cos(a)),1,-148+round(2.5*sin(a)),'oxeye_daisy')
+        c.box(110+round(2.5*cos(a)),1,-148+round(2.5*sin(a)),fringe[i%len(fringe)])
     c.box(109,1,-149,'chiseled_quartz_block',3,1,3)
     banks(c,110,268,38)
     c.disk(110,0,275,9,'moss_block',3)
     c.tree(114,3,275,25)
-    for i in range(10):
-        c.box(114-i//2,9+i//2,275-i,'cherry_log',2,2,2)
-    c.box(105,13,266,'cherry_log',8,2,2)
-    for i in range(10):
-        c.disk(105+i,15+i%2,266,3,'cherry_leaves',2)
+    # 秋千横枝从主干分叉，绳端落在两枚枝节上。
+    limb(c,'cherry_wood',(114,9,275),(112,13,266),1.7,1)
+    limb(c,'cherry_wood',(112,13,266),(105,13,266),1,.5)
+    rng=Random(275)
+    for u,v,w in [(104,15,265),(108,16,267),(113,15,266),(116,17,268)]:
+        limb(c,'cherry_wood',(min(112,max(105,u)),13,266),(u,v,w),.7)
+        cluster(c,rng,(u,v,w),3.4,'cherry_leaves',.62)
     for i in range(34):
         c.box(108,1,238+i,'spruce_planks',5,1)
         if i%5==0:

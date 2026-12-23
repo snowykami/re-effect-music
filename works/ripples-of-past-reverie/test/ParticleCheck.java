@@ -10,6 +10,8 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private int count;
     private int contacts, melody, bass, plucks;
     private double diary;
+    private int letters;
+    private long positions;
 
     private void add(double value) {
         if(!Double.isFinite(value)) throw new AssertionError("粒子参数无效");
@@ -23,6 +25,12 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         if(type==Sprite.STAR && rgb==0xfff0cf && alpha>.9999) plucks++;
         if(type==Sprite.STAR && alpha>.9999 && Math.abs(y-11.409)<1e-6) contacts++;
         if(type==Sprite.CORE && alpha>0) {
+            if(rgb==0xffce80 || rgb==0xffebc9) {
+                letters++;
+                positions=31*positions+Double.doubleToLongBits(x);
+                positions=31*positions+Double.doubleToLongBits(y);
+                positions=31*positions+Double.doubleToLongBits(z);
+            }
             if(rgb==0xff4f94) melody++;
             if(rgb==0x21dfff) bass++;
         }
@@ -45,6 +53,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     }
     private long sample(Project.Show show,int i,String track) {
         var frame=Frame.at(i,60);
+        letters=0; positions=0;
         hash=show.camera(frame.seconds()).hashCode();
         count=0;
         show.models(frame,this);
@@ -125,6 +134,22 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         System.out.println("座面起音核对通过，共 "+chords.size()+" 组");
     }
 
+    private void checkWords(Project.Show show,String track) {
+        sample(show,92*60,track);
+        int particles=letters;
+        for(int i=92*60;i<110*60;i++) {
+            sample(show,i,track);
+            if(letters==0 || letters!=particles) throw new AssertionError("换词时字粒中断 "+track+i);
+        }
+        for(double t:new double[]{91.5,93.5,95.7,97.5,99.3,101,102.6,105.3,107.1}) {
+            int frame=(int)Math.round(t*60);
+            sample(show,frame,track);
+            long fixed=positions;
+            sample(show,frame+27,track);
+            if(positions!=fixed) throw new AssertionError("字粒随镜头移动 "+track+t);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var show=new Cyrene().load(Path.of("engine/out/rem/ripples-of-past-reverie"));
         var probe=new ParticleCheck();
@@ -138,6 +163,8 @@ public final class ParticleCheck implements Project.Points, Project.Models {
                     || piano!=probe.sample(show,i,"") || zh==en || zh!=piano || en==piano)
                 throw new AssertionError("旁白字幕分轨错误 "+t);
         }
+        probe.checkWords(show,"zh");
+        probe.checkWords(show,"en");
         probe.checkMusic(show);
         probe.checkSeats(show);
         probe.check(show,0,30);

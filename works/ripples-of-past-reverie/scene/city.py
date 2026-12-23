@@ -2,6 +2,7 @@
 from math import sin, cos, pi, hypot, sqrt, tau
 from random import Random
 import numpy as np
+from trees import tree
 
 W, M, D = "smooth_quartz", "calcite", "polished_deepslate"
 G, L, P = "gold_block", "ochre_froglight", "pearlescent_froglight"
@@ -56,19 +57,7 @@ class City:
         self.spire(x,y+1+8*floors,z,r,roof)
 
     def tree(self,x,y,z,h):
-        put=self.box
-        put(x,y,z,"cherry_log",2,h,2)
-        for i in range(7):
-            dx,dz=round(h*.54*cos(i*2.4)),round(h*.54*sin(i*2.4))
-            for j in range(1,h//2+1):
-                put(x+round(2*j*dx/h),y+h//2+j,z+round(2*j*dz/h),"cherry_log",2,2,2)
-            b=y+h+self.rng.randint(-2,2)
-            for dy in range(-2,3):
-                self.disk(x+dx,b+dy,z+dz,h*.46-abs(dy)*.85,"cherry_leaves")
-            if i%2==0:
-                put(x+dx,b-4,z+dz,"lantern")
-                put(x+dx,b-3,z+dz,"dark_oak_fence")
-        self.disk(x,y+h+3,z,h*.48,"cherry_leaves",2)
+        tree(self,x,y,z,h)
 
     def rings(self):
         put=self.box

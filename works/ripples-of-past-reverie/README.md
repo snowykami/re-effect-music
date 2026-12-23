@@ -76,7 +76,7 @@ uv run engine/preview.py ripples-of-past-reverie
 
 ## 双语试听
 
-独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v4。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v6。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
 
 按 M 依次切换英文原唱、中文原唱、中文＋钢琴、钢琴、中文＋英文＋钢琴及静音。钢琴沿用改编 MIDI。两版原唱均含伴奏，三轨混听把原唱总增益按中文约六成、英文约四成分配，钢琴保持 1。增益可在 [project.json](mod/project.json) 调整。
 

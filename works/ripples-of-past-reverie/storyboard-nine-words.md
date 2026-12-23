@@ -32,4 +32,4 @@
 
 中文 P1 和英文 P3 的 48 kHz、24 位官方混音分别放入 `music/local/official-mv/zh.flac` 和 `en.flac`。在装有 Demucs 和 PyTorch 的环境运行 [separate_words.py](music/separate_words.py) 一次，分离两版 12–35 秒的声音，生成本地 `zh-voice.wav` 和 `en-voice.wav`。缺少两份分离素材时可构建无旁白版。
 
-[narration.py](music/narration.py) 分别标注两版字头与尾音，按上表的钢琴起音放置旁白。音轨先完成伴奏混合，再压低吟唱、加入一次旁白。字形在起音前 240 毫秒汇聚，读完后散开。英文最后一句保留连词。重建请从仓库根目录运行 `uv run engine/build.py ripples-of-past-reverie`。
+[narration.py](music/narration.py) 分别标注两版字头与尾音，按上表的钢琴起音放置旁白。音轨先完成伴奏混合，再压低吟唱、加入一次旁白。[字粒](mod/src/rem/cyrene/WordArt.java)在海湾中定点停留。换词前 590 毫秒，同一群字粒沿错开的弧线飞向下一处，按起音落笔。最后一个词延留至 110.18 秒。英文最后一句保留连词。重建请从仓库根目录运行 `uv run engine/build.py ripples-of-past-reverie`。

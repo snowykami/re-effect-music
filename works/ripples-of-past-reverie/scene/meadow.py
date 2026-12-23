@@ -1,6 +1,7 @@
 """风筝草坡、树下空地与许愿原野。镜头望向 +Z，表演地面顶高 10。"""
 from math import cos, hypot, sin, tau
 from random import Random
+from trees import tree
 
 
 def _fade(distance):
@@ -28,31 +29,6 @@ def _height(u, z):
               max(abs(u)-13, abs(z-162)-31))
     shore = min(u+109,100-u,z+210,338-z)
     return round((10+(hills-10)*_fade(gap/17))*_fade(shore/14))
-
-
-def _tree(c, rng, x, y, z, h, leaves):
-    """不对称树冠，枝杈逐级分叉，树下留出镜头通道。"""
-    wood = leaves.replace('leaves','log')
-    r = h//10
-    c.box(x-r,y,z-r,wood,2*r+1,h//2+1,2*r+1)
-    for i in range(9):
-        a = i*2.4+rng.uniform(-.24,.24)
-        dx,dz = cos(a),sin(a)
-        length = rng.uniform(.26,.54)*h
-        if i == 0:
-            length = 0
-        rise = round(.52*h-.45*length)
-        for j in range(h):
-            t = (j+1)/h
-            b = int(r*(1-t))
-            px,pz = x+round(dx*length*t),z+round(dz*length*t)
-            py = y+h//2+round(rise*t**.7)
-            c.box(px-b,py,pz-b,wood,2*b+1,2,2*b+1)
-            if j < r*2:
-                c.box(x+round(dx*(r+j)),y,z+round(dz*(r+j)),wood,1,2*r-j)
-        crown = rng.uniform(.2,.31)*h
-        for dy in range(-int(.52*crown),int(.63*crown)+1):
-            c.disk(px+round(dx*dy*.4),py+dy,pz,crown-.98*abs(dy),leaves)
 
 
 def _court(c):
@@ -120,10 +96,10 @@ def _groves(c):
                 z = north+rng.randrange(11)
                 y = _height(u,z)
                 if 8<y<23:
-                    _tree(c,rng,u-110,y,z,rng.randrange(6,13),
-                          rng.choice(('oak_leaves','oak_leaves','birch_leaves')))
+                    tree(c,u-110,y,z,rng.randrange(6,13),
+                          rng.choice(('oak','oak','birch')))
     for u,z in [(-46,140),(42,190),(-21,217),(29,211),(-43,198)]:
-        _tree(c,rng,u-110,_height(u,z),z,10,'oak_leaves')
+        tree(c,u-110,_height(u,z),z,10,'oak')
 
 
 def build(c):
@@ -176,12 +152,12 @@ def build(c):
                 for k in range(2):
                     u = side*rng.randint(21+k*30,45+k*30)
                     dz = z+rng.randint(-4,4)
-                    leaves = rng.choice(['oak_leaves','birch_leaves','oak_leaves','cherry_leaves'])
-                    _tree(c,rng,-110+u,_height(u,dz),dz,rng.randint(6,14),leaves)
+                    leaves = rng.choice(['oak','birch','oak','cherry'])
+                    tree(c,-110+u,_height(u,dz),dz,rng.randint(6,14),leaves)
     for u,z,h in ((-16,-123,12),(18,-104,13),(-14,24,15),(15,23,16),
                   (-8,37,10),(6,40,14)):
-        _tree(c,rng,-110+u,_height(u,z),z,h,'oak_leaves')
-    _tree(c,rng,-111,10,14,23,'oak_leaves')
+        tree(c,-110+u,_height(u,z),z,h,'oak')
+    tree(c,-111,10,14,23,'oak')
 
     # 绕主树西侧的林窗，保留顶上树冠与山脊，只修剪航线附近的枝叶。
     for z in range(4,52):
@@ -189,5 +165,5 @@ def build(c):
         y = round(16+9*_fade((z-17)/20))
         for dx in range(-6,7):
             for dy in range(-4,8):
-                if dx*dx+(dy-1)**2<=37 and c.grid[y+dy,z+224,x+dx+224] in (c.ids['oak_leaves'],c.ids['oak_log']):
+                if dx*dx+(dy-1)**2<=37 and c.grid[y+dy,z+224,x+dx+224] in (c.ids['oak_leaves'],c.ids['oak_wood']):
                     c.box(x+dx,y+dy,z,'air')

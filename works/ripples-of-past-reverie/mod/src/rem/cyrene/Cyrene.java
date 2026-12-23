@@ -13,14 +13,20 @@ public final class Cyrene implements Project {
     public String id() { return "ripples-of-past-reverie"; }
     public String worldName() { return "昔涟 · 一页涟漪"; }
     public Show load(Path folder) throws Exception {
-        return new Gson().fromJson(Files.readString(folder.resolve("show.json")), Score.class);
+        var score=new Gson().fromJson(Files.readString(folder.resolve("show.json")), Score.class);
+        if(score.words!=null) for(var entry:score.words.entrySet())
+            if(entry.getValue().length>0)
+                score.lettering.put(entry.getKey(),new WordArt(score,entry.getValue()));
+        return score;
     }
 
     record Key(double t, double[] p, Wipe wipe) {}
-    record Word(double start, double end, double[][] points) {}
+    record Word(double start,double end,double[][] points) {}
     record Score(double duration, Key[] keys, double[][] notes, rem.api.Morph.Key[] stars, double[] strokes, Constellations.Butterfly[] flock, String[][] sections, String[] audioTracks, Map<String,String> trackNames,
                  Caption[] captions, Caption[] secondaryCaptions, MusicStand.Mark[] notation,
-                 Map<String,Word[]> words, Map<String,String> languages) implements Show {
+                 Map<String,Word[]> words, Map<String,String> languages,
+                 Map<String,WordArt> lettering) implements Show {
+        Score { lettering=new java.util.HashMap<>(); }
         public boolean secondaryFirst(String track) {
             return languages!=null && "en".equals(languages.get(track));
         }
@@ -121,11 +127,8 @@ public final class Cyrene implements Project {
             draw(frame,points);
             double t=frame.seconds();
             if(LAB || words==null || languages==null || t<90 || t>=111) return;
-            var line=words.get(languages.getOrDefault(track,"zh"));
-            if(line==null) return;
-            for(var word:line)
-                if(t>=word.start && t<word.end)
-                    WordArt.draw(points,camera(t),word.points,t-word.start,word.end-t);
+            var line=lettering.get(languages.getOrDefault(track,"zh"));
+            if(line!=null) line.draw(points,frame);
         }
     }
 }
