@@ -27,6 +27,14 @@ class Props(unittest.TestCase):
         self.assertEqual(face[2],[0,1,0,0,0])
         self.assertEqual(face[3],face[2])
 
+    def test_sheet(self):
+        sheet=dict(columns=8,rows=6,fps=27)
+        face=[[0,0,0,0,0],[1,0,0,.125,0],[1,1,0,.125,.125]]
+        self.assertEqual(self.compile(dict(sheet=sheet,faces=[face]))['sheet'],sheet)
+        for field,value in [('columns',0),('rows',1.5),('fps',-1)]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError,'图集'):
+                self.compile(dict(sheet={**sheet,field:value},faces=[face]))
+
     def test_bad_input(self):
         for bone,error in [({'parent':0},'父骨骼'),({'obj':'../a.obj'},'同目录'),
                            ({'keys':[[0,0,0,0],[0,0,1,0]]},'递增'),

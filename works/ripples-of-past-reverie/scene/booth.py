@@ -1,5 +1,5 @@
 """乐台后方的导播间。观察窗外直接使用演出中的四重奏。"""
-from math import sin, acos, atan2, hypot, degrees
+from math import sin, cos, tau, pi, acos, atan2, hypot, degrees
 from PIL import Image, ImageDraw, ImageOps
 import props
 from pianist import UNIT, LENGTH, limb
@@ -83,8 +83,6 @@ def station():
             (x+w/2,y+.03,z+.042),(x+w/2,y+h+.03,z+.042)],(u/8,v/8,r/8,b/8))
     label(22,20,'天气  /  晴朗',36,7)
     label(22,84,'夜空     →     晨曦',31,5)
-    for i in range(52):
-        draw.line((18+i*7,233,18+i*7,217-31*(1+sin(i*.097-2))),fill=colors[4 if i<30 else 5],width=4)
     label(427,20,'粒子编排',35,7)
     for i,line in enumerate(['onBeat {','   stars.emit()','   sky.dawn()','}']):
         draw.text((428,70+i*39),line,font=book_face(True,29),fill=colors[4 if i%2 else 6])
@@ -125,11 +123,9 @@ def station():
     screen(-1.02,1.115,.39,2.08,.48,0,266,800,453)
     screen(-1.37,2.89,.14,1.33,.36,0,474,531,634)
     label(24,692,'实时负载    /    粒子',35,4)
-    for i in range(36):
-        draw.rectangle((22+18*i,846-34*sin(i*.8),35+18*i,948),colors[4+i%3])
     screen(1.24,1.11,.39,1.91,.62,0,663,690,966)
-    box(-1.37,3.29,.14,1.35,.08,.08,2)
-    # 复用相册小样做预监画面，其余仪表直接烘焙在图集空白处。
+    box(-1.37,3.31,.137,1.35,.066,.058,2)
+    # 复用相册小样做预监画面，动态曲线另由 meters 叠加。
     panels=[]
     for i,title in enumerate(['樱湾','星夜','回放','声场','区块','时钟','红石']):
         v=4+i*140
@@ -140,29 +136,6 @@ def station():
                 props.atlas.paste(ImageOps.fit(image,(200,95)),(816,v+29))
             for x in (820,1000):
                 draw.line((x,v+44,x,v+35,x+(10 if x==820 else -10),v+35),colors[7],2)
-        else:
-            for x in range(820,1016,16):
-                draw.line((x,v+30,x,v+120),colors[1])
-            for y in range(32,124,14):
-                draw.line((818,v+y,1014,v+y),colors[1])
-            if i==3:
-                for j in range(3):
-                    draw.line([(820+k,v+74+int(31*sin(k*.019)*sin(k*.12+j))) for k in range(192)],colors[4+j],2)
-            elif i==4:
-                for j in range(12):
-                    for k in range(6):
-                        c=4 if (j+3*k)%11==0 else 8 if sin(j+k*.8)>0 else 2
-                        draw.rectangle((821+16*j,v+33+14*k,833+16*j,v+43+14*k),colors[c])
-            elif i==5:
-                for j in range(3):
-                    r=39-j*9
-                    draw.arc((872-r,v+76-r,872+r,v+76+r),-80,210-j*50,colors[4+j],5)
-                label(925,v+48,'20 TPS',19,4)
-                label(925,v+82,'同步',18,7)
-            else:
-                for j in range(3):
-                    y=v+49+j*31
-                    draw.line([(822+k,y-14*((k//(14+9*j))%2)) for k in range(188)],colors[4+j],3)
         label(821,v+6,title,17,7)
         draw.rectangle((973,v+10,1009,v+17),colors[4+i%3])
     # 两侧监看墙、中间留出观察窗，顶排为下一场预监。
@@ -219,6 +192,70 @@ def station():
     props.save('booth')
 
 
+def meters():
+    # 每帧四个仪表和两条柱状图。两拍 48 帧，前后机位共用贴图。
+    props.start()
+    props.root['sheet']=dict(columns=8,rows=6,fps=27)
+    props.atlas=Image.new('RGB',(384*8,240*6),'#08142c')
+    ink=['#6ef6ea','#efb770','#df88b2']
+    for frame in range(48):
+        tile=Image.new('RGB',(384,240),'#08142c')
+        d=ImageDraw.Draw(tile)
+        beat=frame/24
+        phase=beat*tau
+        pulse=(.5+.5*cos(phase))**4
+        for x in range(0,384,16):
+            d.line((x,0,x,191),'#233450')
+        for y in range(0,192,14):
+            d.line((0,y,383,y),'#233450')
+        # 声场按拍扩张，红石方波逐格左移，时钟三环反向追逐。
+        for j,color in enumerate(ink):
+            d.line([(k,46+(22+15*pulse)*sin(pi*k/191)*sin(k*.108+j-phase))
+                    for k in range(192)],color,3)
+            period=(24,32,48)[j]
+            d.line([(192+k,121+j*30-16*(((k+frame*2)//(period//2))%2))
+                    for k in range(192)],color,3)
+            r=39-j*9
+            a=beat*(180 if j!=1 else -180)+j*120
+            d.arc((51-r,144-r,51+r,144+r),a,a+210-39*j+25*pulse,color,5)
+        for y,text,color in [(118,'20 TPS',ink[0]),(149,'同步','#e9f3fc')]:
+            d.text((104,y),text,font=book_face(False,18),fill=color,anchor='lt')
+        # 亮格按列扫描，前一列留余辉。
+        for j in range(12):
+            for k in range(6):
+                age=(frame/4-j-3*k)%12
+                color=ink[0] if age<1 else '#348a93' if age<2 else '#3652a3' if sin(j+k*.8+phase/2)>0 else '#425777'
+                d.rectangle((193+16*j,7+14*k,205+16*j,17+14*k),color)
+        for j in range(48):
+            h=5+26*(.5+.5*sin(j*.095-2+.38*sin(phase/2)))+7*pulse
+            d.rectangle((j*4,237-h,j*4+2,237),ink[1 if j>=28 else 0])
+        for j in range(32):
+            h=6+(.5+.5*sin(j*.84-phase))*(19+12*pulse)+5*pulse
+            d.rectangle((192+j*6,237-h,196+j*6,237),ink[j%3])
+        props.atlas.paste(tile,(frame%8*384,frame//8*240))
+
+    def plot(x,y,z,w,h,index,reverse=False):
+        # 中心点和底边均按原屏幕的局部贴图换算，反打时横向翻转。
+        u,v=index%2*192,index//2*96
+        if reverse:
+            w=-w
+        # props.quad 使用 128 单位的 UV，采样首帧，播放时由引擎偏移。
+        sx,sy=128/props.atlas.width,128/props.atlas.height
+        uv=(u*sx,v*sy,(u+192)*sx,(v+(96 if index<4 else 48))*sy)
+        props.quad(props.root,[(x-w/2,y+h,z),(x-w/2,y,z),(x+w/2,y,z),(x+w/2,y+h,z)],uv)
+
+    for side in (-1,1):
+        for row,index in enumerate((0,1,2) if side<0 else (3,2,1)):
+            plot(side*2.86,1.59+row*.78,.236,1.23,.51,index)
+    for j in range(2):
+        for row in range(2):
+            plot(1.16+1.73*j,1.70+row*1.04,4.156,1.50,.68,j+row*2,True)
+    plot(-1.57,1.71,.436,.93,.205,4)
+    plot(1.24,1.17,.436,1.8,.39,5)
+    props.save('meters')
+
+
 if __name__=='__main__':
     operator()
     station()
+    meters()

@@ -56,6 +56,14 @@ def compile_model(path):
             if key[0]<0 or key[0]<=last:
                 raise ValueError('关键帧时间须非负且递增')
             last=key[0]
+        if 'sheet' in bone:
+            sheet=bone['sheet']
+            if not isinstance(sheet,dict) or any(type(sheet.get(k))!=int or not 1<=sheet[k]<=4096
+                                                 for k in ('columns','rows')):
+                raise ValueError('图集行列数须为 1–4096 的整数')
+            fps=sheet.get('fps')
+            if type(fps) not in (int,float) or not 0<fps<=1000:
+                raise ValueError('图集帧率须大于 0 且不超过 1000')
         faces=bone.setdefault('faces',[])
         if 'obj' in bone:
             name=bone.pop('obj')

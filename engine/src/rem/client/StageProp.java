@@ -35,7 +35,9 @@ final class StageProp {
     private static Quaternionf rotation(double x,double y,double z) {
         return new Quaternionf().rotationZYX((float)Math.toRadians(z),(float)Math.toRadians(y),(float)Math.toRadians(x));
     }
-    record Bone(int parent,float[] offset,float[][] keys,float[][][] faces) {
+    // 可选的逐帧图集。只偏移 UV，不依赖客户端 tick 或上一次播放位置。
+    record Sheet(int columns,int rows,double fps) {}
+    record Bone(int parent,float[] offset,float[][] keys,float[][][] faces,Sheet sheet) {
         Quaternionf pose(double t) {
             int i=0;
             while(i+1<keys.length && keys[i+1][0]<=t) i++;
@@ -65,6 +67,13 @@ final class StageProp {
             var point=new Vector3f();
             for(int i=0;i<bones.length;i++) {
                 var mat=poses[i];
+                var sheet=bones[i].sheet;
+                float du=0,dv=0;
+                if(sheet!=null) {
+                    int frame=Math.floorMod((long)Math.floor(seconds*sheet.fps),sheet.columns*sheet.rows);
+                    du=(float)(frame%sheet.columns)/sheet.columns;
+                    dv=(float)(frame/sheet.columns)/sheet.rows;
+                }
                 for(var face:bones[i].faces) {
                     a.set(face[0]);
                     normal.set(face[1]).sub(a).cross(point.set(face[2]).sub(a));
@@ -72,7 +81,7 @@ final class StageProp {
                     mat.transformDirection(normal.normalize());
                     for(var v:face) {
                         mat.transformPosition(point.set(v));
-                        out.addVertex(pose,point).setColor(-1).setUv(v[3],v[4])
+                        out.addVertex(pose,point).setColor(-1).setUv(v[3]+du,v[4]+dv)
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xd000d0).setNormal(pose,normal);
                     }
                 }

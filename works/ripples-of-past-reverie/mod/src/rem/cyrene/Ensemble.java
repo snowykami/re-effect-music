@@ -29,6 +29,7 @@ final class Ensemble {
     static void models(Models m,double t) {
         if(t>=87.111) {
             m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,0);
+            m.prop("rem_cyrene:meters",X,Y,Z+9.5,0,0,0,1,t-87.111);
             m.prop("rem_cyrene:luna",X+.75,Y,Z+11.2,0,180,0,1,t);
             double push=dawn(t);
             commandRail(m,X-2.54,Z+10.22,1,push);
