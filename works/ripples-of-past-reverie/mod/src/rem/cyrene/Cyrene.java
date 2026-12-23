@@ -54,7 +54,8 @@ public final class Cyrene implements Project {
             // 以区块 (2,3) 为中心，16 区块可容纳全部机位和相邻一圈。
             var targets=Arrays.stream(keys).map(k->new Pose(k.p[0],k.p[1],k.p[2],0,0,0,0)).toArray(Pose[]::new);
             return new Preload(2,3,16,targets,"rem_cyrene:score","rem_cyrene:chair",
-                "rem_cyrene:album","rem_cyrene:bouquet","rem_cyrene:record","rem_cyrene:loose",
+                "rem_cyrene:album","rem_cyrene:snapshot","rem_cyrene:maker",
+                "rem_cyrene:bouquet","rem_cyrene:record","rem_cyrene:loose",
                 "rem_cyrene:binding","rem_cyrene:leaves",
                 "rem_cyrene:diary","rem_cyrene:telescope","rem_cyrene:trophy","rem_cyrene:cat",
                 "rem_cyrene:blade","rem_cyrene:watch","rem_cyrene:chart","rem_cyrene:gifts");

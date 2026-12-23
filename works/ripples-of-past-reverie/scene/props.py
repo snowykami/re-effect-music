@@ -3,7 +3,7 @@ from pathlib import Path
 from math import sin,cos,pi
 import json
 import mido
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageFont
 
 folder=Path(__file__).resolve().parents[1]/'models'
 folder.mkdir(exist_ok=True)
@@ -43,6 +43,53 @@ def box(x,y,z,w,h,d,c,part=None):
     for face in ('3210','7456','3762','0154','3047','2651'):
         quad(part,[verts[int(i)] for i in face],c)
 
+# 实机截图提前裁去字幕并缩小，游戏只加载烘焙好的道具贴图。
+photos_dir=Path(__file__).with_name('photos')
+
+def prints():
+    global atlas
+    # 上半张为固定底页，下半张为翻动纸页的正反面。
+    base=atlas.resize((512,512),Image.Resampling.NEAREST)
+    atlas=Image.new('RGB',(512,1024))
+    atlas.paste(base)
+    atlas.paste(base,(0,512))
+    paper=ImageDraw.Draw(atlas)
+    for name,x,y in [('moon',40,48),('river',40,228),('harp',296,48),('portrait',296,228),
+                     ('butterfly',40,560),('reflection',40,740),('piano',296,560),('water',296,740)]:
+        paper.rectangle((x,y,x+183,y+147),fill='#fffaf0',outline='#deb880',width=2)
+        with Image.open(photos_dir/(name+'.jpg')) as shot:
+            atlas.paste(shot,(x+8,y+8))
+        for a,b,d in [(x,y,1),(x+183,y+147,-1)]:
+            paper.polygon([(a,b),(a+22*d,b),(a,b+22*d)],fill='#eab874')
+
+    for part in bones:
+        for face in part['faces']:
+            for vertex in face:
+                vertex[4]=(vertex[4]+(part is not root))*.5
+
+def signatures():
+    global atlas
+    font=folder.parents[2]/'engine/out/fonts/EBGaramond-Italic.ttf'
+    start()
+    atlas=Image.new('RGB',(384,256),'#fff8e6')
+    with Image.open(photos_dir/'chairs.jpg') as shot:
+        atlas.paste(shot,(16,14))
+    paper=ImageDraw.Draw(atlas)
+    paper.text((192,225),'SnowyKami',font=ImageFont.truetype(font,43),fill='#73384b',anchor='mm')
+    quad(root,[(-.3,0,-.2),(-.3,0,.2),(.3,0,.2),(.3,0,-.2)],(0,0,128,128))
+    save('snapshot')
+
+    start()
+    atlas=Image.new('RGB',(384,48),'#40212a')
+    brass=ImageDraw.Draw(atlas)
+    brass.rounded_rectangle((2,2,381,45),radius=10,fill='#18343a',outline='#dfab59',width=3)
+    for x in (35,349):
+        brass.polygon([(x,9),(x+4,20),(x+19,24),(x+4,28),(x,39),
+                       (x-4,28),(x-19,24),(x-4,20)],fill='#ffda8b')
+    brass.text((192,23),'SnowyKami',font=ImageFont.truetype(font,44),fill='#ffe1a1',anchor='mm')
+    quad(root,[(-.44,.055,0),(-.44,-.055,0),(.44,-.055,0),(.44,.055,0)],(0,0,128,128))
+    save('maker')
+
 def album(photos, swing=False):
     start()
     box(-1.05,0,-.74,2.1,.07,1.48,0)
@@ -56,14 +103,7 @@ def album(photos, swing=False):
     for x in (0,64):
         draw.rectangle((x+4,5,x+59,105),outline=palette[9])
         draw.rectangle((x+6,7,x+57,103),outline=palette[2])
-        if photos:
-            for y in (12,57):
-                draw.rectangle((x+10,y,x+53,y+40),fill='white')
-                draw.rectangle((x+12,y+2,x+51,y+34),fill=palette[5 if y==12 else 11])
-                draw.ellipse((x+39,y+6,x+46,y+13),fill=palette[3])
-                draw.polygon([(x+12,y+30),(x+27,y+12),(x+44,y+33)],fill=palette[6])
-                draw.rectangle((x+12,y+29,x+51,y+34),fill=palette[2])
-        else:
+        if not photos:
             for row in range(9):
                 for col in range(7):
                     a=x+10+col*6
@@ -89,6 +129,8 @@ def album(photos, swing=False):
              (64+4*i,0,68+4*i,110))
         quad(part,[(w,-.004,-.7),(w,-.004,.7),(0,-.004,.7),(0,-.004,-.7)],
              (60-4*i,0,64-4*i,110))
+    if photos:
+        prints()
     save('album' if photos else 'book')
 
 def chair():
@@ -326,3 +368,4 @@ if __name__=='__main__':
     harp()
     album(False)
     album(True)
+    signatures()

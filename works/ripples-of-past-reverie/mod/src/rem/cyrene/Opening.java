@@ -33,48 +33,10 @@ final class Opening {
         }
     }
 
-    // 像素照片的横轴朝画面右侧，纵轴由底边指向树冠。
-    private record Photo(Models m,double x,double y,double z,double angle,double pixel) {
-        void rect(String mat,int left,int bottom,int width,int height,double layer) {
-            double up=(bottom+height-10)*pixel;
-            double top=y+up*sin(angle)+layer*cos(angle);
-            double back=z+up*cos(angle)-layer*sin(angle);
-            m.block(mat,x+(pixel*(15-left-width)),top,back-height*pixel,
-                width*pixel,.003,height*pixel,-angle);
-        }
-        void chair(int left) {
-            String wood="dark_oak_planks";
-            rect(wood,left,4,1,6,.010);
-            rect(wood,left+4,4,1,6,.010);
-            rect(wood,left+1,9,3,1,.010);
-            rect(wood,left+1,6,3,1,.010);
-        }
-        void paint() {
-            rect("smooth_quartz",0,0,30,20,0);
-            rect("light_blue_concrete",1,3,28,16,.002);
-            rect("lime_terracotta",1,3,28,4,.004);
-            rect("ochre_froglight",23,13,4,4,.004);
-            rect("stripped_spruce_log",6,5,2,9,.006);
-            rect("stripped_spruce_log",8,11,3,1,.006);
-            rect("pink_concrete",1,13,15,4,.008);
-            rect("pink_concrete",3,17,9,2,.008);
-            rect("pink_concrete",3,12,4,1,.008);
-            rect("pink_concrete",10,12,8,2,.010);
-            rect("cherry_planks",2,15,5,2,.010);
-            rect("cherry_planks",8,16,6,1,.010);
-            rect("cherry_planks",16,10,1,1,.010);
-            rect("cherry_planks",22,11,1,1,.010);
-            chair(10);
-            chair(20);
-            rect("red_terracotta",16,5,3,1,.010);
-            rect("smooth_quartz",16,6,3,1,.010);
-        }
-    }
-
     static void models(Models m,double t) {
         if(t>=31.111) {
-            // 将同一张照片夹在相册左下角，翻页骨骼覆盖另一侧。
-            new Photo(m,-109.5,11.194,-.29,0,.026).paint();
+            // 照片夹在左下角，右页越过书脊后覆盖它。
+            m.prop("rem_cyrene:snapshot",-109.5,11.174,-.29,0,180,0,1.3,0);
             return;
         }
         if(t<27.111) return;
@@ -84,8 +46,8 @@ final class Opening {
         double a=MusicStand.ANGLE, up=.25+.47*slide, lift=.058+.088*smooth((t-28.4)/.4);
         double y=MusicStand.Y+up*sin(a)+lift*cos(a);
         double z=MusicStand.Z+up*cos(a)-lift*sin(a);
-        new Photo(m,110.5-(.34+.12*slide)*(1-fly),
+        m.prop("rem_cyrene:snapshot",110.5-(.34+.12*slide)*(1-fly),
             y+(3.24-y)*fly,z+(-148.93-z)*fly,
-            a+toRadians(16*fly+7*sin(PI*fly)),.02).paint();
+            toDegrees(a)+16*fly+7*sin(PI*fly),180,0,1,0);
     }
 }

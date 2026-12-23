@@ -31,6 +31,9 @@ record Piano(double x,double y,double z,double unit) {
         m.block("dark_oak_planks",x-1.09*scale,y+.78*scale*s,z+.78*scale*c-1.56*scale,2.18*scale,.06,1.56*scale,-angle);
         m.block("waxed_cut_copper",x-1.105*scale,y-.756*scale*s+.065*c,z-.756*scale*c-.065*s-.075,
                 2.21*scale,.122,.075,-angle);
+        // 铭牌沿挡边前表面嵌入，随谱架一起倾斜。
+        m.prop("rem_cyrene:maker",x,y-.756*scale*s+.004*c-.077*s,
+                z-.756*scale*c-.004*s-.077*c,toDegrees(angle),180,0,.92,0);
         m.block("dark_oak_planks",x-.71,2.06,z+.14,1.42,.06,.42,0);
         double top=y+.30*tan(angle)-.055/c;
         for(int side:new int[]{-1,1}) {
