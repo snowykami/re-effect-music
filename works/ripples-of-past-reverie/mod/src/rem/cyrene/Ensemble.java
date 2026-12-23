@@ -16,7 +16,7 @@ final class Ensemble {
             m.block("gold_block",X-6-.32*i,Y-.24*i-.09,Z+2+.34*i,12+.64*i,.028,.02,0);
         }
         for(int side:new int[]{-1,1}) for(int i=0;i<4;i++) {
-            double x=X+side*(4.85-.43*i),z=Z+.12-1.86*i,h=4.6-.56*i;
+            double x=X+side*(4.85+.28*i),z=Z+.12-1.86*i,h=4.6-.56*i;
             m.block("quartz_pillar",x-.24,Y+h,z-.24,.48,h,.48,0);
             for(int k=0;k<3;k++) {
                 double r=.32+.05*k;
@@ -25,11 +25,13 @@ final class Ensemble {
             }
             m.luminous("ochre_froglight",x-.22,Y+.54,z+.23,.44,.12,.05,0,.75);
         }
-        // 檐口沿两侧收向山花，中央留空透出极光。
-        for(int i=-7;i<=7;i++) {
-            double h=3.72-.145*abs(i);
-            m.block("quartz_bricks",X+i*.45-.225,Y+h,Z-5.77,.45,.19,.52,0);
-            m.block("gold_block",X+i*.45-.225,Y+h-.19,Z-5.74,.45,.044,.51,0);
+        m.prop("rem_cyrene:terraces",X,Y,Z,0,0,0,1,0);
+        // 沿台口镶两道金边，中间嵌青色菱形纹。
+        for(int i=0;i<2;i++)
+            m.block("gold_block",X-5.94,Y+.006,Z+1.56+.31*i,11.88,.012,.036,0);
+        for(int i=-13;i<=13;i++) for(int j=-2;j<=2;j++) {
+            double w=.05*(3-abs(j));
+            m.block(i%3==0?"waxed_oxidized_copper":"cut_sandstone",X+i*.42-w/2,Y+.005,Z+1.708+.042*j,w,.01,.042,0);
         }
         for(int side:new int[]{-1,1}) for(int j=0;j<12;j++) {
             double x=X+side*(4.94+.19*sin(9*j)),z=Z-5.4+j*.51;
@@ -44,6 +46,19 @@ final class Ensemble {
     }
 
     static void draw(Points p,double t,double[][] notes) {
+        // 灯芯及自花池升起的浮尘。只在台侧活动，避开四声部的音符轨迹。
+        for(int side:new int[]{-1,1}) {
+            for(int j=0;j<3;j++) {
+                double x=X+side*(4.33-j*.43),z=Z+1.08-1.86*j;
+                p.sprite(Sprite.HALO,x,Y+.58,z,.27,0xffcd76,.38+.04*sin(t*4+j));
+                p.sprite(Sprite.CORE,x,Y+.58,z,.067,0xffedbb,.83);
+            }
+            for(int j=0;j<34;j++) {
+                double a=t*.24+j*.618034,u=a-floor(a);
+                p.dot(X+side*(4.5+.43*sin(j*7+t)),Y+.35+1.62*u,Z+.6-6*(j/34.),
+                      .015,0xffce85,.67*sin(PI*u));
+            }
+        }
         for(double[] n:notes) {
             if(n[0]>t) break;
             double a=t-n[0];

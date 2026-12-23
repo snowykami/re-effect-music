@@ -21,6 +21,8 @@
 
 [纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器。
 
+合奏段的[山城与花台](scene/terraces.py)为独立立体布景，限观众侧机位。修改后运行 `uv run works/ripples-of-past-reverie/scene/terraces.py`，用导演模式检查 79–92 秒的进出场、屋顶和琴弦遮挡。
+
 ### 星光与画像
 
 - 相册到麦田的[蝶群航迹](mod/src/rem/cyrene/Crossing.java)按演出时间重建，沿老树西侧穿过林窗。麦田保留 REM-Midnight，主渠和支渠接到木桥下方，田边补浅水塘。固定星空随相机平移消除近景视差。普通流星在画面顶部往下 33% 处响应起音，前四颗流星在 54.889、57.556、62.222、65.778 秒触麦。第五次由蝶翼粉光点麦，72.889 秒的长音在同一株麦穗上触发金色涟漪和逆行星，沿 2.22 秒的延音升入极光。星尘与蝴蝶按绝对时间求值。
