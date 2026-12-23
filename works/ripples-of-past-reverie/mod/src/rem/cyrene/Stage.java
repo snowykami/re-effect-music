@@ -14,8 +14,16 @@ final class Stage {
         var piano=Piano.at(t);
         if(t<50.667) Opening.models(m,t);
         if(piano!=null) piano.models(m,t,notes);
-        if(t<31.111 || t>=172)
+        if(t<31.111 || t>=172) {
             Piano.scoreBook(m,t);
+            // 水庭石台前接出木踏板，让琴凳四脚都落在实处。
+            m.block("spruce_planks",109.45,1.02,-150.12,2.1,.18,1.14,0);
+            m.block("dark_oak_planks",109.85,1.48,-149.77,1.3,.09,.64,0);
+            m.block("blue_terracotta",109.87,1.55,-149.75,1.26,.07,.60,0);
+            for(double x:new double[]{109.91,110.99}) for(double z:new double[]{-149.71,-149.29})
+                m.block("dark_oak_planks",x,1.39,z,.10,.37,.10,0);
+            m.prop("rem_cyrene:snowykami",110.5,1.70,-149.39,0,0,0,1,t);
+        }
         if(t>=31.111 && t<50.667) {
             Chairs.models(m,t,notes);
             m.block("cherry_planks",-111.2,11,-.85,2.4,.16,1.7,0);

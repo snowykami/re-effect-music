@@ -47,7 +47,7 @@ final class Opening {
         double y=MusicStand.Y+up*sin(a)+lift*cos(a);
         double z=MusicStand.Z+up*cos(a)-lift*sin(a);
         m.prop("rem_cyrene:snapshot",110.5-(.34+.12*slide)*(1-fly),
-            y+(3.24-y)*fly,z+(-148.93-z)*fly,
+            y+(3.24-y)*fly,z+(-148.49-z)*fly,
             toDegrees(a)+16*fly+7*sin(PI*fly),180,0,1,0);
     }
 }

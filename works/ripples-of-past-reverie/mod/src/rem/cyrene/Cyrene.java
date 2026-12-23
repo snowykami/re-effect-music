@@ -30,12 +30,7 @@ public final class Cyrene implements Project {
         public boolean secondaryFirst(String track) {
             return languages!=null && "en".equals(languages.get(track));
         }
-        public double captionShade(double t) {
-            return .56*(smooth((t-6)/1.1)-smooth((t-42.7)/1.2))
-                +.46*(smooth((t-111)/.5)-smooth((t-129)/1.5))
-                +.58*(smooth((t-171)/.65)-smooth((t-174)/1.4));
-        }
-        public float captionScale() { return 1.5f; }
+        public float captionScale() { return 1.12f; }
         public double[] chapters() { return Arrays.stream(sections).mapToDouble(s -> Double.parseDouble(s[0])).toArray(); }
         public String chapterName(int index) { return sections[index][1]; }
         public String trackName(int index) { return trackNames.get(audioTracks[index]); }
@@ -59,7 +54,7 @@ public final class Cyrene implements Project {
             if(LAB) return null;
             // 以区块 (2,3) 为中心，16 区块可容纳全部机位和相邻一圈。
             var targets=Arrays.stream(keys).map(k->new Pose(k.p[0],k.p[1],k.p[2],0,0,0,0)).toArray(Pose[]::new);
-            return new Preload(2,3,16,targets,"rem_cyrene:score","rem_cyrene:chair",
+            return new Preload(2,3,16,targets,"rem_cyrene:snowykami","rem_cyrene:score","rem_cyrene:chair",
                 "rem_cyrene:album","rem_cyrene:snapshot","rem_cyrene:maker",
                 "rem_cyrene:bouquet","rem_cyrene:record","rem_cyrene:loose",
                 "rem_cyrene:binding","rem_cyrene:leaves",

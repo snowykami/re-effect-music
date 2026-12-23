@@ -40,6 +40,7 @@ def shore(c):
     for i in range(15):
         a=tau*i/15
         c.box(110+round(2.5*cos(a)),1,-148+round(2.5*sin(a)),fringe[i%len(fringe)])
+    c.box(109,1,-150,'air',3,1,1)  # 给琴凳和踏板留出落脚处
     c.box(109,1,-149,'chiseled_quartz_block',3,1,3)
     banks(c,110,268,38)
     c.disk(110,0,275,9,'moss_block',3)
