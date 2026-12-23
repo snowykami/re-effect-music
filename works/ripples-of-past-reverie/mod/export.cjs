@@ -122,28 +122,20 @@ shot(176,179.556,null,garden,surface);
 shot(179.556,182.33,null,surface,pool);
 shot(182.33,score.duration,null,pool,pool);
 score.keys=keys;
-const wings=require("./stars.json");
+const art=require("./stars.json");
 const portrait=require("../assets/cyrene-portrait/points/morph.json").frames[0].points;
-if(wings.parents.length!==portrait.length) throw Error("请重新匹配昔涟星图点集");
-// 每个翼点选一个延续到画像的主粒子，其余子粒子错峰淡入。只重排演出副本。
-const ids=new Array(wings.points.length);
-wings.parents.forEach((parent,id)=>{
-  if(ids[parent]===undefined) ids[parent]=id;
-  else ids.push(id);
-});
-if(ids.length!==portrait.length) throw Error("星翼缺少对应的画像粒子");
-if(wings.strokes?.length!==portrait.length) throw Error("请重新生成画像笔画顺序");
-score.strokes=ids.map(i=>wings.strokes[i]);
+if(art.symbols?.length!==7*210 || art.strokes?.length!==portrait.length || art.flock?.length!==portrait.length)
+  throw Error("请运行 scene/star_art.py 更新属性图案和画像笔画");
+score.strokes=art.strokes;
 score.stars=[
-  {time:155.555575,points:wings.points},
-  {time:156.222242,points:ids.map(i=>wings.points[wings.parents[i]])},
-  {time:161.777798,points:ids.map(i=>[.5+(portrait[i][0]-.5)*.435,.5+(portrait[i][1]-.5)*.435])}
+  {time:155.11113,points:art.symbols},
+  {time:161.777798,points:portrait.map(([x,y])=>[.5+(x-.5)*.435,.5+(y-.5)*.435])}
 ];
-// 同一局部的笔画收成一只蝶，保留演出中的粒子编号与闪烁相位。
+// 保持原始画像编号，化蝶时各组直接使用同一帧的终点。
 const flock=Array.from({length:32},()=>[]);
-ids.forEach((id,i)=>flock[wings.flock[id]].push(i));
+art.flock.forEach((group,i)=>flock[group].push(i));
 score.flock=flock.map((members,i)=>{
-  const center=axis=>members.reduce((sum,id)=>sum+score.stars[2].points[id][axis],0)/members.length;
+  const center=axis=>members.reduce((sum,id)=>sum+score.stars[1].points[id][axis],0)/members.length;
   return {members,x:center(0),y:center(1)};
 });
 score.sections = require("./project.json").sections;

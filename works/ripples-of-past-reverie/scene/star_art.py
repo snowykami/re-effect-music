@@ -1,11 +1,8 @@
-"""从仓库根目录运行，保留抱书持羽原始点序，将星翼反向匹配到画像。"""
+"""从仓库根目录运行，保留抱书持羽原始点序，按弧长采样七种属性的三笔轮廓。"""
 import json
-import runpy
-from argparse import Namespace
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
 from scipy.spatial import cKDTree
 
 
@@ -64,28 +61,57 @@ def strokes(points, pens=24):
 
 
 work = Path(__file__).resolve().parents[1]
-root = work.parents[1]
-out = root / "engine/out/sky-art"
-out.mkdir(exist_ok=True, parents=True)
-art = runpy.run_path(str(root / ".agents/skills/rem-line-art/scripts/extract.py"))
 portrait = json.loads((work / "assets/cyrene-portrait/points/morph.json").read_text())
 target = np.array(portrait["frames"][0]["points"])
-image = Image.new("L", (1000, 240), 255)
-draw = ImageDraw.Draw(image)
-for side in (-1, 1):
-    def line(*points):
-        draw.line([(500 + side*x, y) for x,y in points], fill=0, width=3)
 
-    line((0,18),(16,94),(55,120),(16,146),(0,222))
-    line((55,120),(112,72),(304,62),(462,22),(395,82),(200,114),(115,151),(55,120))
-    line((395,82),(336,132),(213,149),(146,172),(115,151))
-    line((336,132),(276,178),(177,195),(146,172))
-image.save(out / "wings.png")
-params = Namespace(invert=False, mode="ink", blur=.7, threshold=48, min_area=0, count=1260)
-mask, wing = art["extract"](out / "wings.png", params)
-mask.save(out / "wing-ink.png")
-# 每颗星在星翼展开后分裂为 11 或 12 颗，动画阶段只读对应关系。
-points = art["align"](target, wing[np.arange(len(target)) % len(wing)])
-indices = {tuple(point): i for i, point in enumerate(wing)}
-data = dict(flock=flock(target), strokes=strokes(target), points=wing.round(6).tolist(), parents=[indices[tuple(p)] for p in points])
+
+def path(*coords):
+    return np.array(coords, dtype=float).reshape(-1, 2)
+
+
+def rotate(points, angle):
+    c, s = np.cos(angle), np.sin(angle)
+    return points @ np.array([[c, s], [-s, c]])
+
+
+def arc(rx, ry, start=0, end=360):
+    t = np.deg2rad(np.linspace(start, end, 240))
+    return np.column_stack([rx*np.cos(t), ry*np.sin(t)])
+
+
+def curve(*coords):
+    # 相邻三次贝塞尔共用端点。
+    points = path(*coords)
+    t = np.linspace(0, 1, 64)[:, None]
+    basis = np.hstack([(1-t)**3, 3*t*(1-t)**2, 3*t*t*(1-t), t**3])
+    return np.vstack([basis @ points[i:i+4] for i in range(0, len(points)-1, 3)])
+
+
+def sample(points, count=70):
+    length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))]
+    return np.column_stack([np.interp(np.linspace(0, length[-1], count), length, axis)
+                            for axis in points.T])
+
+
+# 物理的冲击切口、火舌、冰晶、雷矢、风旋、量子轨道、虚数星核。
+impact = [np.vstack([arc(.77,.77,75,192), path(-.48,-.1,-.76,-.42,-.31,-.25)]),
+          np.vstack([arc(.77,.77,255,372), path(.48,.1,.76,.42,.31,.25)]),
+          path(-.97,-.96,-.29,.04,-.42,.19,.02,.26,.97,.96,.29,-.04,.42,-.19,-.02,-.26,-.97,-.96)]
+fire = [curve(-.04,-.94,-1.12,-.69,-.69,.07,-.62,.35,-.57,.1,-.39,.07,-.38,.11,-.36,.42,.08,.66,-.12,1.06),
+        curve(-.12,1.06,.29,.84,.52,.47,.34,.08,.53,.12,.61,.3,.62,.46,.98,-.25,.72,-.78,-.04,-.94),
+        curve(-.04,-.94,-.7,-.51,.07,-.24,.03,.13,.2,-.16,.65,-.65,-.04,-.94)]
+branch = path(0,1,0,.7,-.24,.53,0,.7,.24,.53,0,.7,0,.29,-.25,.15,-.25,-.15,
+              0,-.29,0,-.7,-.24,-.53,0,-.7,.24,-.53,0,-.7,0,-1)
+ice = [rotate(branch, i*np.pi/3) for i in range(3)]
+bolt = [path(.48,1,-.56,-.13,-.09,-.13,-.4,-1),path(-.4,-1,.62,.17,.11,.17,.48,1),
+        [arc(.78,.78,89,177),arc(.78,.78,269,357)]]
+gust = curve(-.1,-.12,-.64,-.21,-.98,.16,-.79,.57,-.75,.31,-.48,.23,-.18,.38,
+             .23,.58,.45,.09,.15,-.13,.05,-.22,-.03,-.21,-.1,-.12)
+wind = [rotate(gust,i*2*np.pi/3) for i in range(3)]
+quantum = [rotate(arc(1.04,.34),a) for a in (.72,-.72)] + [path(0,.36,.31,0,0,-.36,-.31,0,0,.36)]
+imaginary = [path(0,1.07,.18,.24,.83,0,.18,-.24,0,-1.07,-.18,-.24,-.83,0,-.18,.24,0,1.07),
+             arc(.72,.72,18,162),arc(.72,.72,198,342)]
+symbols = np.array([[sample(line) if isinstance(line,np.ndarray) else np.vstack([sample(a,35) for a in line]) for line in icon] for icon in
+                    [impact,fire,ice,bolt,wind,quantum,imaginary]]).reshape(-1,2)
+data = dict(flock=flock(target), strokes=strokes(target), symbols=symbols.round(6).tolist())
 (work / "mod/stars.json").write_text(json.dumps(data, separators=(",", ":")))

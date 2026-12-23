@@ -77,7 +77,7 @@ final class Stage {
         var piano=Piano.at(t);
         if(t>=130.667 && t<172) {
             piano.stardust(p,t);
-            if(t>=166.666687) Constellations.depart(p,t,stars[2].points(),flock);
+            if(t>=166.666687) Constellations.depart(p,t,stars[1].points(),flock);
             else if(t>=138) Constellations.rise(p,t,notes,piano,stars,strokes);
             // 星带随拍点呼吸，留出中央的琴键落音区。
             for(int i=0;i<1600;i++) {
