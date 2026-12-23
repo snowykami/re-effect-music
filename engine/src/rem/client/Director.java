@@ -15,18 +15,43 @@ public final class Director {
         if(effects) show.models(now,models);
     }
     public static final boolean EXPORTING=Integer.getInteger("rem.frames",0)>0;
+    // 导出器关闭声卡后仍需按目标音轨绘制粒子字幕。
+    private static final String EXPORT_TRACK=System.getProperty("rem.exportTrack","");
     public static org.joml.Vector4f waterLight(int index) {
         var d=active;
         return d==null || !d.effects ? new org.joml.Vector4f(0f) : d.dots.light(index);
+    }
+    public static org.joml.Vector4f waterLightColor(int index) {
+        var d=active;
+        return d==null || !d.effects ? new org.joml.Vector4f(0f) : d.dots.lightColor(index);
     }
     public static float songTime() {
         var d=active;
         return d==null?0:(float)d.now.seconds();
     }
-    private final Captions captions=new Captions();
+    private final Captions captions=new Captions(false), secondary=new Captions(true);
+    private final Transitions transitions=new Transitions();
     public void captions(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-        if(!free && (panelOpen(mc) || mc.gui.screen()==null))
-            captions.draw(g,show.captions(),now.seconds(),panelOpen(mc));
+        if(!free && (panelOpen(mc) || mc.gui.screen()==null)) {
+            double t=now.seconds();
+            if(effects) transitions.draw(g,show.transitions(),t);
+            float scale=Captions.scale(g,show);
+            boolean swap=show.secondaryFirst(visualTrack()) && show.secondaryCaptions()!=null;
+            boolean panel=panelOpen(mc);
+            double shade=show.captionShade(t);
+            if(shade>0) {
+                // 双语字幕随面板移到上方，渐变跟随文字，避免固定黑底。
+                int h=g.guiHeight();
+                for(int i=0;i<40;i++) {
+                    int a=(int)(255*shade*Math.min(1,(40-i)/18.));
+                    int y=panel?i*h/140:h-(i+1)*h/140;
+                    int bottom=panel?(i+1)*h/140:h-i*h/140;
+                    if(bottom>y) g.fill(0,y,g.guiWidth(),bottom,(a<<24)|0x071322);
+                }
+            }
+            captions.draw(g,swap?show.secondaryCaptions():show.captions(),t,panel,scale);
+            secondary.draw(g,swap?show.captions():show.secondaryCaptions(),t,panel,scale);
+        }
     }
     final Minecraft mc;
     final ClientLevel level;
@@ -38,6 +63,12 @@ public final class Director {
     Pcm pcm;
     final Transport clock;
     final Dots dots;
+    final DirectorStats stats=new DirectorStats();
+
+    public void particleAdded() {
+        if(clock.playing()) stats.added();
+    }
+    private final MorphLayer morph;
     final Path folder;
     final String[] tracks;
     double[] chapters;
@@ -46,6 +77,33 @@ public final class Director {
     public boolean free;
     boolean waiting, resume, effects=true;
     int track=-1, count, cooldown;
+    private Project.Show plannedShow;
+    private Project.Preload preload;
+    private int plannedDistance;
+    private long preloadDeadline;
+    private boolean prepared;
+    private boolean loaded(Project.Pose p,int ahead) {
+        int cx=(int)Math.floor(p.x()/16),cz=(int)Math.floor(p.z()/16);
+        for(int x=-1;x<=1;x++) for(int z=-1;z<=ahead;z++)
+            if(!level.hasChunk(cx+x,cz+z)) return false;
+        return true;
+    }
+    private boolean preparedTargets() {
+        if(prepared) return true;
+        for(var target:preload.targets()) {
+            if(!loaded(target,1)) {
+                if(System.nanoTime()>preloadDeadline) {
+                    System.out.println("REM preload timeout, following camera");
+                    preload=null;
+                    cooldown=0;
+                }
+                return false;
+            }
+        }
+        prepared=true;
+        System.out.println("REM preload ready center="+preload.chunkX()+","+preload.chunkZ());
+        return true;
+    }
     String warning="";
 
     public static boolean panelOpen(Minecraft m) { return m.gui.screen() instanceof Panel; }
@@ -87,7 +145,13 @@ public final class Director {
             free=!free;
             if(!free) seek(t);
         } else if(k==KEY_P) effects=!effects;
-        else if(k==KEY_M) audio(track+1);
+        else if(k==KEY_M) {
+            int next=track+1;
+            audio(next);
+            // 仅记住手动切换。解码失败导致的静音、导出和测试脚本主动换轨都不写入。
+            if(!EXPORTING && (track==next || next==tracks.length))
+                TrackPreference.save(preference,track<0 ? null : tracks[track]);
+        }
         else if(k==KEY_R) {
             int i=0;
             while(i<RATES.length && RATES[i]<=c.speed()) i++;
@@ -111,7 +175,7 @@ public final class Director {
                 if(active==null) {
                     active=new Director(m,project);
                     if(!project.stopTourCommand().isBlank()) m.getConnection().sendCommand(project.stopTourCommand());
-                    active.audio(0);
+                    active.restoreTrack();
                     active.seek(0);
                 }
                 m.gui.setScreen(new Panel(active));
@@ -124,20 +188,32 @@ public final class Director {
         }
         return false;
     }
+    private final Path preference;
+    private void restoreTrack() {
+        if(EXPORTING) return;
+        int index=TrackPreference.load(preference,tracks);
+        audio(index);
+        if(index>0 && track<0) audio(0);
+    }
     private Director(Minecraft m,Project project) throws Exception {
         mc=m;
         level=m.level;
         skyClock=level.clockManager().getInstance(level.registryAccess().getOrThrow(net.minecraft.world.clock.WorldClocks.OVERWORLD));
         this.project=project;
+        preference=m.gameDirectory.toPath().resolve("config/rem").resolve(project.id()+".track");
         var defaultRoot=m.gameDirectory.toPath().resolve("rem");
         folder=Path.of(System.getProperty("rem.dataRoot",defaultRoot.toString())).resolve(project.id());
         live=new LiveData(this);
         show=project.load(folder);
+        morph=MorphLayer.load(project);
         tracks=AudioSource.available(folder,show.audioTracks());
         chapters=show.chapters();
         clock=new Transport(show.duration(),System::nanoTime);
         dots=new Dots(m);
         pose=show.camera(0);
+    }
+    private String visualTrack() {
+        return EXPORTING ? EXPORT_TRACK : (track<0 ? "" : tracks[track]);
     }
     String trackName() {
         if(track<0) return "静音";
@@ -177,6 +253,7 @@ public final class Director {
         if(play) clock.play();
     }
     void toggle() {
+        if(!clock.playing() && !resume && now.seconds()>=show.duration()) stats.reset();
         if(waiting) resume=!resume;
         else if(clock.playing()) clock.pause();
         else clock.play();
@@ -199,8 +276,10 @@ public final class Director {
         now=clock.sample();
         pose=show.camera(now.seconds());
         dots.begin();
-        if(effects) show.draw(now,dots);
+        if(effects) show.draw(now,dots,visualTrack());
+        if(effects && morph!=null) morph.draw(now,pose,dots);
         count=dots.finish();
+        if(clock.playing()) stats.reused(dots.reused());
     }
     public void tick() {
         var server=mc.getSingleplayerServer();
@@ -209,14 +288,32 @@ public final class Director {
             return;
         }
         if(!EXPORTING) live.tick();
-        if(free) return;
+        if(free) {
+            plannedShow=null;
+            return;
+        }
+        int distance=mc.options.renderDistance().get();
+        if(plannedShow!=show || plannedDistance!=distance) {
+            plannedShow=show;
+            plannedDistance=distance;
+            preload=show.preload();
+            if(preload!=null && distance<preload.minDistance()) preload=null;
+            if(preload!=null) for(String id:preload.props()) StageProp.get(id);
+            prepared=false;
+            preloadDeadline=System.nanoTime()+15_000_000_000L;
+            cooldown=0;
+        }
         var p=pose;
         // 分段起点不同也使用相同的区块中心，避免沿用上一段的玩家位置。
         double tx=EXPORTING ? Math.floor(p.x()/16)*16+8 : p.x();
         double tz=EXPORTING ? Math.floor(p.z()/16)*16+8 : p.z();
-        double dist=mc.player.distanceToSqr(tx,p.y()-1.62,tz);
-        double follow=EXPORTING ? 8*8 : 16*16;
-        if(dist>48*48 && !waiting) {
+        // 相机独立运动。固定加载中心时，升降镜头也不移动旁观玩家。
+        double ty=preload==null ? p.y()-1.62 : 64;
+        final double px=preload==null ? tx : preload.chunkX()*16+8;
+        final double pz=preload==null ? tz : preload.chunkZ()*16+8;
+        double dist=mc.player.distanceToSqr(px,ty,pz);
+        double follow=preload!=null ? 1 : EXPORTING ? 8*8 : 16*16;
+        if((dist>48*48 || preload!=null && !prepared) && !waiting) {
             resume=clock.playing();
             clock.pause();
             waiting=true;
@@ -227,19 +324,21 @@ public final class Director {
             server.execute(()->{
                 var player=server.getPlayerList().getPlayer(id);
                 if(active==this && player!=null && player.isSpectator() && player.level()==server.overworld())
-                    player.teleportTo(tx,p.y()-1.62,tz);
+                    player.teleportTo(px,ty,pz);
             });
         }
         if(waiting && dist<=follow) {
-            int cx=(int)Math.floor(p.x()/16),cz=(int)Math.floor(p.z()/16);
-            for(int x=-1;x<=1;x++) for(int z=-1;z<=2;z++) if(!level.hasChunk(cx+x,cz+z)) return;
+            if(preload!=null ? !preparedTargets() : !loaded(p,2)) return;
             waiting=false;
             if(resume) clock.play();
             resume=false;
         }
     }
     public void close() {
+        if(active!=this) return;
+        transitions.close();
         captions.close();
+        secondary.close();
         active=null;
         dots.clear();
         clock.close();

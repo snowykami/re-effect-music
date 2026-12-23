@@ -13,12 +13,25 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 final class Dots implements Project.Points {
     private final Minecraft mc;
     private final ArrayList<Dot> pool = new ArrayList<>();
-    private int used,visible;
+    private int used,visible,reused;
     private final org.joml.Vector4f[] lights=new org.joml.Vector4f[16];
+    private final org.joml.Vector4f[] colors=new org.joml.Vector4f[lights.length];
+    private static float linear(int value) {
+        double c=(value&255)/255.;
+        return (float)(c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4));
+    }
     private int lightCount;
-    void begin() { lightCount=0; }
+    void begin() { lightCount=0; reused=0; }
+    int reused() { return reused; }
     public void waterLight(double x,double y,double z,int rgb,double gain) {
-        if(gain<=.001) return;
+        addLight(x,y,z,rgb,gain,1f);
+    }
+    public void waterRipple(double x,double y,double z,int rgb,double gain,double age) {
+        if(!Double.isFinite(age) || age<0 || age>=1.35) return;
+        addLight(x,y,z,rgb,gain,(float)(1+Math.max(.00001,age)));
+    }
+    private void addLight(double x,double y,double z,int rgb,double gain,float tag) {
+        if(!Double.isFinite(gain) || gain<=.001) return;
         // 远景先绘制，满额后保留最亮的光源，避免弱尾迹挤掉近处落音。
         int slot=lightCount;
         if(slot==lights.length) {
@@ -27,9 +40,13 @@ final class Dots implements Project.Points {
                 if(Math.abs(lights[i].w)<Math.abs(lights[slot].w)) slot=i;
             if(gain<=Math.abs(lights[slot].w)) return;
         } else lightCount++;
-        // w 的符号区分暖色和冷色，绝对值为强度。
+        // 保留旧光影使用的强度符号。新光影从同一槽读取线性 RGB。
         double sign=(rgb>>16&255)>(rgb&255)?-1:1;
         lights[slot]=new org.joml.Vector4f((float)x,(float)y,(float)z,(float)(gain*sign));
+        colors[slot]=new org.joml.Vector4f(linear(rgb>>16),linear(rgb>>8),linear(rgb),tag);
+    }
+    org.joml.Vector4f lightColor(int i) {
+        return i<lightCount?colors[i]:new org.joml.Vector4f(0f);
     }
     org.joml.Vector4f light(int i) {
         // JOML 无参构造的 w 为 1，会在世界原点产生满亮的假光源。
@@ -74,6 +91,9 @@ final class Dots implements Project.Points {
             if (used==pool.size()) pool.add(dot);
             else pool.set(used,dot);
             mc.particleEngine.add(dot);
+        } else if(used>=visible) {
+            // 只算前一帧已隐藏、现在重新使用的存活对象。新对象由 MC 成功入队时计数。
+            reused++;
         }
         pool.get(used).icon(sprites[type.ordinal()]);
         pool.get(used++).update(x,y,z,size,rgb,opacity,radians);

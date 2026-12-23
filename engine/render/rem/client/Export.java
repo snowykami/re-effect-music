@@ -11,10 +11,13 @@ public final class Export {
     static final double start=Double.parseDouble(System.getProperty("rem.outputStart","0"));
     static final int width=Integer.getInteger("rem.width",1920),height=Integer.getInteger("rem.height",1080);
     static final int fps=Integer.getInteger("rem.fps",60);
+    static final double[] stills=System.getProperty("rem.stills")==null?null:
+        java.util.Arrays.stream(System.getProperty("rem.stills").split(",")).mapToDouble(Double::parseDouble).toArray();
     static int issued,written;
     static int warmup=Integer.getInteger("rem.warmup",0);
     // 对齐整帧起点，避免分段加法的舍入误差改变音符边界。
     static double timeAt(int offset) {
+        if(stills!=null) return stills[offset];
         double frame=start*fps;
         if(Math.abs(frame-Math.round(frame))<1e-8) return (Math.round(frame)+offset)/(double)fps;
         return start+offset/(double)fps;
@@ -162,7 +165,13 @@ public final class Export {
             },0);
             if(issued<total) {
                 textures(mc,timeAt(issued));
-                d.clock.seek(timeAt(issued));
+                if(stills==null) d.clock.seek(timeAt(issued));
+                else {
+                    // 跳转后重新等待周围区块和光影稳定。
+                    d.seek(timeAt(issued));
+                    settled=false;
+                    ready=stableSince=System.nanoTime();
+                }
             }
         } catch(Throwable e) {
             fail(mc,e);

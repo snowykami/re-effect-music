@@ -1,7 +1,7 @@
 """按作品构建 REM 模组及演出数据。"""
 import argparse, json, math, os, re, subprocess, sys, tempfile
 from pathlib import Path
-import sprites, stage
+import sprites, stage, props
 from workspace import root, out, project, projects, select, slug, list_projects, configured
 from runtime import discover
 
@@ -24,7 +24,11 @@ def build(configs):
                   depends=dict(minecraft='26.3',java='>=25'),mixins=['rem.mixins.json'])
         (classes/'fabric.mod.json').write_text(json.dumps(data))
         (classes/'rem.mixins.json').write_text(json.dumps(dict(required=True,package='rem.client.mixin',
-            client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin'],injectors=dict(defaultRequire=1))))
+            client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin','StartupMixin','LevelLoadingMixin'],injectors=dict(defaultRequire=1))))
+        (classes/'rem-startup.png').write_bytes((root/'engine/startup.png').read_bytes())
+        (classes/'rem-loading').mkdir()
+        for asset in ('sky.png','piano.json'):
+            (classes/'rem-loading'/asset).write_bytes((root/'engine/loading'/asset).read_bytes())
         sprites.generate(classes)
         stage.sounds(classes)
         (out/'THIRD_PARTY_LICENSES.txt').write_text(stage.licenses(),encoding='utf-8')
@@ -38,6 +42,12 @@ def build(configs):
             (song/'fabric.mod.json').write_text(json.dumps(dict(schemaVersion=1,id=project['id'],
                 version=project['version'],name=project['name'],environment='client',
                 depends=dict(rem_engine='>=0.1.0'),entrypoints={'rem:project':[project['class']]})))
+            props.bake(config.parent.parent/'models',song,project['id'])
+            morph=config.parent/'morph.json'
+            if morph.is_file():
+                dest=song/'assets'/slug(config)/'morph.json'
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                dest.write_bytes(morph.read_bytes())
             jar=out/(project['id'].replace('_','-')+'.jar')
             subprocess.run([jdk/'jar','cf',jar,'-C',song,'.'],check=True)
 
@@ -49,11 +59,20 @@ def assets(config):
     score=json.loads(subprocess.check_output(['node',work/'export.cjs']))
     score['audioTracks']=project['tracks']
     score['trackNames']=project.get('trackNames',{})
-    render_tracks(folder,project['tracks'],project.get('mixes',{}))
+    if post:=project.get('postAudio'):
+        # 先从原始素材重建所有混音，再加旁白，避免重建时重复叠加。
+        with tempfile.TemporaryDirectory(dir=folder) as tmp:
+            clean=Path(tmp)/folder.name
+            clean.mkdir()
+            render_tracks(clean,project['tracks'],project.get('mixes',{}))
+            subprocess.run([sys.executable,root/post,clean],check=True)
+            for track in project['tracks']:
+                (clean/(track+'.pcm')).replace(folder/(track+'.pcm'))
+    else:
+        render_tracks(folder,project['tracks'],project.get('mixes',{}))
     if score.get('lyrics'):
         import captions
-        score['captions']=captions.render(score.pop('lyrics'),score.pop('translations',{}),
-                                            japanese=score.pop('japanese',{}))
+        captions.bake(score)
     score=json.dumps(score,ensure_ascii=False,separators=(',',':')).encode()
     with tempfile.NamedTemporaryFile(dir=folder,delete=False) as temp:
         temp.write(score)
@@ -143,18 +162,25 @@ def prepare(config, force=False, data_only=False):
         if force or not all(p.is_file() for p in outputs):
             return True
         limit=min(p.stat().st_mtime_ns for p in outputs)
-        return any(p.is_file() and p.stat().st_mtime_ns>limit for p in inputs)
+        return any(p.exists() and p.stat().st_mtime_ns>limit for p in inputs)
 
     common=[config,Path(__file__),root/'.env',root/'engine/workspace.py']
     jars=[out/'rem-engine.jar',out/(info['id'].replace('_','-')+'.jar')]
     java=[p for directory in (root/'engine/src',root/'core/src',config.parent/'src')
           for p in directory.rglob('*.java')]
+    java.extend((work/"models").glob("*"))
+    java.extend([work/"models",root/"engine/props.py",root/"engine/startup.png",*(root/"engine/loading").glob("*")])
+    java.extend([config.parent, config.parent/'morph.json'])
     if not data_only and stale(jars,common+java+[root/'engine/sprites.py',root/'engine/stage.py',root/'engine/runtime.py']):
         print('编译模组',name,flush=True)
         build([config])
     inputs=common+list((work/'music').glob('*.py'))+list((work/'music/local').glob('*.mid'))
     inputs.extend((work/'music/lyrics').glob('*.ttml'))
     inputs.extend((work/'music/local').glob('*.ttml'))
+    inputs.extend((work/'music/local').glob('*.mp3'))
+    if info.get('postAudio'):
+        inputs.extend((work/'music/local').rglob('*.wav'))
+    inputs.append(root/'studio/ttml.py')
     inputs.extend((work/'music/local').glob('*.json'))
     inputs.extend((work/'scene').glob('*.zip'))
     command=info.get('prepare')

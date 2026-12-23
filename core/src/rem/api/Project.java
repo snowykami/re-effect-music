@@ -11,8 +11,26 @@ public interface Project {
     Show load(Path folder) throws Exception;
 
     record Caption(int width,double[][] spans,String png) {}
+    enum Wipe { PAGE, RIPPLE, STAR, DUSK, FIREFLIES, STAFF, PETALS, FADE }
+    /** cut 为换机位的演出秒数，halfDuration 为切点前后各自的时长。 */
+    record Transition(double cut,double halfDuration,Wipe style) {
+        public Transition {
+            if(!Double.isFinite(cut) || !Double.isFinite(halfDuration) || halfDuration<=0 || style==null)
+                throw new IllegalArgumentException("转场需要有效切点、正时长和样式");
+        }
+    }
+    /** 固定旁观玩家的区块中心，目标机位在开播前加载。 */
+    record Preload(int chunkX,int chunkZ,int minDistance,Pose[] targets,String... props) {}
     interface Show {
+        default Preload preload() { return null; }
+        default Transition[] transitions() { return null; }
         default Caption[] captions() { return null; }
+        default Caption[] secondaryCaptions() { return null; }
+        default boolean secondaryFirst(String track) { return false; }
+        /** 字幕相对字号，双语作品两行共用。 */
+        default float captionScale() { return 1f; }
+        /** 亮景中为歌词留出的局部暗部，0 为关闭。 */
+        default double captionShade(double seconds) { return 0; }
         double duration();
         double[] chapters();
         String[] audioTracks();
@@ -22,12 +40,16 @@ public interface Project {
         default long skyTicks(double seconds) { return -1; }
         Pose camera(double seconds);
         void draw(Frame frame, Points points);
+        /** 当前音轨标识，预览静音时为空串。离线画面使用封装所选的音轨。 */
+        default void draw(Frame frame, Points points, String track) { draw(frame,points); }
         default void models(Frame frame, Models models) {}
     }
 
     /** 客户端方块模型，绕远端上边缘旋转，角度单位为弧度。 */
     interface Models {
         void block(String material,double x,double top,double z,double width,double height,double depth,double pitch);
+        /** 作品资源名、世界原点、XYZ 欧拉角（度）、统一缩放、动画局部秒数。 */
+        default void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {}
         default void luminous(String material,double x,double top,double z,double width,double height,double depth,double pitch,double intensity) {
             block(material,x,top,z,width,height,depth,pitch);
         }
@@ -43,6 +65,10 @@ public interface Project {
     interface Points {
         /** 少量主光源供水面反射采样，未接入光影时忽略。 */
         default void waterLight(double x,double y,double z,int rgb,double gain) {}
+        /** 触水后经过 age 秒的水面光源与扩散波。 */
+        default void waterRipple(double x,double y,double z,int rgb,double gain,double age) {
+            waterLight(x,y,z,rgb,gain);
+        }
         void dot(double x, double y, double z, double radius, int rgb, double opacity);
         default void rotatedSprite(Sprite type,double x,double y,double z,double radius,int rgb,double opacity,double radians) {
             sprite(type,x,y,z,radius,rgb,opacity);

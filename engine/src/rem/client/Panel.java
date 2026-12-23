@@ -21,7 +21,7 @@ final class Panel extends Screen {
     private int x(double t) { return 10+(int)((width-20)*t/d.show.duration()); }
     boolean help;
     private static final String[][] SHORTCUTS = {
-        {"空格","播放或暂停","M","切换音轨"},
+        {"空格","播放或暂停","M","切换并记住音轨"},
         {"1–9","跳到对应章节","C","自由或导演机位"},
         {"← →","前后逐帧","P","开关粒子"},
         {"Shift+I","设置入点","O","设置出点"},
@@ -87,7 +87,11 @@ final class Panel extends Screen {
         g.text(font,hint,10,y+38,TEXT);
         g.fill(width-68,y+34,width-6,y+50,overHelp(mx,my)?0xff326b69:0xff1c4047);
         g.text(font,help?"H  收起":"H  快捷键",width-61,y+38,MINT);
-        if(help) shortcuts(g,y-4);
+        String total=d.stats.label();
+        int left=width-10-font.width(total);
+        g.fill(left-5,y-18,width-4,y-2,0xe8091321);
+        g.text(font,total,left,y-14,MINT);
+        if(help) shortcuts(g,y-20);
     }
     private double position(double mx) {
         return Math.clamp((mx-10)/(width-20),0,1)*d.show.duration();

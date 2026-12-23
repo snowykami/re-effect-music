@@ -45,6 +45,8 @@ void main(){
         vec2 swell=texture2D(noisetex,(pos.xz+drift)*.0028).rg-.5;
         vec2 ripples=texture2D(noisetex,(pos.zx-drift)*.017).gb-.5;
         vec2 slope=(swell*.045+ripples*.027)*vec2(.57,1.)*(1.-smoothstep(50.,170.,length(viewPos)));
+        // WAVES
+        slope+=remSlope;
         vec3 n=normalize(mat3(gbufferModelViewInverse)*normal+vec3(slope.x,0.,slope.y));
         vec3 v=normalize(mat3(gbufferModelViewInverse)*viewPos);
         vec3 ray=reflect(v,n);
@@ -54,7 +56,7 @@ void main(){
         // GLINTS
         float grazing=pow(clamp(1.-abs(dot(v,n)),0.,1.),3.);
         vec3 deep=mix(vec3(.003,.010,.017),vec3(.245,.155,.14),sunSkyVisibility);
-        lit=mix(deep,reflected,.24+.65*grazing)+glow*.16;
+        lit=mix(deep,reflected,.24+.65*grazing)+remLimitGlints(glow*.16);
         float farFade=smoothstep(65.,200.,length(viewPos));
         vec3 horizon=stageSky(viewPos);
         lit=mix(lit,horizon*vec3(.63,.73,.83),farFade);

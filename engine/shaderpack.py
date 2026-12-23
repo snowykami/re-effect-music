@@ -2,7 +2,7 @@
 
 import re
 from pathlib import Path
-from stage import select_shader
+from stage import select_shader, WATER_LIGHTS, water_glints, water_waves
 from zipfile import ZipFile, ZIP_DEFLATED
 
 BASE = "BSL_v10.1.10.zip"
@@ -89,8 +89,18 @@ def prepare(game, dream=False, *, source=None, exporting=False, disabled=()):
                 # 在水面着色阶段添加解析反光，保持 BSL 水波、深度测试与后续调色。
                 header=b"uniform mat4 gbufferModelView"
                 pos=data.index(header)
-                lights=b"".join(f"uniform vec4 remLight{i};\n".encode() for i in range(16))
+                lights=WATER_LIGHTS.encode()
                 data=data[:pos]+lights+Path(__file__).with_name("water.glsl").read_bytes()+data[pos:]
+                # 在生成折射坐标及反射光线之前叠加世界空间波面斜率。
+                anchor=rb"#if REFRACTION == 1\s+refraction = vec3\(\(newNormal\.xy"
+                matches=list(re.finditer(anchor,data))
+                if len(matches)!=1:
+                    raise ValueError("无法定位 BSL 水面法线阶段")
+                ripple=b"if (water > 0.5 && isEyeInWater == 0 && remLight0.w != 0.0) {\n"
+                ripple+=water_waves('worldPos + cameraPosition').encode()
+                ripple+=b"newNormal = normalize(newNormal + mat3(gbufferModelView) * vec3(remSlope.x,0.0,remSlope.y));\n}\n"
+                pos=matches[0].start()
+                data=data[:pos]+ripple+data[pos:]
             if name == "shaders/lib/settings.glsl":
                 data = preview_settings(data, disabled)
                 data = data.replace(b"#define AURORA 0", b"#define AURORA 2")
@@ -125,9 +135,9 @@ def prepare(game, dream=False, *, source=None, exporting=False, disabled=()):
                         vec3 remSurface = worldPos + cameraPosition;
                         vec3 remGlints = vec3(0.0);
                     """
-                    grade+=b"".join(f"remGlints += remGlint(remSurface,remRay,remLight{i});\n".encode() for i in range(16))
+                    grade+=water_glints('remGlints','remSurface','remRay').encode()
                     grade+=b"""
-                        albedo.rgb += min(remGlints,vec3(1.5));
+                        albedo.rgb += remLimitGlints(remGlints);
                     }
                     """
                 data = data[:pos] + grade + data[pos:]

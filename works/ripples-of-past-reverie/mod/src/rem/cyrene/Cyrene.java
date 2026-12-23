@@ -1,0 +1,129 @@
+package rem.cyrene;
+
+import com.google.gson.Gson;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Arrays;
+import rem.api.Frame;
+import rem.api.Project;
+
+/** 一页涟漪。 */
+public final class Cyrene implements Project {
+    public String id() { return "ripples-of-past-reverie"; }
+    public String worldName() { return "昔涟 · 一页涟漪"; }
+    public Show load(Path folder) throws Exception {
+        return new Gson().fromJson(Files.readString(folder.resolve("show.json")), Score.class);
+    }
+
+    record Key(double t, double[] p, Wipe wipe) {}
+    record Word(double start, double end, double[][] points) {}
+    record Score(double duration, Key[] keys, double[][] notes, rem.api.Morph.Key[] stars, double[] strokes, Constellations.Butterfly[] flock, String[][] sections, String[] audioTracks, Map<String,String> trackNames,
+                 Caption[] captions, Caption[] secondaryCaptions, MusicStand.Mark[] notation,
+                 Map<String,Word[]> words, Map<String,String> languages) implements Show {
+        public boolean secondaryFirst(String track) {
+            return languages!=null && "en".equals(languages.get(track));
+        }
+        public double captionShade(double t) {
+            return .56*(smooth((t-6)/1.1)-smooth((t-42.7)/1.2))
+                +.46*(smooth((t-111)/.5)-smooth((t-129)/1.5))
+                +.58*(smooth((t-171)/.65)-smooth((t-174)/1.4));
+        }
+        public float captionScale() { return 1.5f; }
+        public double[] chapters() { return Arrays.stream(sections).mapToDouble(s -> Double.parseDouble(s[0])).toArray(); }
+        public String chapterName(int index) { return sections[index][1]; }
+        public String trackName(int index) { return trackNames.get(audioTracks[index]); }
+        static double smooth(double u) {
+            u=Math.clamp(u,0,1);
+            return u*u*(3-2*u);
+        }
+        public long skyTicks(double t) {
+            if(LAB) return 19800;
+            if(t<31.111) return 22900;
+            if(t<50.667) return 3900;
+            if(t<76) return 18000;
+            if(t<111.111) return 17100-Math.round(4100*smooth((t-86)/6))
+                    +Math.round(4100*smooth((t-94)/4.7));
+            if(t<130.667) return 12000+Math.round(4000*smooth((t-114)/16));
+            if(t<172) return 18300;
+            return 23100+Math.round(1700*smooth((t-154)/30));
+        }
+        private static final boolean LAB=Boolean.getBoolean("rem.props");
+        public Preload preload() {
+            if(LAB) return null;
+            // 以区块 (2,3) 为中心，16 区块可容纳全部机位和相邻一圈。
+            var targets=Arrays.stream(keys).map(k->new Pose(k.p[0],k.p[1],k.p[2],0,0,0,0)).toArray(Pose[]::new);
+            return new Preload(2,3,16,targets,"rem_cyrene:score","rem_cyrene:chair",
+                "rem_cyrene:album","rem_cyrene:bouquet","rem_cyrene:record","rem_cyrene:loose",
+                "rem_cyrene:binding","rem_cyrene:leaves",
+                "rem_cyrene:diary","rem_cyrene:telescope","rem_cyrene:trophy","rem_cyrene:cat",
+                "rem_cyrene:blade","rem_cyrene:watch","rem_cyrene:chart","rem_cyrene:gifts");
+        }
+        public Transition[] transitions() {
+            if(LAB) return new Transition[]{new Transition(3,.42,Wipe.DUSK)};
+            return java.util.stream.Stream.concat(Arrays.stream(keys).filter(k->k.wipe!=null)
+                .map(k->new Transition(k.t,k.wipe==Wipe.PAGE?.25:.36,k.wipe)),
+                java.util.stream.Stream.of(new Transition(duration,1.65,Wipe.FADE))).toArray(Transition[]::new);
+        }
+        // 连续镜头共用两侧速度的调和平均；换向、转场或端点收至零，避免过冲。
+        private double tangent(int i,int k) {
+            if(i<=0 || i>=keys.length || !Arrays.equals(keys[i-1].p,keys[i].p)) return 0;
+            Key left=keys[i-2], at=keys[i], right=keys[i+1];
+            double u=(at.p[k]-left.p[k])/(at.t-left.t);
+            double v=(right.p[k]-at.p[k])/(right.t-at.t);
+            return u*v<=0 ? 0 : 2*u*v/(u+v);
+        }
+        public Pose camera(double t) {
+            if(LAB) return t<3 ? new Pose(0,83.4,5,180,23,0,41)
+                : new Pose(0,83.1,3.1,180,47,0,44);
+            int i=0;
+            while(i+2<keys.length && keys[i+2].t<=t) i+=2;
+            Key a=keys[i], b=keys[i+1];
+            double dt=b.t-a.t;
+            double u=Math.clamp((t-a.t)/dt,0,1), f=smooth(u);
+            double[] p=new double[7];
+            for(int k=0;k<p.length;k++) {
+                p[k]=a.p[k]+(b.p[k]-a.p[k])*f;
+                p[k]+=dt*u*(1-u)*((1-u)*tangent(i,k)-u*tangent(i+2,k));
+            }
+            double dx=p[0]-p[3], dz=p[5]-p[2];
+            return new Pose(p[0],p[1],p[2],(float)Math.toDegrees(Math.atan2(dx,dz)),
+                (float)Math.toDegrees(Math.atan2(p[1]-p[4],Math.hypot(dx,dz))),0,(float)p[6]);
+        }
+        public void models(Frame frame, Models m) {
+            double t=frame.seconds();
+            if(LAB) {
+                m.block("dark_oak_planks",-5,80,-3,10,.3,6,0);
+                m.prop("rem_cyrene:banner",-2.7,80,-1,0,0,0,1,t%1.777778);
+                m.prop("rem_cyrene:chair",-1.55,80,0,0,18,0,1,0);
+                m.prop("rem_cyrene:record",-1.55,80.94,0,-20,18,0,1,0);
+                m.prop("rem_cyrene:chair",0,80,-.75,0,0,0,1,0);
+                m.prop("rem_cyrene:bouquet",0,80.94,-.75,0,0,0,1,0);
+                m.prop("rem_cyrene:harp",1.6,80,0,0,-16,0,1,t);
+                m.block("cherry_planks",-1.2,80.62,.2,2.4,.62,1.8,0);
+                m.prop(t<3?"rem_cyrene:book":"rem_cyrene:album",0,80.62,1.1,0,0,0,1,t<3?t:t-3);
+                return;
+            }
+            Stage.models(m,t,notes);
+        }
+
+        public void draw(Frame frame, Points points) {
+            double t=frame.seconds();
+            if(LAB) return;
+            if(t>=50.667 && t<76) Field.draw(points,t,this);
+            else Stage.draw(points,t,notes,stars,strokes,flock);
+            if(t<31.111 || t>=172) MusicStand.draw(points,t,notation,notes);
+        }
+
+        public void draw(Frame frame, Points points, String track) {
+            draw(frame,points);
+            double t=frame.seconds();
+            if(LAB || words==null || languages==null || t<90 || t>=111) return;
+            var line=words.get(languages.getOrDefault(track,"zh"));
+            if(line==null) return;
+            for(var word:line)
+                if(t>=word.start && t<word.end)
+                    WordArt.draw(points,camera(t),word.points,t-word.start,word.end-t);
+        }
+    }
+}

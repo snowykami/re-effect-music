@@ -30,6 +30,13 @@ def sounds(classes):
     (assets/'sounds.json').write_text(json.dumps(events))
 
 PACK='REM-Stage.zip'
+WATER_LIGHTS=''.join(f'uniform vec4 remLight{i};\nuniform vec4 remLightColor{i};\n' for i in range(16))
+def water_glints(glow,pos,ray):
+    return ''.join(f'{glow} += remGlint({pos},{ray},remLight{i},remLightColor{i});\n' for i in range(16))
+
+def water_waves(pos):
+    terms=''.join(f'remSlope += remWave({pos},remLight{i},remLightColor{i}.w);\n' for i in range(16))
+    return 'vec2 remSlope = vec2(0.0);\n'+terms+'remSlope *= inversesqrt(1.0 + 120.0 * dot(remSlope,remSlope));\n'
 
 def iris_config(name=PACK):
     return f'shaderPack={name}\nenableShaders=true\n'
@@ -64,8 +71,9 @@ def shader(dest):
                     text=text.replace('DRAWBUFFERS:0 ','DRAWBUFFERS:02 ')
                 if flag:
                     text=text.replace('// PASS','#define '+flag)
-                text=text.replace('// LIGHTS', ''.join(f'uniform vec4 remLight{i};\n' for i in range(16)))
-                text=text.replace('// GLINTS',''.join(f'glow+=remGlint(pos,ray,remLight{i});\n' for i in range(16)))
+                text=text.replace('// LIGHTS',WATER_LIGHTS)
+                text=text.replace('// WAVES',water_waves('pos'))
+                text=text.replace('// GLINTS',water_glints('glow','pos','ray'))
                 put('gbuffers_'+program+'.'+ext,text)
         for program in ('deferred','composite','final'):
             put(program+'.vsh',read('screen.vsh'))

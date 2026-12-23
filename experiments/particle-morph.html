@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>粒子变形实验室 · REM</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1018;color:#ebf3ff;font:15px system-ui}
+main{max-width:1120px;margin:auto;padding:4vw}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(22px,3vw,34px);margin:8px 0 26px}small,output{color:#8ce2d8;letter-spacing:.12em}
+section{display:grid;grid-template-columns:1fr 300px;gap:28px}article,aside{min-width:0}
+#stage{display:block;width:100%;background:radial-gradient(ellipse,#172738,#0c141e 70%);border-radius:16px}
+aside{padding:20px;background:#121d29;border-radius:16px}button,select,.file{font:inherit;color:inherit;background:#203143;border:1px solid #324457;padding:9px 12px;border-radius:9px;cursor:pointer}
+button:hover,.file:hover{border-color:#8ce2d8}label{display:block;color:#aec0d3;margin:16px 0 6px}input,select{width:100%;accent-color:#81decd}
+.file{margin:0;position:relative;text-align:center;flex:1}.file input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}.file:focus-within{outline:2px solid}
+.file canvas{width:100%;display:block;filter:invert(1);mix-blend-mode:screen}p{color:#a3b5ca;font-size:13px;line-height:1.7}
+#play{background:#86e3d3;color:#10202b;white-space:nowrap;min-width:74px}article .row{margin-top:16px}#error{color:#ffb49c}
+</style>
+<main>
+<header><div><small>REM / 01</small><h1>粒子变形实验室</h1></div><button id="reset">恢复示例</button></header>
+<section><article>
+<canvas id="stage" width="1440" height="1200"></canvas>
+<div class="row"><button id="play">暂停</button><input id="time" aria-label="变形进度" type="range" min="0" max="1000" value="0"><output id="percent">0%</output></div>
+<p id="error" role="alert"></p>
+</article><aside>
+<div class="row">
+<label class="file"><canvas width="512" height="512"></canvas>更换起点<input type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label class="file"><canvas width="512" height="512"></canvas>更换终点<input type="file" accept="image/png,image/jpeg,image/webp"></label>
+</div>
+<p>图片仅在本机处理。黑色线稿可直接取样，照片可试试边缘或明暗点画。</p>
+<label for="mode">提取方式</label><select id="mode"><option value="ink">深色笔画</option><option value="edge">Sobel 边缘</option><option value="tone">明暗点画</option></select>
+<label for="threshold">过滤阈值 <output id="level"></output></label><input id="threshold" type="range" min="0" max="254" value="48">
+<label for="count">粒子数量</label><select id="count"><option>1200</option><option selected>4800</option><option>12000</option></select>
+<label for="match">配对方式</label><select id="match"><option value="local">二维分区</option><option value="scan">逐行扫描</option></select>
+<label for="bend">弧线强度</label><input id="bend" type="range" min="-60" max="60" value="26">
+<p id="stats"></p><button id="save">导出配对 JSON</button>
+</aside></section></main>
+<script src="particle-morph.js"></script>
+<script>
+const $ = id => document.getElementById(id)
+const inputs = [...document.querySelectorAll('.file input')]
+const sources = inputs.map(input => input.previousElementSibling.getContext('2d',{willReadFrequently:true}))
+const ctx = $('stage').getContext('2d'), size = 512
+let pairs = [], playing = true, phase = 0, last = performance.now()
+function paper(c) {
+  c.fillStyle = 'white'
+  c.fillRect(0,0,size,size)
+}
+function examples() {
+  sources.forEach((c,index) => {
+    paper(c)
+    c.save()
+    c.translate(256,256)
+    c.lineWidth = 3
+    if (!index) {
+      for (let side of [-1,1]) {
+        c.save()
+        c.scale(side,1)
+        c.stroke(new Path2D('M0 70 Q-18 6 0 -58 Q12 0 0 70 M0 -58 Q-10 -103 -55 -118 M-6 4 C-64 -133 -252 -239 -207 -95 Q-186 -4 -113 8 C-215 43 -99 240 -51 126 Q-21 79 -6 4 M-6 4 Q-146 -13 -173 -122 Q-90 -97 -6 4 Q-121 64 -81 111 Q-43 104 -6 4 M-113 8 L-6 4 M-6 4 Q-94 -28 -173 -122'))
+        c.restore()
+      }
+    } else {
+      for (let j=0;j<12;j++) {
+        c.rotate(Math.PI/6)
+        c.stroke(new Path2D('M0 -36 Q-85 -118 0 -224 Q85 -118 0 -36 M0 -60 Q-34 -117 0 -179 Q34 -117 0 -60'))
+      }
+      c.beginPath()
+      c.arc(0,0,36,0,2*Math.PI)
+      c.stroke()
+    }
+    c.restore()
+  })
+  rebuild()
+}
+function rebuild() {
+  const threshold = +$('threshold').value
+  $('level').value = threshold
+  const points = sources.map(c => {
+    const data = c.getImageData(0,0,size,size).data
+    const gray = Uint8Array.from({length:size*size},(_,i) => Math.round(.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2]))
+    return ParticleMorph.sample(ParticleMorph.weights(gray,size,$('mode').value,threshold),size,+$('count').value)
+  })
+  const [a,b] = points
+  pairs = !a.length || !b.length ? [] : $('match').value === 'local' ? ParticleMorph.pair(a,b) : a.map((p,i)=>[...p,...b[i]])
+  $('save').disabled = !pairs.length
+  $('error').textContent = pairs.length ? '' : (a.length?'终点':'起点')+'没有可用像素，请降低阈值或更换提取方式。'
+  const distance = pairs.reduce((sum,[x,y,u,v])=>sum+Math.hypot(x-u,y-v),0)
+  $('stats').textContent = pairs.length ? '平均直线位移为图宽的 '+(100*distance/pairs.length).toFixed(1)+'%' : ''
+  draw()
+}
+function draw() {
+  const t = +$('time').value/1000, bend = +$('bend').value/100
+  $('percent').value = Math.round(t*100)+'%'
+  ctx.clearRect(0,0,1440,1200)
+  const radius = pairs.length > 5000 ? 1.35 : 2
+  ctx.fillStyle = 'hsl('+(174+106*t)+' 92% 79%)'
+  for (const pair of pairs) {
+    const [x,y] = ParticleMorph.position(pair,t,bend)
+    ctx.fillRect(190+x*1060-radius,70+y*1060-radius,radius*2,radius*2)
+  }
+}
+function tick(now) {
+  if (playing) {
+    phase = (phase+(now-last)/4000)%2.5
+    $('time').value = 1000*Math.max(0,Math.min(1,phase,2.25-phase))
+    draw()
+  }
+  last = now
+  requestAnimationFrame(tick)
+}
+function playback(on) {
+  playing = on
+  $('play').textContent = on?'暂停':'播放'
+}
+$('play').onclick = ()=>playback(!playing)
+$('time').oninput = ()=>{ playback(false); phase = +$('time').value/1000; draw() }
+$('bend').oninput = draw
+for (const id of ['mode','threshold','count','match']) $(id).onchange = rebuild
+$('threshold').oninput = ()=> $('level').value = $('threshold').value
+inputs.forEach((input,i)=>input.onchange = async ()=>{
+  const file = input.files[0]
+  if (!file) return
+  input.value = ''
+  try {
+    const image = await createImageBitmap(file)
+    const scale = 496/Math.max(image.width,image.height)
+    const w = image.width*scale, h = image.height*scale
+    paper(sources[i])
+    sources[i].drawImage(image,(512-w)/2,(512-h)/2,w,h)
+    image.close()
+    rebuild()
+  } catch { $('error').textContent = '无法读取图片，请尝试 PNG 或 JPEG。' }
+})
+$('save').onclick = ()=>{
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({version:1,bend:+$('bend').value/100,pairs})],{type:'application/json'}))
+  link.download = 'particle-morph.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('reset').onclick = ()=>location.reload()
+examples()
+playback(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+requestAnimationFrame(tick)
+</script>
+</html>

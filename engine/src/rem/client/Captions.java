@@ -9,13 +9,19 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import rem.api.Project;
 import rem.api.Project.Caption;
 
 final class Captions {
-    private static final Identifier ID=Identifier.parse("rem_engine:caption");
+    private final Identifier id;
+    private final boolean secondary;
+    Captions(boolean secondary) {
+        this.secondary=secondary;
+        id=Identifier.parse(secondary?"rem_engine:caption_secondary":"rem_engine:caption");
+    }
     private Caption current;
     void close() {
-        if(current!=null) Minecraft.getInstance().getTextureManager().release(ID);
+        if(current!=null) Minecraft.getInstance().getTextureManager().release(id);
         current=null;
     }
     private static double fade(double u) {
@@ -48,7 +54,16 @@ final class Captions {
             g.pose().popMatrix();
         }
     }
-    void draw(GuiGraphicsExtractor g,Caption[] lines,double t,boolean panel) {
+    // 两条词轴独立换行，使用全曲最大行宽限制放大倍率，避免换行时上下跳动。
+    static float scale(GuiGraphicsExtractor g,Project.Show show) {
+        float scale=g.guiHeight()/2240f*show.captionScale();
+        if(show.captionScale()<=1) return scale;
+        int widest=1;
+        if(show.captions()!=null) for(var line:show.captions()) widest=Math.max(widest,line.width());
+        if(show.secondaryCaptions()!=null) for(var line:show.secondaryCaptions()) widest=Math.max(widest,line.width());
+        return Math.min(scale,g.guiWidth()*.78f/widest);
+    }
+    void draw(GuiGraphicsExtractor g,Caption[] lines,double t,boolean panel,float baseScale) {
         if(lines==null) return;
         for(int i=lines.length-1;i>=0;i--) {
             var line=lines[i];
@@ -68,25 +83,31 @@ final class Captions {
             if(current!=line) {
                 try {
                     var pixels=NativeImage.read(Base64.getDecoder().decode(line.png()));
-                    Minecraft.getInstance().getTextureManager().register(ID,new DynamicTexture(()->"REM 歌词",pixels) {
+                    Minecraft.getInstance().getTextureManager().register(id,new DynamicTexture(()->"REM 歌词",pixels) {
                         { sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR); }
                     });
                     current=line;
                 } catch(java.io.IOException | IllegalArgumentException e) { return; }
             }
             int w=line.width();
-            float scale=Math.min(g.guiWidth()*.78f/w,g.guiHeight()/2240f);
-            float y=panel?7:g.guiHeight()*.947f-216*scale;
+            float scale=Math.min(g.guiWidth()*.78f/w,baseScale);
+            float y=panel?7:g.guiHeight()*.947f-216*baseScale;
+            if(secondary) {
+                y+=126*baseScale;
+                scale*=.81f;
+            }
             double x=cursor(spans,t);
             int cut=t>=end?w:(int)x;
             double visibility=t<start?fade(1+(t-start)/in):t>end?fade(1-(t-end)/out):1;
             int opacity=(int)Math.round(255*visibility);
             g.pose().pushMatrix();
             g.pose().translate((g.guiWidth()-w*scale)/2,y).scale(scale);
-            if(cut>0) g.blit(RenderPipelines.GUI_TEXTURED,ID,0,0,0,0,cut,120,w,216,opacity<<24|0xa6efea);
-            if(cut<w) g.blit(RenderPipelines.GUI_TEXTURED,ID,cut,0,cut,0,w-cut,120,w,216,opacity<<24|0xfffaf3);
-            g.blit(RenderPipelines.GUI_TEXTURED,ID,0,120,0,120,w,96,w,216,opacity<<24|0xe0e8f4);
-            trace(g,spans,t,opacity);
+            if(cut>0) g.blit(RenderPipelines.GUI_TEXTURED,id,0,0,0,0,cut,120,w,216,opacity<<24|0xa6efea);
+            if(cut<w) g.blit(RenderPipelines.GUI_TEXTURED,id,cut,0,cut,0,w-cut,120,w,216,opacity<<24|0xfffaf3);
+            if(!secondary) {
+                g.blit(RenderPipelines.GUI_TEXTURED,id,0,120,0,120,w,96,w,216,opacity<<24|0xe0e8f4);
+                trace(g,spans,t,opacity);
+            }
             g.pose().popMatrix();
             return;
         }

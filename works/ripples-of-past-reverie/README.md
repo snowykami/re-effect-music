@@ -1,0 +1,83 @@
+# 昔涟 · Ripples of Past Reverie
+
+星图终章 · [昔涟抱书持羽粒子画](assets/cyrene-portrait/README.md)（161.778 秒成形）
+
+[第二版分镜提案 · 一页涟漪](storyboard-v2.md) · [官方中文正片时间表](official-mv.md) · [整体脚本第一稿 · 等你回头的那座城](storyboard.md) · [与官方短片的对照笔记](reference.md)
+
+当前主线《一页涟漪》按 [MIDI 演出镜头表](mod/export.cjs)运行。第二版提案保留作旧稿。实体人物、风筝和列车不参与演出。跨景用翻页、萤火、五线谱、花瓣和水波遮挡换景。连续运动的镜头共享端点，特写切入时重新计算速度。各段时间使用歌曲秒数。
+
+| 时间 | 画面 | 音乐关系 |
+| --- | --- | --- |
+| 0–31.111 | [水庭](scene/reverie.py)推向书中琴 | [简化双谱表](scene/score.py)每四小节翻一页。14 秒推近琴谱，21 秒转向琴键，27 秒带出[树下照片](mod/src/rem/cyrene/Opening.java)。金色星标跟随起音，旋律亮粉色，伴奏亮冰蓝色，长音保持高亮 |
+| 31.111–50.667 | [树下相册](mod/src/rem/cyrene/Chairs.java) | 旋律花瓣从相册右页飞出，伴奏星点在椅前短落，起音时点亮座面。37 秒看奖杯，41 秒看日记，末次和弦把余光送入麦田 |
+| 50.667–76 | [午夜麦田](scene/meadow.py) | 冰蓝流星穿线或落麦，九次起音唤起十八只小蝶，汇成大蝶后散入极光 |
+| 76–111.111 | [樱花水道至海湾](scene/halls.py) | 两声部在两侧展开，91.111 秒起接入[九词分镜](storyboard-nine-words.md)，花瓣化鸟，托星成心 |
+| 111.111–130.667 | 秋千上的书与[粒子竖琴](mod/src/rem/cyrene/Harp.java) | 115–118 秒靠近竖琴。左手伴奏拨弦，右手旋律从书页飞出。120 秒起翻页逐渐加快，125.333 秒起纸张按起音离开书脊，书芯随之变薄 |
+| 130.667–138 | 星空琴台 | 星尘由中央向两翼聚成 88 键，镜头从斜侧回到正面，落条最多提前 1.8 秒入场，触键时两侧散出随力度变化的星点 |
+| 138–172 | 星图 | 保持钢琴演奏，七个图形汇成星翼，再聚成昔涟画像，最后化蝶 |
+| 172–结尾 | 水庭 | 跟随[最后一只蝶](mod/src/rem/cyrene/Farewell.java)退回水面，182.330 秒的末音触发金色涟漪 |
+
+更换 MIDI 后，先用 [prepare.py](music/prepare.py) 更新演出数据，再从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/score.py`，同步生成开头和尾奏的谱面贴图及游标坐标。
+
+### 星光与画像
+
+- 麦田保留 REM-Midnight。固定星空随相机平移消除近景视差。普通流星在画面顶部往下 33% 处响应起音，前四颗流星在 54.889、57.556、62.222、65.778 秒触麦。第五次由蝶翼粉光点麦，72.889 秒的长音在同一株麦穗上触发金色涟漪和逆行星，沿 2.22 秒的延音升入极光。星尘与蝴蝶按绝对时间求值。
+- 星翼原有 1,260 点，直接换成 14,500 点时同位粒子重叠，容易闪亮。每个翼点保留一个连续运动的主粒子，其他粒子错峰渐显。138.222 秒起由 21 次真实起音接力，每个图形分三笔、历时 3.78 秒。156.222–161.778 秒从星翼散聚为画像，最后约 3.11 秒由 24 支笔沿近邻路径并行勾勒，保留原始画像点序文件。画像停留 4.89 秒后从 166.667 秒起按八次起音分成 32 只粉蓝蝴蝶。
+- 蝶群原先沿画面平移，双翼一直正对镜头。现按三维航迹切线定朝向，转弯时由横向加速度计算侧倾，沿身体纵轴拍翅。起飞点取自画像相邻点的重心。麦田中那只大蝶是星座轮廓，保留平面构图。
+- 换画像后从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/star_art.py` 重新生成配对。检查 `engine/out/sky-art/wing-ink.png` 和 164–172 秒实机片段。
+
+[粒子回归检查](test/ParticleCheck.java) 读取已构建的演出数据，用 Java 25 在仓库根目录执行。将 Gson 的实际路径替换到类路径中。
+
+```sh
+java -cp "engine/out/rem-engine.jar:engine/out/rem-cyrene.jar:/path/to/gson.jar" "works/ripples-of-past-reverie/test/ParticleCheck.java"
+```
+
+按每秒 60 帧正序和倒序比较各测试区间的机位、模型姿态、字幕衬底和粒子指令，留影另按 MIDI 核对座面命中数，并检查单帧预算。最终画面以 MC 导演模式为准。
+
+### 切镜预加载
+
+导演模式使用 16 区块或更高视距即可自动启用。旁观玩家固定在区块 (2, 3)，摄影机单独运动。开播时检查镜头端点和周围一圈区块，提前解析镜头中的道具模型。低于 16 区块或目标区块等待超过 15 秒时回退到玩家跟随。作品设置不会改写用户视距。自由机位从旁观玩家所在地开始。
+
+旧逻辑在玩家与摄影机三维距离超过 48 格时暂停时钟，再传送并等待区块，垂直升降也会触发。完整光影、16 区块、静音单调时钟实测，七个切点各播放前后 1 秒，旧版七次进入等待，预加载版两轮均为零。当前星河到星图已改为连续运镜，剩余六个跨景切点。此测试检查播放时钟连续性，不能保证每帧都赶上显示器刷新。
+
+从仓库根目录运行 `uv run engine/preview.py ripples-of-past-reverie --test`。输出中 waiting 为进入等待状态的采样次数，elapsed 为实际耗时，maxStep 为相邻采样观察到的最大演出时间差，单位均按秒计时。调整机位后需复测并检查远景。
+
+### 预览排错
+
+- [星图月牙](mod/src/rem/cyrene/Constellations.java)的内外弧共用上下两个尖端。分别缩放横坐标会让弧线在尖端前相交。调整弯度后检查三次描线的衔接与闭合。
+
+- 旧水反用亮度符号选择青色或琥珀色，粉色会误判。现在由 `waterLight` 传入 RGB，触水改调 `waterRipple`，以演出秒数减起音时间作为波龄。水面法线与高光共用波峰。两类光源共享 16 个槽，满额保留较亮的光源。未注册的普通粒子不会自动产生倒影。
+- 旧椅脚、立柱和包边有共面重叠。修改 [道具源文件](scene/props.py) 时留出面间距，移动镜头检查细边。相册与书的纸面也要错开。
+- [散页](mod/src/rem/cyrene/Pages.java)使用 [loose.py](scene/loose.py) 生成封皮、书芯和散页模型，首次进入秋千段时以 120 Hz 预积分，按绝对时间插值。纸面弯曲使用分段骨骼，风场和重力作用于整张纸，未做逐顶点布料碰撞。
+- 麦田使用午夜 18000 刻。演出时间和世界时钟分开，切章检查时看天空与流星是否同时出现。
+
+```sh
+uv run engine/preview.py ripples-of-past-reverie --background --stills 1 5 12 23 28 34 44 59 71 78 85 92 104 116 127 143 162 181
+```
+
+转场实机复查可用 `--stills 2.4 3.55 4.444 30.91 31.111 31.31 130.4 130.667 130.9`。道具展示台用 `--props`，3 秒切换相册。模型接口见[道具建模](../../docs/props.md)。
+
+录音选用张韶涵、HOYO-MiX 的[中文单曲](https://music.163.com/#/song?id=3316968660)，博客返回 MP3，48 kHz，约 320 kbps，186.671 秒。底谱为用户提供的《昔涟.mid》，署名与授权待核实。此版是基于底谱的改编。音频和谱面只保存在被忽略的 `music/local/`。
+
+从仓库根目录运行。将原始 MIDI 复制为 `works/ripples-of-past-reverie/music/local/source.mid`，原文件指纹由脚本检查。依赖见[导演模式](../../docs/director.md)，仅合成试听无需启动 MC。
+
+```sh
+uv run python .agents/skills/rem-blog-audio/scripts/download.py 3316968660 --workspace works/ripples-of-past-reverie --title 昔涟
+uv run python .agents/skills/rem-blog-audio/scripts/download.py 3316971855 --workspace works/ripples-of-past-reverie --title "Ripples of Past Reverie"
+uv run engine/build.py ripples-of-past-reverie
+uv run works/ripples-of-past-reverie/scene/world.py
+uv run engine/preview.py ripples-of-past-reverie
+```
+
+生成的 `cyrene.mid` 保留双轨、480 PPQ 和歌词，主体按录音脉冲设为 67.5 BPM。前八拍右手延后一个十六分音符，左手弱拍收轻，去掉 15 个零时长重复音。在原谱第 120 拍（从零计）插入四拍 F 属和声过门，176 秒后跟随尾奏渐慢。MIDI 至 183.63 秒，试听留出约 3 秒余音。本作使用 88 键琴台，保留原音高。
+
+先听 `cyrene-mix.mp3`，再用 `cyrene-compare.mp3` 左原曲、右钢琴核对 1:44–1:53 的过门与 2:51–3:03 的尾句。独奏见 `cyrene-piano.mp3`。原唱在混合前先衰减 6.5 dB，再以 0.6 权重混入。
+
+
+## 双语试听
+
+独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v3。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。仅需试听文件可运行 `uv run works/ripples-of-past-reverie/music/audition.py` 生成上面的中文试配。五轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+
+按 M 依次切换英文原唱、中文原唱、中文＋钢琴、钢琴、中文＋英文＋钢琴及静音。钢琴沿用改编 MIDI。两版原唱均含伴奏，三轨混听把原唱总增益按中文约六成、英文约四成分配，钢琴保持 1。增益可在 [project.json](mod/project.json) 调整。
+
+[中文 TTML](https://blog.sfkm.me/api/v1/music/song/3316968660/lyric/ttml) 与 [英文 TTML](https://blog.sfkm.me/api/v1/music/song/3316971855/lyric/ttml) 来自博客公开接口，均署名 ITManCHINA。英文录音为 Cassie Wei、HOYO-MiX 的 Ripples of Past Reverie。两行各自跟随对应原唱，中文 28 行逐字，英文 39 行逐音节。原始 TTML 保存在 music/lyrics。英文里仅标整词的多音节词由 [prepare.py](music/prepare.py) 的 CUTS 估算内部分界，保留词首尾时间和拼写。复查首句、约 59 秒的快句和 172 秒起的尾句时可单听英文。

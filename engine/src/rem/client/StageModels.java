@@ -24,6 +24,11 @@ public final class StageModels implements Project.Models {
         this.nodes=nodes;
         this.eye=eye;
     }
+    @Override
+    public void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {
+        if(eye.distanceToSqr(x,y,z)>384*384) return;
+        StageProp.get(id).submit(stack,nodes,x-eye.x,y-eye.y,z-eye.z,rx,ry,rz,(float)scale,seconds);
+    }
     private BlockModelRenderState resolve(String name) {
         var model=new BlockModelRenderState();
         var block=BuiltInRegistries.BLOCK.getValue(Identifier.parse(name));

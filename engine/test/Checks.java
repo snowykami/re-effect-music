@@ -86,7 +86,27 @@ public class Checks {
         if(counts[0]!=4*center || counts[1]!=4*left || counts[2]!=4*right)
             throw new AssertionError("dance blooms "+t+" "+java.util.Arrays.toString(counts));
     }
+    static void morph() {
+        var a=new Morph.Key(1,new double[][]{{0,0},{1,1}});
+        var b=new Morph.Key(3,new double[][]{{1,0},{0,1}});
+        var track=new Morph(java.util.List.of(a,b,new Morph.Key(5,a.points())),.25,.1);
+        var points=new java.util.ArrayList<double[]>();
+        Morph.Sink sink=(id,x,y,z)->points.add(new double[]{id,x,y,z});
+        track.draw(new Frame(0),sink);
+        track.draw(new Frame(6),sink);
+        if(!points.isEmpty()) throw new AssertionError();
+        for(double t:new double[]{2,5,3,2}) track.draw(new Frame(t),sink);
+        if(points.size()!=8) throw new AssertionError();
+        near(points.get(0)[1],0);
+        near(points.get(0)[2],.25);
+        near(points.get(2)[1],-.5);
+        near(points.get(4)[1],.5);
+        near(points.get(5)[3],0);
+        for(int i=0;i<2;i++) if(!java.util.Arrays.equals(points.get(i),points.get(i+6)))
+            throw new AssertionError("回跳后粒子发生变化");
+    }
     public static void main(String[] args) throws Exception {
+        morph();
         // 斜向、近垂直及前向轨迹上，轨道必须等半径且与切线垂直。
         for(double[] v:new double[][]{{3,-4,5},{0,1,.0001},{0,0,1},{1,0,0}}) {
             for(int j=-24;j<=24;j++) {

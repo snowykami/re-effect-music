@@ -1,0 +1,149 @@
+import java.nio.file.Path;
+import rem.api.Frame;
+import rem.api.Project;
+import rem.api.Project.Sprite;
+import rem.cyrene.Cyrene;
+
+/** 同一采样点从两侧进入时，粒子位置、颜色、尺寸、次序、机位都应相同。 */
+public final class ParticleCheck implements Project.Points, Project.Models {
+    private long hash;
+    private int count;
+    private int contacts, melody, bass, plucks;
+    private double diary;
+
+    private void add(double value) {
+        if(!Double.isFinite(value)) throw new AssertionError("粒子参数无效");
+        hash=hash*31+Double.doubleToLongBits(value);
+    }
+    public void dot(double x,double y,double z,double size,int color,double opacity) {
+        add(x); add(y); add(z); add(size); add(color); add(opacity);
+        if(++count>Project.MAX_POINTS) throw new AssertionError("超出单帧粒子预算");
+    }
+    public void sprite(Sprite type,double x,double y,double z,double r,int rgb,double alpha) {
+        if(type==Sprite.STAR && rgb==0xfff0cf && alpha>.9999) plucks++;
+        if(type==Sprite.STAR && alpha>.9999 && Math.abs(y-11.409)<1e-6) contacts++;
+        if(type==Sprite.CORE && alpha>0) {
+            if(rgb==0xff4f94) melody++;
+            if(rgb==0x21dfff) bass++;
+        }
+        add(type.ordinal());
+        dot(x,y,z,r,rgb,alpha);
+    }
+    public void rotatedSprite(Sprite type,double x,double y,double z,double r,int rgb,double alpha,double angle) {
+        add(angle);
+        sprite(type,x,y,z,r,rgb,alpha);
+    }
+    public void block(String material,double x,double top,double z,double w,double h,double d,double pitch) {
+        add(material.hashCode()); add(x); add(top); add(z); add(w); add(h); add(d); add(pitch);
+    }
+    public void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {
+        if(id.equals("rem_cyrene:diary")) diary=seconds;
+        add(id.hashCode()); add(x); add(y); add(z); add(rx); add(ry); add(rz); add(scale); add(seconds);
+    }
+    private long sample(Project.Show show,int i) {
+        return sample(show,i,"zh_piano");
+    }
+    private long sample(Project.Show show,int i,String track) {
+        var frame=Frame.at(i,60);
+        hash=show.camera(frame.seconds()).hashCode();
+        count=0;
+        show.models(frame,this);
+        add(show.captionShade(frame.seconds()));
+        show.draw(frame,this,track);
+        return hash;
+    }
+    private void check(Project.Show show,int start,int end) {
+        long[] values=new long[(end-start)*60];
+        int peak=0;
+        for(int i=0;i<values.length;i++) {
+            values[i]=sample(show,start*60+i);
+            peak=Math.max(peak,count);
+        }
+        for(int i=values.length-1;i>=0;i--)
+            if(values[i]!=sample(show,start*60+i)) throw new AssertionError("不一致帧 "+(start*60+i));
+        System.out.printf("%d–%d 秒，%d 帧正反向一致，粒子峰值 %d%n",start,end,values.length,peak);
+    }
+    // 从 MIDI 独立统计此刻尚在发声的双手音符，包含延音重叠和翻页首音。
+    private void checkMusic(Project.Show show) throws Exception {
+        record Note(double time, int hand, double duration) {}
+        var notes=new java.util.ArrayList<Note>();
+        var harp=new java.util.TreeMap<Double,Integer>();
+        try(var reader=java.nio.file.Files.newBufferedReader(Path.of("engine/out/rem/ripples-of-past-reverie/show.json"))) {
+            for(var row:com.google.gson.JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("notes")) {
+                var n=row.getAsJsonArray();
+                double time=n.get(0).getAsDouble();
+                if(time>=111.111 && time<130.6665 && n.get(3).getAsInt()==1)
+                    harp.merge(time,1,Integer::sum);
+                if(time<31.111 || time>=172) notes.add(new Note(time,n.get(3).getAsInt(),n.get(4).getAsDouble()));
+            }
+        }
+        for(var chord:harp.entrySet()) {
+            plucks=count=0;
+            show.draw(new Frame(chord.getKey()-1./60),this);
+            if(plucks!=0) throw new AssertionError("琴弦提前响应 "+chord);
+            show.draw(new Frame(chord.getKey()),this);
+            if(plucks!=chord.getValue()) throw new AssertionError("拨弦数错误 "+chord);
+        }
+        System.out.println("伴奏拨弦核对通过，共 "+harp.size()+" 组");
+        for(var note:notes) {
+            melody=bass=count=0;
+            show.draw(new Frame(note.time),this);
+            for(var active:notes) {
+                if(active.time<=note.time && note.time-active.time<active.duration) {
+                    if(active.hand==0) melody--; else bass--;
+                }
+            }
+            if(melody!=0 || bass!=0) throw new AssertionError("谱面高亮与演奏不符 "+note);
+        }
+        System.out.println("谱面双声部核对通过，共 "+notes.size()+" 音");
+    }
+
+    private void checkSeats(Project.Show show) throws Exception {
+        var chords=new java.util.TreeMap<Double,Integer>();
+        try(var reader=java.nio.file.Files.newBufferedReader(Path.of("engine/out/rem/ripples-of-past-reverie/show.json"))) {
+            for(var row:com.google.gson.JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("notes")) {
+                double t=row.getAsJsonArray().get(0).getAsDouble();
+                if(t>=31.111 && Math.round(t*1000)<50667) chords.merge(t,1,Integer::sum);
+            }
+        }
+        for(var chord:chords.entrySet()) {
+            contacts=count=0;
+            show.draw(new Frame(chord.getKey()-.0001),this);
+            if(contacts!=0) throw new AssertionError("椅面提前响应 "+chord);
+            count=0;
+            show.draw(new Frame(chord.getKey()),this);
+            if(contacts!=chord.getValue()) throw new AssertionError("座面命中数错误 "+chord);
+        }
+        double previous=0;
+        for(int i=31*60+7;i<50*60+40;i++) {
+            diary=-1;
+            show.models(Frame.at(i,60),this);
+            if(diary<previous || diary>11) throw new AssertionError("日记页序错误 "+i);
+            previous=diary;
+        }
+        if(previous!=11) throw new AssertionError("日记未翻完");
+        System.out.println("座面起音核对通过，共 "+chords.size()+" 组");
+    }
+
+    public static void main(String[] args) throws Exception {
+        var show=new Cyrene().load(Path.of("engine/out/rem/ripples-of-past-reverie"));
+        var probe=new ParticleCheck();
+        for(String track:new String[]{"zh","en","zh_piano","trio","piano",""})
+            if(show.secondaryFirst(track)!=track.equals("en")) throw new AssertionError("主字幕错误 "+track);
+        for(double t:new double[]{91.5,93.5,95.7,97.5,99.3,101,102.6,105.3,107.1}) {
+            int i=(int)Math.round(t*60);
+            long zh=probe.sample(show,i,"zh"), en=probe.sample(show,i,"en");
+            long piano=probe.sample(show,i,"piano");
+            if(zh!=probe.sample(show,i,"trio") || zh!=probe.sample(show,i,"zh_piano")
+                    || piano!=probe.sample(show,i,"") || zh==en || zh!=piano || en==piano)
+                throw new AssertionError("旁白字幕分轨错误 "+t);
+        }
+        probe.checkMusic(show);
+        probe.checkSeats(show);
+        probe.check(show,0,30);
+        probe.check(show,30,77);
+        probe.check(show,77,113);
+        probe.check(show,113,131);
+        probe.check(show,131,187);
+    }
+}

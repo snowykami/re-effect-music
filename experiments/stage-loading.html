@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REM · 舞台加载动效</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050918;color:#d5e3fc;font:14px system-ui;min-height:100svh;display:grid;place-content:center}
+main{width:min(100vw,calc((100svh - 72px)*16/9))}canvas{width:100%;display:block}
+footer{display:flex;align-items:center;gap:16px;padding:14px 3%;color:#a1afc7}
+button{color:inherit;background:none;border:1px solid #394360;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit;white-space:nowrap}
+button:hover{color:white;border-color:#81dbf9}input{min-width:48px;flex:1;accent-color:#98dffe}
+@media(max-width:620px){main{width:100vw}footer{gap:6px;font-size:12px}button{padding:6px}span{display:none}}
+</style>
+<main>
+<canvas width="1600" height="900" aria-label="星尘在水面上汇聚成三角钢琴的加载动画"></canvas>
+<footer><span>动效预览 · 模拟进度</span><button id="play">暂停</button><input id="time" aria-label="预览进度" type="range" value="0" min="0" max="13000"><button id="reset">重播</button><button id="full">全屏</button></footer>
+</main>
+<script>
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+const $=id=>document.getElementById(id)
+const {sin,cos,PI,pow}=Math, tau=PI*2
+let seed=1337
+const random=()=> (seed=seed*16807%2147483647)/2147483647
+function smooth(a,b,t){
+ const u=Math.max(0,Math.min(1,(t-a)/(b-a)))
+ return u*u*(3-2*u)
+}
+function haze(g,x,y,w,h,color){
+ g.save();g.translate(x,y);g.scale(w,h)
+ const fill=g.createRadialGradient(0,0,0,0,0,1)
+ fill.addColorStop(0,color);fill.addColorStop(1,'transparent')
+ g.fillStyle=fill;g.fillRect(-1,-1,2,2);g.restore()
+}
+function layer(w,h){
+ const l=document.createElement('canvas');l.width=w;l.height=h;return l.getContext('2d')
+}
+const sky=layer(1600,900)
+sky.fillStyle='#050919';sky.fillRect(0,0,1600,900)
+sky.globalCompositeOperation='lighter'
+haze(sky,510,410,850,475,'#102351')
+haze(sky,1070,422,740,400,'#281339')
+haze(sky,800,542,830,142,'#0c3254')
+haze(sky,800,575,490,46,'#0d2953')
+for(let i=0;i<1850;i++){
+ const r=.45+random()**6*1.5
+ sky.fillStyle='rgba(182,215,255,'+random()**2*.68+')'
+ sky.fillRect(random()*1600,random()*565,r,r)
+}
+const colors=['#8dfdff','#a4c4ff','#ebafff','#fff1c9','#f9fdff']
+const lights=colors.map(color=>{
+ const g=layer(48,48)
+ haze(g,24,24,24,24,color+'45');haze(g,24,24,10,10,color)
+ g.fillStyle='white';g.beginPath();g.arc(24,24,3.6,0,tau);g.fill()
+ return g.canvas
+})
+function light(x,y,r,k,a){
+ c.globalAlpha=Math.min(1,a);c.drawImage(lights[k],x-r,y-r,r*2,r*2)
+}
+function star(x,y,r,k,a){
+ light(x,y,r*1.7,k,a);c.fillStyle=colors[k];c.beginPath();c.moveTo(x,y-r)
+ for(const [dx,dy] of [[.7,0],[0,1],[-.7,0],[0,-1]])c.quadraticCurveTo(x,y,x+dx*r,y+dy*r)
+ c.fill()
+}
+// 将每段琴体轮廓按弧长取点。高度决定落位顺序，起点与旋向由固定种子决定。
+const piano=[]
+function trace(path,color,step=3,r=6){
+ const line=document.createElementNS('http://www.w3.org/2000/svg','path')
+ line.setAttribute('d',path)
+ const total=line.getTotalLength()
+ for(let i=0;i<total;i+=step){
+  const {x,y}=line.getPointAtLength(i)
+  const a=random()*tau
+  piano.push({x,y,k:color??(x<745?0:x<858?1:2),r:r*(.6+.7*random()),
+   start:1.05+(560-y)*.016+random()*1.55,angle:a,dist:240+random()*610,turn:random()*3-1.5})
+ }
+}
+for(const [x,y,h] of [[616,427,119],[982,396,115],[857,473,109]]){
+ trace('M'+x+' '+y+'l6 '+h+'h7l7 -'+h+'Z')
+ trace('M'+(x+4)+' '+(y+h)+'h12v6h-12Z',3,2)
+}
+trace('M749 443L760 520L778 523L772 445M751 518L784 523L777 533L744 528Z',3)
+trace('M588 404L866 453L905 428L1020 378Q1060 342 954 336Q885 336 849 316Q766 273 696 314L624 363Z')
+trace('M588 404V427L866 478L1020 402L1020 378M866 453V478M624 363L895 405L896 431L624 386Z')
+trace('M624 363L592 213Q636 179 687 204C779 260 961 152 1035 230L895 405Z')
+trace('M592 213L894 265L1035 230M894 265L895 405M597 219L889 271L890 398',1,3.5,4)
+trace('M953 333L995 242M957 330L999 241',3)
+trace('M691 373L681 329L805 349L817 393M687 369L814 389',3)
+for(let i=0;i<39;i++){
+ const x=593+i*7.05,y=404+i*1.23
+ trace('M'+x+' '+y+'l32 -18',4,3,4.4)
+ if(![2,6].includes(i%7))trace('M'+(x+17)+' '+(y-11)+'l15 -9',0,2,4)
+}
+trace('M590 412L865 461L901 441M866 452L866 470',3,2.5,4)
+const dust=Array.from({length:550},()=>[random()*1600,random(),random(),random()*tau])
+const rings=Array.from({length:950},()=>[random()*tau,random(),random()])
+function label(text,y,size,space,color,opacity=1){
+ c.globalAlpha=opacity;c.font='500 '+size+'px "Avenir Next","PingFang SC",sans-serif'
+ c.textAlign='center';c.letterSpacing=space+'px';c.fillStyle=color;c.fillText(text,800+space/2,y)
+}
+function draw(t){
+ c.globalCompositeOperation='source-over';c.globalAlpha=1;c.drawImage(sky.canvas,0,0)
+ c.globalCompositeOperation='lighter'
+ for(const [x,y,r,a] of dust){
+  const h=(y*570+t*(3+r*7))%570
+  light(x+8*sin(a+t*.3),570-h,r*6+1,x<800?0:2,(.36+.29*sin(a+2*t))*smooth(0,80,h)*smooth(570,500,h))
+ }
+ const fall=smooth(0,1.35,t)
+ if(t<1.5)star(800,135+430*fall,15,0,1-smooth(1.3,1.5,t))
+ for(let i=0;i<6;i++){
+  const u=((t-1.24)*.24+i/6+1)%1
+  if(t<1.24+u/.24)continue
+  const radius=620*pow(u,.72), a=Math.max(0,sin(PI*u))**.7
+  c.globalAlpha=.26*a;c.strokeStyle=i%2?'#eea7ed':'#81edff';c.lineWidth=1.1
+  c.beginPath();c.ellipse(800,565,radius,radius*.144,0,0,tau);c.stroke()
+  for(let j=i;j<rings.length;j+=6){
+   const [angle,r,f]=rings[j],v=angle+t*.04
+   light(800+radius*cos(v),565+radius*.144*sin(v)+r*2,2+f*5,i%3,a*f*.77)
+  }
+ }
+ const flash=1-smooth(0,.85,Math.abs(t-1.35))
+ light(800,565,110,0,flash)
+ for(const p of piano){
+  const u=smooth(p.start-1,p.start+2.6,t)
+  if(u===0)continue
+  const q=1-u, angle=p.angle+p.turn*q
+  const x=p.x+q*p.dist*cos(angle),y=p.y+q*(sin(angle)*p.dist*.6-115)
+  const a=smooth(0,.38,u)*(.7+.22*sin(p.angle+t*2))
+  light(x,y,p.r*(1+.9*q),p.k,a)
+  if(u===1 && p.angle<.035)star(x,y,10,p.k,a*.83)
+  if(u>.8 && p.angle<2.2)light(x+5*sin(t*2+p.y),599+(585-p.y)*.24,p.r,p.k,.16*a)
+ }
+ // 琴键落位后，沿键盘扫过一束暖光。
+ for(let i=0;i<39;i++){
+  const age=t-6.6-i*.064
+  if(age<0||age>.72)continue
+  const a=smooth(0,.08,age)*smooth(.72,.08,age)
+  light(608+i*7.05,395+i*1.23,24,3,a*.86)
+  light(608+i*7.05,395+i*1.23-age*70,8,3,a)
+ }
+ const ready=smooth(9.5,11.6,t)
+ for(let i=0;i<10;i++){
+  const s=(t*.21+i*.1)%1
+  star(800+sin(i*7.3+s)*240,510-355*s,5+7*sin(PI*s),i%3,sin(PI*s)*ready)
+ }
+ c.globalCompositeOperation='source-over'
+ label('REM',83,28,9,'#dfebff')
+ const pct=Math.round(100*smooth(0,11.6,t))
+ const phases=[[0,'正在唤醒星光'],[1.55,'正在搭建场景'],[6.6,'正在点亮琴键'],[9.6,'正在校准演出时钟'],[11.6,'舞台已就绪']]
+ const index=phases.findLastIndex(([begin])=>t>=begin)
+ const [start,status]=phases[index]
+ label(status,745,25,5,'#f2f6ff',smooth(start,start+.32,t)*smooth((phases[index+1]?.[0]??14),(phases[index+1]?.[0]??14)-.28,t))
+ c.globalAlpha=1;c.fillStyle='#29364f';c.fillRect(590,790,420,2)
+ const g=c.createLinearGradient(590,0,1010,0);g.addColorStop(0,colors[0]);g.addColorStop(1,colors[2])
+ c.fillStyle=g;c.fillRect(590,790,4.2*pct,2)
+ star(590+4.2*pct,791,10,4,1)
+ label(pct+'%',842,20,3,'#bed0e6')
+ c.globalAlpha=1-smooth(0,.36,t)+smooth(12.2,13,t);c.fillStyle='#050919';c.fillRect(0,0,1600,900)
+}
+let time=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now()
+function seek(ms){time=ms;$('time').value=ms;draw(ms/1000)}
+function play(on){playing=on;$('play').textContent=on?'暂停':'播放'}
+function tick(now){
+ if(playing)seek((time+Math.min(100,now-last))%13000)
+ last=now;requestAnimationFrame(tick)
+}
+$('play').onclick=()=>play(!playing)
+$('reset').onclick=()=>{seek(0);play(true)}
+$('time').oninput=e=>{play(false);seek(+e.target.value)}
+$('full').onclick=()=>canvas.requestFullscreen()
+document.onkeydown=e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();play(!playing)}}
+play(playing);seek(playing?0:10800);requestAnimationFrame(tick)
+</script>
+</html>

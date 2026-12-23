@@ -221,12 +221,14 @@ public class Probe implements ClientModInitializer {
                 Files.writeString(file,original.replace("月下琴台","测试琴台"));
                 Files.setLastModifiedTime(director.folder.resolve("piano.pcm"),java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
                 Thread.sleep(2000);
+                long[] before={0};
                 var stress=CompletableFuture.supplyAsync(()->new Dots(m),m).get(10,TimeUnit.SECONDS);
                 run(()->{
                     var d=Director.active;
                     if(!d.show.chapterName(0).equals("测试琴台") || !d.live.error.isEmpty()
                        || !d.clock.playing() || !d.clock.looping() || d.clock.speed()!=1.25
                        || d.now.seconds()<19.5 || d.now.seconds()>=20.1) throw new AssertionError("reload");
+                    before[0]=d.stats.particles();
                     for(int i=0;i<Project.MAX_POINTS+1;i++) stress.dot(0,-100,0,.1,0xffffff,1);
                     if(stress.finish()!=Project.MAX_POINTS) throw new AssertionError("pool");
                 });
@@ -235,11 +237,35 @@ public class Probe implements ClientModInitializer {
                     int size=Integer.parseInt(m.particleEngine.countParticles().split(" ")[1]);
                     System.out.println("REM stress "+size);
                     if(size<Project.MAX_POINTS) throw new AssertionError("particle group");
+                    if(director.stats.particles()-before[0]<Project.MAX_POINTS)
+                        throw new AssertionError("accepted particles");
+                    stress.begin();
+                    stress.finish();
+                    stress.begin();
+                    for(int i=0;i<100;i++) stress.dot(0,-100,0,.1,0xffffff,1);
+                    if(stress.reused()!=100) throw new AssertionError("reactivation");
+                    stress.finish();
+                    stress.begin();
+                    for(int i=0;i<100;i++) stress.dot(0,-100,0,.1,0xffffff,1);
+                    if(stress.reused()!=0) throw new AssertionError("continuous redraw");
+                    stress.finish();
                     stress.clear();
                     key(InputConstants.KEY_X);
                     if(Director.active!=null) throw new AssertionError("exit");
-                    System.out.println("REM passed");
+                    // 手动选过 mix，后续脚本切回钢琴不应覆盖偏好。
+                    key(InputConstants.KEY_I);
+                    var reopened=Director.active;
+                    if(reopened.stats.particles()!=0 || reopened.stats.activations()!=0)
+                        throw new AssertionError("particle reset");
+                    if(reopened.track!=2 || reopened.clock.speed()!=1 || !reopened.effects || reopened.free)
+                        throw new AssertionError("restore track only");
+                    for(int i=2;i<reopened.tracks.length;i++) key(InputConstants.KEY_M);
+                    key(InputConstants.KEY_X);
+                    key(InputConstants.KEY_I);
+                    if(Director.active.track!=-1) throw new AssertionError("restore mute");
+                    key(InputConstants.KEY_X);
                 });
+                System.out.println("REM passed");
             } catch(Throwable failure) {failure.printStackTrace();}
             finally {m.execute(m::stop);}
         },"REM test").start();

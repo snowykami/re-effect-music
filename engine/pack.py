@@ -132,7 +132,8 @@ def pack(args):
     jars=[out/'rem-engine.jar',out/(info['id'].replace('_','-')+'.jar')]
     if not (data/'show.json').exists() or any(not (data/(t+'.pcm')).exists() for t in tracks):
         build.prepare(config)
-    sources=[config,root/'engine/stage.py',root/'engine/sprites.py',root/'engine/build.py']
+    sources=[config,root/'engine/stage.py',root/'engine/sprites.py',root/'engine/build.py',root/'engine/startup.png']
+    sources.extend((root/'engine/loading').glob('*'))
     for src in (root/'engine/src',root/'core/src',config.parent/'src'):
         sources.extend(src.rglob('*.java'))
     if max(f.stat().st_mtime_ns for f in sources)>min(j.stat().st_mtime_ns if j.exists() else 0 for j in jars):
@@ -142,11 +143,8 @@ def pack(args):
         subprocess.run([sys.executable,generator],cwd=root,check=True)
     score=json.loads(subprocess.check_output(['node',config.parent/'export.cjs']))
     score['trackNames']=info.get('trackNames',{})
-    lyrics=score.pop('lyrics',[])
-    translations=score.pop('translations',{})
+    captions.bake(score,public=True)
     notices=['REM · '+info['name'],stage.licenses()]
-    if lyrics:
-        score['captions']=captions.render(lyrics,translations,public=True,japanese=score.pop("japanese",{}))
     modes=[mode,'midi' if mode=='note' else 'note']
     score['audioTracks']=list(dict.fromkeys(tracks+modes+['original']))
     score.setdefault('trackNames',{}).update(note='音符盒',midi='MIDI 合成',original='原唱')

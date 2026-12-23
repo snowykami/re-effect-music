@@ -1,0 +1,30 @@
+{
+  "id": "rem_cyrene",
+  "title": "昔涟 · 一页涟漪",
+  "name": "REM Ripples of Past Reverie",
+  "version": "0.1.0",
+  "class": "rem.cyrene.Cyrene",
+  "map": "Ripples-Reverie-Fields",
+  "save": "Ripples-Reverie-Fields-v3",
+  "testProbe": "CutProbe",
+  "prepare": ["works/ripples-of-past-reverie/music/prepare.py"],
+  "postAudio": "works/ripples-of-past-reverie/music/narration.py",
+  "trackVisuals": true,
+  "assetEnv": ["REM_SOUNDFONT"],
+  "sections": [
+    [0, "涟漪"], [7.111, "书中琴"], [31.111, "留影"], [50.667, "星愿"],
+    [76, "星轨"], [111.111, "风翻页"], [130.667, "星河"], [138, "星图"], [172, "归水"]
+  ],
+  "tracks": ["en", "zh", "zh_piano", "piano", "trio"],
+  "trackNames": {
+    "en": "英文原唱",
+    "zh": "中文原唱",
+    "zh_piano": "中文＋钢琴",
+    "piano": "钢琴",
+    "trio": "中文＋英文＋钢琴"
+  },
+  "mixes": {
+    "zh_piano": {"piano": 1, "zh": 0.28389},
+    "trio": {"piano": 1, "zh": 0.17, "en": 0.114}
+  }
+}

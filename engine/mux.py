@@ -16,6 +16,16 @@ parser.add_argument('--track',help='只封装指定的作品音轨，例如 mix'
 args=parser.parse_args()
 config=select(args.workspace,interactive=True)
 info=project(config)
+if info.get('trackVisuals'):
+    # 粒子字幕已烘入画面，同一视频不能通过切换音轨改变字幕语言。
+    marker=args.picture.with_suffix('.track')
+    if marker.is_file():
+        visual_track=marker.read_text(encoding='utf-8').strip()
+        if args.track is not None and args.track!=visual_track:
+            parser.error(f'当前画面对应音轨 {visual_track}，请重新导出所需音轨的画面')
+        args.track=visual_track
+    if args.track not in info['tracks']:
+        parser.error('请用 --track 指定与粒子字幕对应的音轨')
 tracks=[args.track] if args.track else info.get('exportTracks',info['tracks'])
 if not tracks or not set(tracks)<=set(info['tracks']):
     parser.error('请检查作品的 exportTracks')

@@ -21,7 +21,7 @@ final class Encoder {
             "-pix_fmt","rgba","-s",width+"x"+height,"-r",""+fps,"-i","-","-an",
             "-c:v"));
         args.addAll(java.util.List.of(codec.split(" ")));
-        args.add("picture.mp4");
+        args.add(Export.stills==null?"picture.mp4":"shot-%03d.png");
         process=new ProcessBuilder(args)
             .redirectErrorStream(true).redirectOutput(new File("export.log")).start();
         Thread.ofPlatform().daemon().name("REM FFmpeg").start(this::write);

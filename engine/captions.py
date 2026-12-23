@@ -31,7 +31,30 @@ def open_fonts(japanese=False):
         if not path.exists():
             path.write_bytes(data)
 
-def render(lines, translations, public=False, japanese=None):
+def book_face(english, size):
+    """书卷风字幕与粒子共用字形，制作机无对应字体时使用已有正体。"""
+    from PIL import ImageFont
+    folder=Path('/System/Library/Fonts/Supplemental')
+    path=folder/('Georgia.ttf' if english else 'Songti.ttc')
+    if path.is_file():
+        return ImageFont.truetype(str(path),size,index=0 if english else 1)
+    open_fonts()
+    return ImageFont.truetype(str(ZH),size)
+
+
+def bake(score, public=False):
+    book=score.pop('captionStyle','')=='book'
+    lines=score.pop('lyrics',[])
+    translations=score.pop('translations',{})
+    if lines:
+        score['captions']=render(lines,translations,public,japanese=score.pop('japanese',{}),
+                                 language=score.pop('lyricLanguage','en'),book=book)
+    secondary=score.pop('secondaryLyrics',[])
+    if secondary:
+        score['secondaryCaptions']=render(secondary,{},public,secondary=True,book=book)
+
+
+def render(lines, translations, public=False, japanese=None, *, language='en', secondary=False, book=False):
     import os
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
     from workspace import resource
@@ -41,7 +64,10 @@ def render(lines, translations, public=False, japanese=None):
         path=default if public or not os.getenv(key) else resource(key,[default])
         return ImageFont.truetype(str(path),size)
 
-    en=font('REM_FONT_EN',EN,82)
+    if book:
+        main=book_face(language=='en',74 if language=='en' else 72)
+    else:
+        main=(font('REM_FONT_ZH',ZH,72) if language=='zh' else font('REM_FONT_EN',EN,60 if secondary else 82))
     zh=font('REM_FONT_ZH',ZH,53)
     ja=font('REM_FONT_JA',JA,53) if japanese else None
     result=[]
@@ -53,10 +79,10 @@ def render(lines, translations, public=False, japanese=None):
         parts=[(face,value) for face,value in parts if value]
         gap=84
         width=sum(face.getlength(value) for face,value in parts)+gap*max(0,len(parts)-1)
-        w=round(max(en.getlength(text),width))+80
+        w=round(max(main.getlength(text),width))+80
         mask=Image.new('L',(w,216))
         draw=ImageDraw.Draw(mask)
-        draw.text((w/2,81),text,font=en,anchor='ms',fill=255)
+        draw.text((w/2,81),text,font=main,anchor='ms',fill=255)
         x=(w-width)/2
         for face,value in parts:
             draw.text((x,190),value,font=face,anchor='ls',fill=255)
@@ -73,10 +99,10 @@ def render(lines, translations, public=False, japanese=None):
         img.save(png,format='PNG')
         spans=[]
         prefix=''
-        x=(w-en.getlength(text))/2
+        x=(w-main.getlength(text))/2
         for s in line:
-            start=x+en.getlength(prefix)
+            start=x+main.getlength(prefix)
             prefix+=s['text']
-            spans.append([s['start']/1000,s['end']/1000,start,x+en.getlength(prefix)])
+            spans.append([s['start']/1000,s['end']/1000,start,x+main.getlength(prefix)])
         result.append(dict(width=w,spans=spans,png=base64.b64encode(png.getvalue()).decode()))
     return result

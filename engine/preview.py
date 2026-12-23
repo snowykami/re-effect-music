@@ -24,6 +24,7 @@ parser.add_argument(
 parser.add_argument("--warmup", type=float, default=2.0, help="分段导出前预跑的秒数，默认 2 秒")
 parser.add_argument("--backend", choices=("opengl", "vulkan"), help="为独立导出实例指定图形后端，省略时由游戏选择")
 parser.add_argument("--at", type=float, default=0, help="打开时定位到指定秒数")
+parser.add_argument("--track", help="逐帧导出或截图时用于绘制特效的音轨标识")
 parser.add_argument("--encoder", choices=["auto","cpu","videotoolbox","nvenc"],default="auto",help="自动探测 macOS VideoToolbox 或其他平台 NVENC，失败时使用软件编码")
 parser.add_argument("--background", action="store_true", help="进入演出后隐藏导出窗口，终端显示进度")
 parser.add_argument(
@@ -36,7 +37,16 @@ quality.add_argument("--qhd", action="store_true", help="2560×1440 60 帧，H.2
 quality.add_argument(
     "--master", action="store_true", help="2560×1440 120 帧，RGB 无损母版"
 )
+parser.add_argument("--stills", type=float, nargs="+", metavar="SEC", help="按指定秒数依次截取游戏画面 PNG")
+parser.add_argument("--morph", type=Path, help="临时使用指定的粒子变形 JSON")
+parser.add_argument("--props", action="store_true", help="启用作品提供的道具展示机位")
 args = parser.parse_args()
+if args.stills:
+    if args.render is not None or args.at or any(not math.isfinite(t) or t<0 for t in args.stills):
+        parser.error("截图需指定有效秒数，不与 --render 或 --at 并用")
+    args.at=args.stills[0]
+    args.render=len(args.stills)
+    args.warmup=0
 if args.effects is not None and (args.render is not None or args.test):
     parser.error("--effects 仅用于开发预览，测试和导出始终使用完整光影")
 disabled = set()
@@ -55,6 +65,11 @@ if args.list:
     raise SystemExit()
 config=select(args.workspace,args.last,interactive=True)
 info=project(config)
+if args.track is not None:
+    if not args.render:
+        parser.error("--track 仅用于 --render 或 --stills")
+    if args.track not in info["tracks"]:
+        parser.error("可选音轨为 " + ", ".join(info["tracks"]))
 name=slug(config)
 save=info.get('save',name)
 data=out/'rem'/name
@@ -96,7 +111,7 @@ if args.render is not None:
 if not math.isfinite(args.at) or args.at < 0:
     parser.error("起始秒数必须是非负有限数")
 test = args.test
-if test and info.get('testProbe')!='Probe':
+if test and info.get('testProbe') not in ('Probe','CutProbe'):
     parser.error('当前作品未配置实机测试')
 print('当前作品',name,flush=True)
 prepare(config, force=args.rebuild)
@@ -120,7 +135,11 @@ for path in (version/"mods").glob("*.jar"):
             shutil.copy2(path,dest)
 for jar in ("rem-engine.jar",info["id"].replace("_","-")+".jar"):
     shutil.copyfile(out/jar,game/"mods"/jar)
-extra = []
+extra = ["-Drem.props=true"] if args.props else []
+if args.morph:
+    if not args.morph.is_file():
+        parser.error("找不到粒子变形文件")
+    extra.append(f"-Drem.morph={args.morph.resolve()}")
 sources = []
 if args.render:
     if not math.isfinite(args.warmup) or args.warmup < 0:
@@ -134,7 +153,10 @@ if args.render:
         parser.error("RGB 无损母版需要软件编码")
     if encoder=="auto":
         encoder="cpu" if args.master else ("videotoolbox" if sys.platform=="darwin" else "nvenc")
-    codec=encoding.options(encoder,width,fps,args.master)
+    if args.stills:
+        extra.append("-Drem.stills="+",".join(map(str,args.stills)))
+        encoder="cpu"
+    codec="png -pix_fmt rgb24 -vf vflip" if args.stills else encoding.options(encoder,width,fps,args.master)
     if encoder!="cpu":
         test_cmd=[ffmpeg,"-v","error","-f","lavfi","-i",f"color=s={width}x{height}:r={fps},format=rgba",
                   "-frames:v","3","-c:v",*codec.split(),"-f","null","-"]
@@ -145,7 +167,9 @@ if args.render:
             codec=encoding.options("cpu",width,fps)
     print("视频编码",codec.split()[0],flush=True)
     sources = list((root / "engine/render").rglob("*.java"))
-    extra = [
+    visual_track=args.track or info["tracks"][0]
+    extra += [
+        f"-Drem.exportTrack={visual_track}",
         f"-Drem.frames={args.render}",
         f"-Drem.warmup={warmup}",
         f"-Drem.outputStart={args.at}",
@@ -177,7 +201,7 @@ if args.render:
         if args.backend:
             f.write(f'preferredGraphicsBackend:"{args.backend}"\n')
         f.write("chatVisibility:2\nenableVsync:false\nmaxFps:260\n")
-if test:
+if test and info["testProbe"]=="Probe":
     folder=game/'rem'/name
     folder.mkdir()
     for file in ('show.json','original.pcm','mix.pcm'):
@@ -189,9 +213,9 @@ else:
     extra.append(f"-Drem.dataRoot={data.parent}")
     if args.render:
         score=json.loads((data/'show.json').read_text(encoding='utf-8'))
-        if args.at+(args.render-1)/fps>score['keys'][-1]['t']:
+        if (max(args.stills) if args.stills else args.at+(args.render-1)/fps)>score['keys'][-1]['t']:
             parser.error('导出范围超过演出时长')
-helper = "Probe" if test else "Boot"
+helper = info["testProbe"] if test else "Boot"
 with tempfile.TemporaryDirectory() as temp:
     classes = Path(temp)
     compile_to(
@@ -279,6 +303,13 @@ if f'Using shaderpack: {shaderpack.PACK}' not in report or 'disabling shaders' i
     raise RuntimeError(f'REM-Midnight 未正常加载，请查看 {log}')
 if args.render and f"REM exported {args.render}" not in report:
     raise RuntimeError(log)
+if args.stills:
+    for i,t in enumerate(args.stills,1):
+        shot=game/f"shot-{i:03}.png"
+        if not shot.is_file():
+            raise RuntimeError(f"缺少截图 {shot}")
+        print(f"{t:.3f} 秒  {shot}")
+    raise SystemExit()
 if args.render:
     picture=game/"picture.mp4"
     if shutil.which("ffprobe"):
@@ -287,11 +318,17 @@ if args.render:
         if (video["width"],video["height"],video["avg_frame_rate"],int(video["nb_frames"])) != (
                 width,height,f"{fps}/1",args.render):
             raise RuntimeError(f"输出尺寸、帧率或帧数不符，请检查 {game/'export.log'}")
+    if info.get("trackVisuals"):
+        picture.with_suffix(".track").write_text(visual_track,encoding="utf-8")
     print("画面导出完成",picture,flush=True)
 if test and "REM passed" not in report:
     raise RuntimeError(log)
 
-if test:
+if test and helper=="CutProbe":
+    for line in report.splitlines():
+        if "REM cut " in line:
+            print(line)
+elif test:
     images = sorted((game / "screenshots").glob("*.png"))
     (out / "shots").mkdir(exist_ok=True)
     names = [
