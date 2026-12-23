@@ -10,7 +10,18 @@ final class Ensemble {
     static final double X=115.5,Y=74,Z=74;
     static boolean active(double t) { return t>=80 && t<90.667; }
     private static final int[] INK={0x83eeff,0xffabd9,0xffd584,0x9cbaff};
+    private static double dawn(double t) {
+        return Cyrene.Score.smooth((t-89.333)/1.111);
+    }
     static void models(Models m,double t) {
+        if(t>=87.111) {
+            m.prop("rem_cyrene:booth",X,Y,83.5,0,0,0,1,0);
+            m.prop("rem_cyrene:luna",X+.75,Y,85.2,0,180,0,1,t);
+            double push=dawn(t);
+            m.luminous("gold_block",X+.191,Y+1.18,84.65-.39*push,.26,.075,.095,0,.5);
+            // 屏幕上的游标与本小节同步。
+            m.luminous("sea_lantern",X-2.02+1.95*(t-87.111)/3.556,Y+1.56,83.94,.013,.40,.012,0,.9);
+        }
         for(int i=0;i<3;i++) {
             m.block("smooth_quartz",X-6-.32*i,Y-.24*i,Z-6,12+.64*i,.24,8+.34*i,0);
             m.block("gold_block",X-6-.32*i,Y-.24*i-.09,Z+2+.34*i,12+.64*i,.028,.02,0);
@@ -46,6 +57,19 @@ final class Ensemble {
     }
 
     static void draw(Points p,double t,double[][] notes) {
+        if(t>=87.111) {
+            double push=dawn(t);
+            for(int j=0;j<7*11;j++) {
+                int i=j%7;
+                double power=.5+.44*sin(8*t+j*4.);
+                p.dot(X-3.38+i*1.19,Y+.35+.29*(j/7),87.86,.016,0x70efed,power);
+            }
+            p.sprite(Sprite.HALO,X+.24,Y+1.19,84.69-.39*push,.09+.058*push,0xffcb77,.26+.18*push);
+            if(push>0) for(int j=0;j<44;j++) {
+                double u=j/44.,a=push-u*.5;
+                if(a>0) p.dot(X+.24-u*.8,Y+1.18+u*u*.86,84.69-.39*push-.31*u,.021,0xffdc92,sin(PI*a));
+            }
+        }
         // 灯芯及自花池升起的浮尘。只在台侧活动，避开四声部的音符轨迹。
         for(int side:new int[]{-1,1}) {
             for(int j=0;j<3;j++) {
