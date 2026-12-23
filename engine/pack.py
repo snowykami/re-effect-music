@@ -199,7 +199,7 @@ def pack(args):
             if shader!='none':
                 if shader=='rem-stage':
                     path=folder/stage.PACK
-                    stage.shader(path)
+                    stage.shader(path, stage.moon_config(config, info))
                 else:
                     path=Path(shader)
                     with ZipFile(path) as custom:

@@ -25,5 +25,9 @@ vec3 DrawAurora(vec3 viewPos, float dither, int samples) {
         skyLight += tint * (glow*(0.37+0.52*fine)+0.17*haze) *
                     (0.32+0.68*mist) * (1.0-0.57*layer);
     }
-    return skyLight * visibility * 0.32;
+    skyLight *= 0.32;
+#ifdef REM_MOON
+    skyLight = remMoon(ray, skyLight, remSongSeconds);
+#endif
+    return skyLight * visibility;
 }

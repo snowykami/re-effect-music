@@ -47,16 +47,31 @@ def select_shader(game,name):
     other=''.join(line+'\n' for line in lines if line.partition('=')[0].strip() not in ('shaderPack','enableShaders'))
     profile.write_text(other+iris_config(name),encoding='utf-8')
 
-def shader(dest):
+def moon_config(config, info):
+    if 'moonMask' in info:
+        return config.parent.parent/info['moonMask'], info['moonFade']
+
+def sky_assets(z, moon):
+    effect = (here/'aurora.glsl').read_bytes()
+    if not moon:
+        return effect, b''
+    mask, (start, end) = moon
+    z.write(mask, 'shaders/tex/remMoon.png')
+    fade = f"#define REM_MOON_FADE {float(start)}, {float(end)}\n".encode()
+    effect = fade + (here/'moon.glsl').read_bytes() + effect
+    return effect, b'\nmoon=false\ncustomTexture.remMoonInk=tex/remMoon.png\n'
+
+def shader(dest, moon=None):
     src=here/'shaders/rem-stage'
     def read(file):
         return (src/file).read_text(encoding='utf-8')
     with ZipFile(dest,'w',ZIP_DEFLATED) as z:
         def put(name,text):
             z.writestr('shaders/'+name,text)
-        put('shaders.properties','clouds=off\nparticles.ordering=after\nalphaTest.gbuffers_particles=off\nalphaTest.gbuffers_particles_translucent=off\n')
+        effect, props = sky_assets(z, moon)
+        put('shaders.properties','clouds=off\nparticles.ordering=after\nalphaTest.gbuffers_particles=off\nalphaTest.gbuffers_particles_translucent=off\n'+props.decode())
         put('block.properties','block.10001=minecraft:water\nblock.10002=minecraft:sea_lantern minecraft:ochre_froglight minecraft:lantern minecraft:end_rod minecraft:shroomlight\n')
-        put('aurora.glsl',(here/'aurora.glsl').read_text(encoding='utf-8'))
+        put('aurora.glsl',effect)
         put('water.glsl',(here/'water.glsl').read_text(encoding='utf-8'))
         put('sky.glsl',read('sky.glsl'))
         put('reflection.glsl',read('reflection.glsl'))

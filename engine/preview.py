@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import shaderpack
+import stage
 import encoding
 import argparse, json, math, shutil, subprocess, tempfile
 import os, sys
@@ -189,6 +190,7 @@ if not world.exists():
 print("本地光影", "已关闭 " + "、".join(v[0] for k,v in shaderpack.FEATURES.items() if k in disabled)
       if disabled else "完整效果", flush=True)
 shaderpack.prepare(game, dream=args.dream, exporting=bool(args.render),
+                   moon=stage.moon_config(config, info),
                    source=version/'shaderpacks'/shaderpack.BASE, disabled=disabled)
 opts = game / "options.txt"
 if not opts.exists():

@@ -2,7 +2,7 @@
 
 import re
 from pathlib import Path
-from stage import select_shader, WATER_LIGHTS, water_glints, water_waves
+from stage import sky_assets, select_shader, WATER_LIGHTS, water_glints, water_waves
 from zipfile import ZipFile, ZIP_DEFLATED
 
 BASE = "BSL_v10.1.10.zip"
@@ -48,16 +48,16 @@ _CLOCKS = {
 _CLOCK_TOKEN = re.compile(rb"\b(" + b"|".join(_CLOCKS) + rb")\b")
 
 
-def prepare(game, dream=False, *, source=None, exporting=False, disabled=()):
+def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moon=None):
     folder = game / "shaderpacks"
     base = source or folder / BASE
     if not base.is_file():
         raise SystemExit(f"本地预览需要 BSL 原包，请放到 {base}")
-    effect = Path(__file__).with_name("aurora.glsl").read_bytes()
     with (
         ZipFile(base) as src,
         ZipFile(folder / PACK, "w", ZIP_DEFLATED) as dst,
     ):
+        effect, props = sky_assets(dst, moon)
         for name in src.namelist():
             data = src.read(name)
             if exporting and name.endswith(".glsl"):
@@ -166,6 +166,6 @@ def prepare(game, dream=False, *, source=None, exporting=False, disabled=()):
                     """
                 data = data[:pos] + light + data[pos:]
             if name == "shaders/shaders.properties":
-                data += b"\nalphaTest.gbuffers_particles=GREATER 0.01\n"
+                data += props + b"\nalphaTest.gbuffers_particles=GREATER 0.01\n"
             dst.writestr(name, data)
     select_shader(game, PACK)
