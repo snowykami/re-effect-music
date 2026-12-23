@@ -185,10 +185,10 @@ def build(c):
                     dz = z+rng.randint(-4,4)
                     leaves = rng.choice(['oak','birch','oak','cherry'])
                     tree(c,-110+u,_height(u,dz),dz,rng.randint(6,14),leaves)
-    for u,z,h in ((-16,-123,12),(18,-104,13),(-14,24,15),(15,23,16),
+    for u,z,h in ((-16,-123,12),(18,-104,13),(-16,26,14),(17,27,15),
                   (-8,37,10),(6,40,14)):
         tree(c,-110+u,_height(u,z),z,h,'oak')
-    tree(c,-111,10,14,23,'oak')
+    tree(c,-111,_height(-1,25),25,17,'oak')
 
     # 绕主树西侧的林窗，保留顶上树冠与山脊，只修剪航线附近的枝叶。
     for z in range(4,52):
