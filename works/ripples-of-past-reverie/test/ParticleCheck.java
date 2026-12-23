@@ -7,18 +7,25 @@ import rem.cyrene.Cyrene;
 /** 同一采样点从两侧进入时，粒子位置、颜色、尺寸、次序、机位都应相同。 */
 public final class ParticleCheck implements Project.Points, Project.Models {
     private long hash;
-    private int count, starPlane;
+    private int count, starPlane, outlines;
     private int contacts, melody, bass, plucks;
     private double diary;
     private int letters;
-    private long positions;
+    private long positions, face, locks;
 
     private void add(double value) {
         if(!Double.isFinite(value)) throw new AssertionError("粒子参数无效");
         hash=hash*31+Double.doubleToLongBits(value);
     }
     public void dot(double x,double y,double z,double size,int color,double opacity) {
-        if(Math.abs(z-275.6)<1e-7 && opacity>.1) starPlane++;
+        if(Math.abs(z-275.6)<1e-7 && opacity>.1) {
+            starPlane++;
+            long xy=31*Double.doubleToLongBits(x)+Double.doubleToLongBits(y);
+            if(Math.abs(x-110)<2 && Math.abs(y-112.05)<1.4) face=31*face+xy;
+            if(Math.abs(x-110)>5) locks=31*locks+xy;
+            // 轮廓有亮度脉冲，尺寸介于外围余尘与星芒之间。
+            if(size>=.079 && size<=.123) outlines++;
+        }
         add(x); add(y); add(z); add(size); add(color); add(opacity);
         if(++count>Project.MAX_POINTS) throw new AssertionError("超出单帧粒子预算");
     }
@@ -54,9 +61,9 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     }
     private long sample(Project.Show show,int i,String track) {
         var frame=Frame.at(i,60);
-        letters=0; positions=0;
+        letters=0; positions=face=locks=0;
         hash=show.camera(frame.seconds()).hashCode();
-        count=starPlane=0;
+        count=starPlane=outlines=0;
         show.models(frame,this);
         add(show.captionShade(frame.seconds()));
         show.draw(frame,this,track);
@@ -170,9 +177,16 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         probe.checkWords(show,"en");
         // 两端点数量不同，避免只绘制与七种属性等量的画像点。
         probe.sample(show,154*60);
-        if(probe.starPlane!=1470) throw new AssertionError("属性轮廓不完整 "+probe.starPlane);
+        if(probe.outlines!=1470 || probe.starPlane<=probe.outlines)
+            throw new AssertionError("属性轮廓或余尘不完整 "+probe.outlines+"/"+probe.starPlane);
+        probe.sample(show,155*60+6);
+        if(probe.starPlane!=1470) throw new AssertionError("聚形前余尘未收束 "+probe.starPlane);
         probe.sample(show,162*60);
         if(probe.starPlane!=14500) throw new AssertionError("画像不完整 "+probe.starPlane);
+        long face=probe.face, locks=probe.locks;
+        probe.sample(show,163*60);
+        if(face==0 || face!=probe.face || locks==probe.locks)
+            throw new AssertionError("发束应随风移动，五官保持稳定");
         probe.checkMusic(show);
         probe.checkSeats(show);
         probe.check(show,0,30);

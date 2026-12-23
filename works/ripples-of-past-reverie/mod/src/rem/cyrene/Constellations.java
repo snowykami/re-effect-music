@@ -31,6 +31,14 @@ final class Constellations {
             rgb|=(int)round(((a>>shift)&255)*(1-u)+((b>>shift)&255)*u)<<shift;
         return rgb;
     }
+    // 用原画坐标给两侧发束加权，波峰由发根传到发梢。落笔与化蝶共用同一形变。
+    private static double hair(double x,double y,double t) {
+        double edge=smooth((abs(x)-.064)/.098)*smooth((.15-y)/.15);
+        double fringe=smooth((y-.038)/.035)*smooth((.14-y)/.07)*smooth((.083-abs(x))/.04);
+        double phase=(t-161)*PI/(2*Stage.BEAT)+13*y-8*x;
+        return (.015*edge+.0022*fringe)*(sin(phase)+.26*sin(phase*2.1+19*x));
+    }
+
     // 每个属性点延续一颗主粒子。子粒子离开原点后再显现，避免叠亮。
     private static void scatter(Points p,double t,Morph.Key[] stars,double[] strokes) {
         double phase=(t-stars[0].time())/(stars[1].time()-stars[0].time());
@@ -50,8 +58,9 @@ final class Constellations {
             double arc=4*u*(1-u);
             // 每组主粒子共用一条弧线，外圈晚半拍脱离。子粒子在两侧散成薄雾。
             double a=k*2.4+u*PI*1.35+sin(seed*3.71)*(main?.26:1.8);
-            double x=sx+u*(to[id][0]-.5-sx);
-            double y=sy+u*(.5-to[id][1]-sy);
+            double drift=hair(to[id][0]-.5,.5-to[id][1],t);
+            double x=sx+u*(to[id][0]-.5+drift-sx);
+            double y=sy+u*(.5-to[id][1]-.36*drift-sy);
             // 旋涡只在过渡中段展开，留出顶部歌词和底部琴键。
             x+=arc*(.084*cos(a)+.032*sin(seed*1.4));
             y+=arc*(.071*sin(a)+.021*sin(seed*.37));
@@ -73,8 +82,8 @@ final class Constellations {
                 for(int j=1;j<=6;j++) {
                     double v=smooth((phase-begin-j*.004)/(arrive-begin));
                     double b=a+(v-u)*PI*1.35, f=4*v*(1-v);
-                    double tx=sx+v*(to[id][0]-.5-sx)+f*(.084*cos(b)+.032*sin(seed*1.4));
-                    double ty=sy+v*(.5-to[id][1]-sy)+f*(.071*sin(b)+.021*sin(seed*.37));
+                    double tx=sx+v*(to[id][0]-.5+drift-sx)+f*(.084*cos(b)+.032*sin(seed*1.4));
+                    double ty=sy+v*(.5-to[id][1]-.36*drift-sy)+f*(.071*sin(b)+.021*sin(seed*.37));
                     p.dot(110-40*tx,112.5+40*ty-.45*v,275.6-f*2.4*sin(b),.046,color,arc*(1-j/7.));
                 }
             }
@@ -112,6 +121,9 @@ final class Constellations {
             for(int j=0;j<b.members.length;j++) {
                 int id=b.members[j];
                 double px=portrait[id][0]-.5,py=.5-portrait[id][1];
+                double drift=hair(px,py,t);
+                px+=drift;
+                py-=.36*drift;
                 int sample=j%ButterflyShape.COUNT;
                 double dx=scale*ButterflyShape.X[sample],dy=scale*ButterflyShape.Y[sample];
                 double angle=bank+copySign(1,dx)*(flap-.16*abs(dx)*cos(beat));
@@ -138,6 +150,9 @@ final class Constellations {
         int pos=0;
         for(int i=0;i<ORDER.length;i++) {
             int k=ORDER[i];
+            // 收笔后才运动，聚形前回到采样点，保证同一颗星无跳变。
+            double age=t-CUES[i][0]/1000.-3.78;
+            double motion=smooth(age/.54)*smooth((stars[0].time()-t)/.72);
             int start=pos;
             for(int stroke=0;stroke<3;stroke++) {
                 int cue=CUES[i][stroke];
@@ -148,8 +163,9 @@ final class Constellations {
                 double[] note=notes[pos];
                 if(t<note[0]) continue;
                 double end=stroke<2 ? CUES[i][stroke+1]/1000.+FLIGHT : CUES[i][0]/1000.+3.78;
-                trace(p,t,piano,note,k,stroke,end,settle,stars[0].points());
+                trace(p,t,piano,note,k,stroke,end,settle,motion,stars[0].points());
             }
+            if(motion>0) wisps(p,t,k,piano,motion);
             pos=start;
         }
     }
@@ -161,7 +177,7 @@ final class Constellations {
         {149333,150667,152000}
     };
     private static final double FLIGHT=.78;
-    private static void trace(Points p,double t,Piano piano,double[] note,int k,int stroke,double end,double settle,double[][] symbols) {
+    private static void trace(Points p,double t,Piano piano,double[] note,int k,int stroke,double end,double settle,double motion,double[][] symbols) {
         int first=stroke*COUNT/3,limit=first+COUNT/3;
         double age=t-note[0],power=min(1,note[2]/90.);
         double x=110+(3-k)*5.3,y=piano.y()+height(k,t),z=piano.z()+3.6;
@@ -183,11 +199,96 @@ final class Constellations {
         }
         if(age<FLIGHT) return;
         double head=first+(limit-first)*smooth((age-FLIGHT)/(end-note[0]-FLIGHT));
+        double beat=(t-138.222)/Stage.BEAT;
+        double flash=1-smooth(abs(beat-2*round(beat/2))/.21);
+        double angle=switch(k) {
+            case 2 -> .24*sin(2*t)*motion;
+            case 4 -> -2*PI*smooth((t-146.002)/9.10913);
+            default -> 0;
+        };
+        double c=cos(angle),s=sin(angle);
         for(int j=first;j<limit && j<=head;j++) {
-            double px=x+1.8*symbols[k*COUNT+j][0],py=y+1.8*symbols[k*COUNT+j][1];
+            double dx=symbols[k*COUNT+j][0],dy=symbols[k*COUNT+j][1];
+            double px=x+1.8*(dx*c-dy*s),py=y+1.8*(dx*s+dy*c);
+            double shine=0;
+            switch(k) {
+                case 0 -> shine=1-smooth(abs(dx+dy-4*sin(2*t))/.52);
+                case 1 -> {
+                    double tip=motion*smooth((dy+.94)/1.98);
+                    px+=tip*(.32*sin(7*t-3*dy)+.13*sin(11*t+4*dx));
+                    py+=tip*.25*sin(6*t-2*dy);
+                    shine=.45+.42*sin(6*t-4*dy);
+                }
+                case 2 -> shine=pow(abs(dy),4)*(.5+.5*sin(5*t+dx*6));
+                case 3 -> shine=flash*(stroke==2?.48:1);
+                case 4 -> shine=.4+.4*sin(t*4-j*.09);
+                case 5 -> {
+                    if(stroke<2) {
+                        double orbit=(j-first)/70.-(stroke==0?1:-1)*beat/2;
+                        shine=1-smooth(abs(orbit-rint(orbit))/.105);
+                    }
+                }
+                case 6 -> {
+                    shine=.5+.5*cos(PI*beat);
+                    py+=motion*dy*.11*shine;
+                }
+            }
+            shine*=motion;
             double opacity=.86+.13*cos(5*t+(k*COUNT+j));
-            p.dot(px,py,z,.079,color,opacity);
+            p.dot(px,py,z,.079+.043*shine,tint(color,0xfff7db,.64*shine),opacity);
             if(j==(int)head) p.sprite(Sprite.STAR,px,py,z,.37,color,1-settle);
+        }
+    }
+
+    // 轮廓以外只给火、冰、雷、风和虚数留少量带方向的余光。
+    private static void wisps(Points p,double t,int k,Piano piano,double motion) {
+        double x=110+(3-k)*5.3,y=piano.y()+height(k,t),z=piano.z()+3.6;
+        if(k==0 || k==5) return;
+        if(k==6) {
+            p.sprite(Sprite.STAR,x,y,z,.39+.16*sin(t*4),0xffdf89,.85*motion);
+            return;
+        }
+        if(k==3) {
+            double beat=(t-138.222)/(2*Stage.BEAT);
+            double pulse=motion*(1-smooth(abs(beat-rint(beat))/.115));
+            if(pulse==0) return;
+            for(int side:new int[]{-1,1}) for(int i=0;i<28;i++) {
+                double u=i/28.,a=PI*4*u;
+                double jag=.21*sin(a)+.12*sin(2*a)*cos(rint(beat));
+                p.dot(x+side*(1.06+1.32*u),y+side*(.3+.65*u+jag),z,.061,0xefafff,pulse*(1-u));
+            }
+            return;
+        }
+        for(int i=0;i<36;i++) {
+            double seed=i*2.399963;
+            double age=t*(k==2?.51:.82)+i*.618034,u=age-floor(age);
+            double alpha=motion*sin(PI*u);
+            if(k==1) {
+                // 两束交错的火线沿外缘向上卷，拖尾随高度收细。
+                if(i<6) {
+                    double cycle=t*.86+i/6.,head=cycle-floor(cycle);
+                    for(int j=0;j<18;j++) {
+                        double v=head-j*.008;
+                        if(v<=0) break;
+                        double a=i*PI+v*4.8,r=1.76-.86*v*v;
+                        p.dot(x+r*cos(a),y-1.27+3.76*v,z+.82*sin(a),
+                              .076-.0026*j,j<4?0xffdc87:0xff7031,motion*sin(PI*v)*(1-j/18.));
+                    }
+                    continue;
+                }
+                double a=seed+4*u;
+                p.dot(x+(1.54-.76*u)*cos(a),y-1.12+u*(3.6+.61*sin(seed)),z+.76*sin(a),
+                      .075-.03*u,0xffae58,alpha);
+            } else if(k==2) {
+                double a=seed+.22*u;
+                p.dot(x+(1.43+.95*u)*cos(a),y+(1.43+.95*u)*sin(a)-.52*u,z,.048,0xbdefff,.79*alpha);
+            } else {
+                double a=seed-3*u;
+                for(int j=0;j<5;j++) {
+                    double b=a+.041*j,r=1.36+.84*u;
+                    p.dot(x+r*cos(b)-.42*u,y+r*sin(b),z,.048,0x8bffdc,alpha*(1-j*.18));
+                }
+            }
         }
     }
 }
