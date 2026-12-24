@@ -1,5 +1,5 @@
 """露天乐台。皮肤按纤细版展开，乐器色板借用头部左上角空白区。"""
-from math import sin, cos, pi, atan2, hypot, degrees, exp
+from math import sin, cos, pi, atan2, hypot, degrees, exp, acos, radians
 import json
 import pianist as player
 import props
@@ -85,6 +85,28 @@ def percussion(times,hit):
         box(.21*cos(i*pi/4),.21*sin(i*pi/4),.055,.056,.056,.05,3,props.bones[frame])
 
 
+def pipe_point(side,u):
+    # 头部局部坐标，双簧片在脸部最下排中央并拢，向外分开。
+    return side*(.014+.405*u),.064-.94*u,4*U+.55*u
+
+
+def pipe_arm(side,nod,turn):
+    # 与 StageProp 同序旋转握点，用掌心到肘部的距离反解肘角。
+    x,y,z=pipe_point(side,.42-.05*side)
+    a,b=radians(nod),radians(turn)
+    y,z=y*cos(a)-z*sin(a),y*sin(a)+z*cos(a)
+    x,z=x*cos(b)+z*sin(b),z*cos(b)-x*sin(b)
+    x-=side*5.5*U
+    y+=12*U-.78
+    reach=hypot(x,z)
+    upper=player.LENGTH
+    lower=upper-player.PALM/2
+    d=hypot(reach,y)
+    bend=acos((d*d-upper*upper-lower*lower)/(2*upper*lower))
+    shoulder=atan2(reach,-y)-atan2(lower*sin(bend),upper+lower*cos(bend))
+    return degrees(shoulder),degrees(atan2(x,z)),degrees(bend)
+
+
 def build(role,base,scheme):
     props.start()
     # 复用既有衣装，另配舞台发色与虹膜。
@@ -105,7 +127,9 @@ def build(role,base,scheme):
         props.bone(0,keys=[[0,0,-52,0]])
         seat=len(props.bones)-1
     torso=player.limb(seat,(0,hip,0),[[t,3+2*hit(t),3*sin(2*t+phase),2*sin(3.53*t+phase)] for t in times],'body',center=12)
-    head=player.limb(torso,(0,12*U,0),[[t,6+4*hit(t),(22 if harp else 0)+6*sin(t+phase),2*cos(3*t)] for t in times],'head',center=8)
+    head_keys=[[t,3+1.6*hit(t),3*sin(t+phase),0] if pipe else
+               [t,6+4*hit(t),(22 if harp else 0)+6*sin(t+phase),2*cos(3*t)] for t in times]
+    head=player.limb(torso,(0,12*U,0),head_keys,'head',center=8)
     if harp:
         box(0,.34,0,.19,.65,.19,0)
         box(0,.48,0,.72,.12,.57,1)
@@ -124,11 +148,13 @@ def build(role,base,scheme):
     elif drum:
         percussion(times,hit)
     elif pipe:
+        box(0,.064,4*U,.108,.034,.012,0,props.bones[head])
         for side in (-1,1):
-            for i in range(10):
-                def at(u):
-                    return (side*(.046+.37*u),1.934-1.09*u,.432+.42*u)
-                rod(at(i/10),at((i+1)/10),.085 if i==9 else .055,3 if i in (0,4,9) else 6)
+            for start,end,width,color in ((0,.065,.023,0),(.065,.11,.041,3),
+                                          (.11,.94,.052,6),(.94,1,.083,3)):
+                rod(pipe_point(side,start),pipe_point(side,end),width,color,head)
+            for u in (.25,.65,.9):
+                rod(pipe_point(side,u),pipe_point(side,u+.012),.059,3,head)
         rod((.21,.56,0),(.36,.82,0),.08,7,head)
     else:
         strings(False)
@@ -145,7 +171,7 @@ def build(role,base,scheme):
         else:
             player.limb(0,(side*2*U,hip,0),None,leg)
         upper,lower=[],[]
-        for t in times:
+        for t,nod,turn,_ in head_keys:
             pulse=hit(t-(.16 if harp and side>0 else 0))
             if harp:
                 a=111+10*side+6*sin(t*3+side)+5*pulse
@@ -154,8 +180,10 @@ def build(role,base,scheme):
                 a=70+13*pulse if side>0 else 73-39*pulse
                 yaw=10 if side>0 else -10
             elif pipe:
-                a=61+side*9+3*pulse
-                yaw=-side*16
+                shoulder,yaw,bend=pipe_arm(side,nod,turn)
+                upper.append([t,-shoulder,yaw,0])
+                lower.append([t,-bend,0,0])
+                continue
             else:
                 a=56+side*6+(-4 if side>0 else 12)*pulse
                 yaw=-8 if side>0 else 35
