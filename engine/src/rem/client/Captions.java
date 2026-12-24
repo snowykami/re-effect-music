@@ -36,7 +36,8 @@ final class Captions {
         } catch(java.io.IOException | IllegalArgumentException e) { return false; }
     }
     // 与主字幕共用纹理槽，署名只占开场歌词之前的留白。
-    boolean title(GuiGraphicsExtractor g,Project.TitleCard card,double t,boolean panel) {
+    boolean title(GuiGraphicsExtractor g,Project.Show show,String track,double t,boolean panel) {
+        var card=show.titleCard(track);
         if(card==null || t<=card.start() || t>=card.end() || !texture(card.png())) return false;
         double alpha=fade((t-card.start())/.55)*fade((card.end()-t)/.55);
         int w=card.width(),h=card.height();
@@ -46,7 +47,7 @@ final class Captions {
         g.pose().translate(g.guiWidth()*.045f,g.guiHeight()*bottom-scale*h).scale(scale);
         if(card.motion()==null)
             g.blit(RenderPipelines.GUI_TEXTURED,id,0,0,0,0,w,h,w,h,(int)(255*alpha)<<24|0xffffff);
-        else new Bookmark(g,id,card).draw(t-card.start(),card.end()-t);
+        else new Bookmark(g,id,card).draw(t-card.start(),card.end()-t,show.titleAccentAge(t));
         g.pose().popMatrix();
         return true;
     }

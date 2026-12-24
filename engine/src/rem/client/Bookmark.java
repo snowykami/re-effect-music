@@ -42,7 +42,7 @@ final class Bookmark {
         g.pose().popMatrix();
     }
 
-    void draw(double age,double left) {
+    void draw(double age,double left,double accentAge) {
         double pulse=.5+.5*sin(3.15*age);
         double pin=ease(age/.24)*ease(left/.19);
         double stem=ease((age-.06)/.46)*ease((left-.09)/.37);
@@ -77,11 +77,18 @@ final class Bookmark {
         double impact=age-1.10;
         double back=ease(impact/.30);
         double show=ease((age-.70)/.22)*ease((left-.32)/.23);
-        ornament(0,80,cx,44+96*drop-27*back,1+.09*pulse+.22*sin(PI*back),show);
-        ornament(80,80,cx-29,92,.58,show*(.55+.45*pulse));
-        ornament(80,80,cx+32,76,.82,show*(1-.45*pulse));
-        ornament(160,160,cx,140,ease(impact/.52),.7*show);
-        ornament(160,160,cx,140,.61*ease((impact-.10)/.48),show);
+        // 主星在琴音起拍时上扬，伴星错相漂浮，余波沿横线向两侧扩散。
+        double floatIn=ease(impact/.36);
+        double beat=ease(accentAge/.085)*(1-ease((accentAge-.085)/.40))*floatIn;
+        double drift=sin(4.1*impact)*floatIn;
+        double starY=44+96*drop-27*back-5*drift-10*beat;
+        ornament(0,80,cx,starY,1+.09*pulse+.22*sin(PI*back)+.23*beat,show);
+        ornament(80,80,cx-30-5*drift,92+7*drift-4*beat,.58+.24*beat,show*(.55+.45*pulse));
+        ornament(80,80,cx+32+5*drift,76-6*drift-5*beat,.82+.13*drift,show*(1-.45*pulse));
+        ornament(160,160,cx,140,(.91+.09*drift)*ease(impact/.52),.69*show);
+        ornament(160,160,cx,140,(.57-.08*drift)*ease((impact-.10)/.48),show);
+        double wave=ease(accentAge/.64);
+        ornament(160,160,cx,140,.18+1.19*wave,show*floatIn*ease(accentAge/.05)*(1-wave));
         ornament(320,40,cx,140,1,show*ease(impact/.08));
 
         for(int i=0;i<layout.rows().length;i++) {

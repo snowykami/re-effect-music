@@ -32,6 +32,16 @@ public final class Cyrene implements Project {
             if(LAB || titleCards==null) return null;
             return titleCards.getOrDefault(track==null?"piano":track,titleCards.get("piano"));
         }
+        @Override public double titleAccentAge(double seconds) {
+            // 只取每簇琴音的首个起音，装饰音与和弦共用一次水纹。
+            double previous=Double.NEGATIVE_INFINITY, accent=previous;
+            for(var note:notes) {
+                if(note[0]>seconds) break;
+                if(note[0]-previous>.32) accent=note[0];
+                previous=note[0];
+            }
+            return seconds-accent;
+        }
         public boolean alternateCaptions() { return true; }
         private String language(String track) {
             return languages==null || track==null ? "zh" : languages.getOrDefault(track,"zh");

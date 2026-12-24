@@ -32,6 +32,8 @@ public interface Project {
         default int modelLightFloor() { return -1; }
         default Preload preload() { return null; }
         default Transition[] transitions() { return null; }
+        /** 距上一个片头重音的秒数。没有重音时只播放书签自身动画。 */
+        default double titleAccentAge(double seconds) { return Double.POSITIVE_INFINITY; }
         default TitleCard titleCard(String track) { return null; }
         default Caption[] captions() { return null; }
         default Caption[] secondaryCaptions() { return null; }
