@@ -8,6 +8,8 @@
 
 # 分镜和预览
 
+制作或审阅歌词分镜、逐字特效和多语字幕时，参考公共技能 [rem-lyric-direction](.agents/skills/rem-lyric-direction/SKILL.md)。委托审片时可将其中的判断准则随分镜说明提供给审片者。
+
 分镜、运镜、歌词、特效和试听的后续预览统一使用 Minecraft Java 客户端与 REM 导演模式。每次调整都要在 MC 核对受影响的时间段。构建、测试和启动见 docs/director.md。Remotion 保留作历史参考和后期工具，不再作为预览或验收入口。
 
 发音特效以 MIDI 起音为触发时刻。按飞行时间倒推入场，音头触物或穿过弱化的判定线时才给出命中反馈。检查切点前后的音画同步，详见 docs/director.md。
