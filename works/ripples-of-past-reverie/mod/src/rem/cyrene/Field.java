@@ -75,6 +75,7 @@ final class Field {
             double x,y,z,fade;
             int tint;
             if(a<0) {
+                if(age>=0) continue;
                 double u=1+a/FALL;
                 x=WISH.x+(Wishes.TIP_X-WISH.x)*(1-u)-1.8*sin(PI*u);
                 y=TOP+(Wishes.TIP_Y-TOP)*(1-u*u);
@@ -82,21 +83,24 @@ final class Field {
                 fade=Cyrene.Score.smooth(u*12)*Cyrene.Score.smooth(1-f);
                 tint=0xffb8d8;
             } else {
-                double u=a/length;
-                x=WISH.x+17*u-2.8*sin(PI*u);
+                // 落星熄灭，留十二帧涟漪，再从麦穗抽出新星。
+                if(a<.2*SPEED) continue;
+                a-=.2*SPEED;
+                double u=a/(length-.2*SPEED);
+                x=WISH.x+18*u+1.6*sin(PI*u);
                 y=TOP+34*u*(.64+.36*u);
                 z=WISH.z+9*u;
                 // 逆行星在切向水道前收光，延音长度仍以原曲为准。
-                fade=Cyrene.Score.smooth((length+.4-a/SPEED)/.62);
+                fade=Cyrene.Score.smooth((length+.69-a/SPEED)/.62);
                 tint=j<12?0xfff6cf:0xffce82;
             }
             double alpha=power*fade*(1-f)*(1-f);
             if(j==0) {
-                double size=a<0?.52:1.23+.34*exp(-5*a);
+                double size=a<0?.52:.86+.19*exp(-5*a);
                 p.sprite(Sprite.HALO,x,y,z,2.4*size,tint,alpha*.52);
                 p.sprite(Sprite.STAR,x,y,z,size,tint,alpha);
             }
-            p.sprite(Sprite.CORE,x,y,z,(a<0?.14:.27)*(1-.69*f),tint,alpha);
+            p.sprite(Sprite.CORE,x,y,z,(a<0?.14:.17)*(1-.69*f),tint,alpha);
             if(a>0 && j%3==0)
                 p.dot(x+.64*f*sin(j*2.4),y-.6*f,z+.45*f*cos(j*2.4),.073,0xffe4ad,alpha*.72);
         }
@@ -117,14 +121,14 @@ final class Field {
         }
         if(age<0) return;
         if(hit==WISH && age<1.5) {
-            double radius=4.8*age;
+            double radius=.32+4.8*age;
             for(int i=0;i<156;i++) {
                 double angle=2*PI*i/156;
                 p.dot(hit.x+radius*cos(angle),TOP+.06,hit.z+radius*sin(angle),
                       .082,0xffb8d8,power*(1-age/1.5));
             }
         }
-        if(age<.7) {
+        if(hit!=WISH && age<.7) {
             p.sprite(Sprite.STAR,hit.x,TOP,hit.z,.84,0xffedb2,power*exp(-6*age));
             p.sprite(Sprite.HALO,hit.x,TOP,hit.z,1.2+age,0xffd68e,.55*power*exp(-5*age));
         }

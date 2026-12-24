@@ -81,12 +81,12 @@ def station():
         box(x,y,z,w+.06,h+.06,.08,0)
         props.quad(props.root,[(x-w/2,y+h+.03,z+.042),(x-w/2,y+.03,z+.042),
             (x+w/2,y+.03,z+.042),(x+w/2,y+h+.03,z+.042)],(u/8,v/8,r/8,b/8))
-    label(22,20,'天气  /  晴朗',36,7)
-    label(22,84,'夜空     →     晨曦',31,5)
-    label(427,20,'粒子编排',35,7)
+    label(22,20,'天气  /  晴朗',31,3)
+    draw.text((20,68),'夜空  →  晨曦',font=book_face(False,49),fill='#ffdf91',anchor='lt')
+    label(427,20,'粒子编排',31,3)
     for i,line in enumerate(['onBeat {','   stars.emit()','   sky.dawn()','}']):
         draw.text((428,70+i*39),line,font=book_face(True,29),fill=colors[4 if i%2 else 6])
-    label(21,286,'演出时间轴   /   四重奏         01:27  →  01:31',30,7)
+    label(21,286,'演出时间轴   /   四重奏         01:26  →  01:31',30,7)
     for i in range(3):
         for j in range(16):
             x=21+j*47

@@ -77,6 +77,7 @@ final class Stage {
         var piano=Piano.at(t);
         if(t>=130.667 && t<172) {
             piano.stardust(p,t);
+            Constellations.prelude(p,t,piano,notes);
             if(t>=166.666687) Constellations.depart(p,t,stars[1].points(),flock);
             else if(t>=138) Constellations.rise(p,t,notes,piano,stars,strokes);
             // 星带随拍点呼吸，留出中央的琴键落音区。
@@ -95,11 +96,12 @@ final class Stage {
             Origins.draw(p,t);
             Bloom.draw(p,t);
             Candle.draw(p,t);
+            double quiet=Cyrene.Score.smooth((t-92.55)/.45)*Cyrene.Score.smooth((99.5-t)/.5);
             for(int i=0;i<=300;i++) {
                 double u=i/300.,x=115.5+10*(2*u-1);
                 double wave=sin(u*PI*2-t*PI/(4*BEAT));
                 for(int line=-2;line<=2;line++)
-                    p.dot(x,9.5+lift+line*.29+.46*wave,rail+10+3*wave,.043,0xffdda2,(.44-.3*story)*sin(PI*u));
+                    p.dot(x,9.5+lift+line*.29+.46*wave,rail+10+3*wave,.043,0xffdda2,(.44-.3*story)*sin(PI*u)*(1-.32*quiet*Cyrene.Score.smooth((5-abs(x-115.5))/2)));
             }
         }
         for(var n:notes) {

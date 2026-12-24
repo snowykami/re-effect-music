@@ -80,7 +80,7 @@ final class Pages {
             double ny=sin(roll)*sin(yaw)*sin(pitch)+cos(roll)*cos(pitch);
             double nz=cos(yaw)*sin(pitch);
             double fan=smooth(age/.86);
-            double u=1.04+fan*(side*.98-.71)+1.12*sin(.81*y+age*2.2+phase)-vx;
+            double u=1.04+fan*(side*.86-2.35)+1.12*sin(.81*y+age*2.2+phase)-vx;
             double v=4.35+.7*cos(x*.8+z*.4+age*2.7+phase)-vy;
             double w=.65+.9*cos(1.53*age+phase)-vz;
             double normal=u*nx+v*ny+w*nz;

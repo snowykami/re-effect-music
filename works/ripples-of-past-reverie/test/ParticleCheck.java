@@ -9,6 +9,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private long hash;
     private int count, starPlane, outlines;
     private int contacts, melody, bass, plucks;
+    private int wishHead, ring, streams;
     private double diary;
     private int letters;
     private long positions, face, locks;
@@ -18,6 +19,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         hash=hash*31+Double.doubleToLongBits(value);
     }
     public void dot(double x,double y,double z,double size,int color,double opacity) {
+        if(color==0xffb8d8 && Math.abs(y-11.1)<1e-6 && opacity>0) ring++;
         if(Math.abs(z-275.6)<1e-7 && opacity>.1) {
             starPlane++;
             long xy=31*Double.doubleToLongBits(x)+Double.doubleToLongBits(y);
@@ -31,6 +33,10 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         if(++count>Project.MAX_POINTS) throw new AssertionError("超出单帧粒子预算");
     }
     public void sprite(Sprite type,double x,double y,double z,double r,int rgb,double alpha) {
+        if(type==Sprite.STAR && alpha>0) {
+            if(rgb==0xffb8d8 || rgb==0xfff6cf) wishHead=rgb;
+            if(y>90 && (rgb==0xff96bd || rgb==0x89efff)) streams++;
+        }
         if(type==Sprite.STAR && rgb==0xfff0cf && alpha>.9999) plucks++;
         if(type==Sprite.STAR && alpha>.9999 && Math.abs(y-11.409)<1e-6) contacts++;
         if(type==Sprite.CORE && alpha>0) {
@@ -62,6 +68,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     }
     private long sample(Project.Show show,int i,String track) {
         var frame=Frame.at(i,60);
+        wishHead=ring=streams=0;
         letters=0; positions=face=locks=0;
         hash=show.camera(frame.seconds()).hashCode();
         count=starPlane=outlines=0;
@@ -191,6 +198,20 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             if(face==0 || face!=probe.face || locks==probe.locks)
                 throw new AssertionError("发束应随风移动，脸、发饰和书页保持稳定 "+i);
             locks=probe.locks;
+        }
+        // 触麦后的十二帧只留涟漪，随后逆飞星才出现。
+        int hit=(int)Math.ceil(72.888898*60);
+        probe.sample(show,hit-1);
+        if(probe.wishHead!=0xffb8d8) throw new AssertionError("缺少下落星核");
+        for(int i=hit;i<hit+12;i++) {
+            probe.sample(show,i);
+            if(probe.wishHead!=0 || probe.ring==0) throw new AssertionError("逆飞前未留出涟漪 "+i);
+        }
+        probe.sample(show,hit+12);
+        if(probe.wishHead!=0xfff6cf) throw new AssertionError("逆飞星起飞延迟");
+        for(int i=136*60;i<Math.ceil(138.222*60);i++) {
+            probe.sample(show,i);
+            if(probe.streams!=2) throw new AssertionError("星图起笔前星尘断流 "+i);
         }
         probe.checkMusic(show);
         probe.checkSeats(show);

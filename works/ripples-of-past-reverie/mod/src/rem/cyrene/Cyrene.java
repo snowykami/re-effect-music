@@ -32,6 +32,9 @@ public final class Cyrene implements Project {
             return languages!=null && "en".equals(languages.get(track));
         }
         public float captionScale() { return 1.12f; }
+        public double captionShade(double t) {
+            return .34*smooth((t-21.333)/.28)*smooth((27.111-t)/.28);
+        }
         public double[] chapters() { return Arrays.stream(sections).mapToDouble(s -> Double.parseDouble(s[0])).toArray(); }
         public String chapterName(int index) { return sections[index][1]; }
         public String trackName(int index) { return trackNames.get(audioTracks[index]); }

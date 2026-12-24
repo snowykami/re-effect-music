@@ -145,6 +145,30 @@ final class Constellations {
         }
     }
 
+    // 翻页余光沿两条交错弧线回落，前端与第一笔共用琴键和起音。
+    static void prelude(Points p,double t,Piano piano,double[][] notes) {
+        if(t<133.8 || t>138.95) return;
+        for(double[] n:notes) {
+            if(round(n[0]*1000)!=CUES[0][0]) continue;
+            double target=piano.keyX((int)n[1]);
+            for(int side=-1;side<=1;side+=2) for(int i=0;i<240;i++) {
+                double lag=i/240., time=t-lag*.72;
+                double u=(time-133.8)/(n[0]-133.8);
+                u=u*(.48+.52*u);
+                if(u<=0 || u>=1) continue;
+                double angle=2*PI*u+.35*side, dust=lag*lag;
+                double x=target+(1-u)*(piano.x()-target+side*12*cos(angle)+dust*sin(i*2.4));
+                double y=piano.y()+(1-u)*(10+side*2.6*sin(angle)+dust*cos(i*4.1));
+                double z=piano.z()-1.4+side*3*sin(PI*u);
+                double gain=smooth((time-133.8)/.68)*(1-lag)*smooth((n[0]-time)/.14);
+                int color=side>0?Stage.PINK:Stage.ICE;
+                p.dot(x,y,z,.065+.019*cos(i*3),color,.82*gain);
+                if(i==0) p.sprite(Sprite.STAR,x,y,z,.32,color,gain);
+            }
+            return;
+        }
+    }
+
     static void rise(Points p,double t,double[][] notes,Piano piano,Morph.Key[] stars,double[] strokes) {
         if(t>=stars[0].time()) {
             scatter(p,t,stars,strokes);

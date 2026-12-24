@@ -7,6 +7,7 @@ import static java.lang.Math.*;
 
 /** 以乐台中心为原点，观众沿 -Z 望向舞台。 */
 final class Ensemble {
+    private static final double REVEAL=86.444;
     static final double X=44.5,Y=9,Z=-62;
     static boolean active(double t) { return t>=80 && t<90.667; }
     private static final int[] INK={0x83eeff,0xffabd9,0xffd584,0x9cbaff};
@@ -27,16 +28,16 @@ final class Ensemble {
         return Cyrene.Score.smooth((t-89.333)/1.111);
     }
     static void models(Models m,double t) {
-        if(t>=87.111) {
+        if(t>=REVEAL) {
             m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,0);
-            m.prop("rem_cyrene:meters",X,Y,Z+9.5,0,0,0,1,t-87.111);
+            m.prop("rem_cyrene:meters",X,Y,Z+9.5,0,0,0,1,t-REVEAL);
             m.prop("rem_cyrene:luna",X+.75,Y,Z+11.2,0,180,0,1,t);
             double push=dawn(t);
             commandRail(m,X-2.54,Z+10.22,1,push);
             commandRail(m,X+2.68,Z+13.41,-1,push);
             m.luminous("gold_block",X+.191,Y+1.18,Z+10.65-.39*push,.26,.075,.095,0,.5);
             // 屏幕上的游标与本小节同步。
-            m.luminous("sea_lantern",X-2.02+1.95*(t-87.111)/3.556,Y+1.56,Z+9.94,.013,.40,.012,0,.9);
+            m.luminous("sea_lantern",X-2.02+1.95*(t-REVEAL)/(90.667-REVEAL),Y+1.56,Z+9.94,.013,.40,.012,0,.9);
         }
         // 沿台口镶两道金边，中间嵌青色菱形纹。
         for(int i=0;i<2;i++)
@@ -53,7 +54,7 @@ final class Ensemble {
     }
 
     static void draw(Points p,double t,double[][] notes) {
-        if(t>=87.111) {
+        if(t>=REVEAL) {
             double push=dawn(t);
             for(int j=0;j<7*11;j++) {
                 int i=j%7;
@@ -61,6 +62,16 @@ final class Ensemble {
                 p.dot(X-3.38+i*1.19,Y+.35+.29*(j/7),Z+13.86,.016,0x70efed,power);
             }
             p.sprite(Sprite.HALO,X+.24,Y+1.19,Z+10.69-.39*push,.09+.058*push,0xffcb77,.26+.18*push);
+            // 推杆到顶前，金光依次越过窗沿与脸侧。
+            if(t>89.94) {
+                double light=Cyrene.Score.smooth((t-89.94)/.42);
+                p.sprite(Sprite.HALO,X+.28,Y+1.23,Z+10.31,.19+.32*light,0xffbf61,.54*light);
+                for(int i=0;i<15;i++) {
+                    double u=i/14.;
+                    p.sprite(Sprite.HALO,X+.32-2*u,Y+1.19,Z+9.68,.26,0xffd391,.32*Cyrene.Score.smooth(2*light-u));
+                }
+                p.sprite(Sprite.HALO,X-.38,Y+1.82,Z+10.32,.42,0xffd590,.12*light*light);
+            }
             if(push>0) for(int j=0;j<44;j++) {
                 double u=j/44.,a=push-u*.5;
                 if(a>0) p.dot(X+.24-u*.8,Y+1.18+u*u*.86,Z+10.69-.39*push-.31*u,.021,0xffdc92,sin(PI*a));

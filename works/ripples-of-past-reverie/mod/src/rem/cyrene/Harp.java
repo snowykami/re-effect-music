@@ -56,7 +56,7 @@ final class Harp {
 
     static void draw(Points p,double t,double[][] notes){
         double elapsed=t-START, fade=smooth(elapsed/.17)*smooth((END-t)/.38);
-        frame(dust(p,elapsed),t,fade);
+        frame(dust(p,elapsed),t,fade*(1-.4*smooth((t-125.5)/.85)));
         if(elapsed<.48) return;
         for(int i=0;i<PITCH.length;i++){
             double u=(i+1.)/(PITCH.length+1), x=x(u), z=z(u), base=board(u), len=neck(u)-base;
