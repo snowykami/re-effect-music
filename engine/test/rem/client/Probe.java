@@ -250,15 +250,31 @@ public class Probe implements ClientModInitializer {
                     if(stress.reused()!=0) throw new AssertionError("continuous redraw");
                     stress.finish();
                     stress.clear();
+                    key(InputConstants.KEY_C);
+                    if(!Director.active.free) throw new AssertionError("enter free");
+                    m.player.snapTo(12.5,88.0,-34.25,135f,-20f);
+                    key(InputConstants.KEY_C);
+                    if(Director.active.free) throw new AssertionError("leave free");
+                    m.player.snapTo(0,120,0,0f,0f);
                     key(InputConstants.KEY_X);
                     if(Director.active!=null) throw new AssertionError("exit");
+                    if(Math.abs(m.player.getX()-12.5)>1e-4 || Math.abs(m.player.getY()-88.0)>1e-4
+                       || Math.abs(m.player.getZ()+34.25)>1e-4 || Math.abs(m.player.getYRot()-135f)>1e-2f
+                       || Math.abs(m.player.getXRot()+20f)>1e-2f)
+                        throw new AssertionError("restore spectator on exit");
                     // 手动选过 mix，后续脚本切回钢琴不应覆盖偏好。
+                    m.player.snapTo(0,120,0,0f,0f);
                     key(InputConstants.KEY_I);
                     var reopened=Director.active;
                     if(reopened.stats.particles()!=0 || reopened.stats.activations()!=0)
                         throw new AssertionError("particle reset");
                     if(reopened.track!=2 || reopened.clock.speed()!=1 || !reopened.effects || reopened.free)
                         throw new AssertionError("restore track only");
+                    reopened.waiting=false;
+                    key(InputConstants.KEY_C);
+                    if(!reopened.free || Math.abs(m.player.getX()-12.5)>1e-4
+                       || Math.abs(m.player.getZ()+34.25)>1e-4 || Math.abs(m.player.getYRot()-135f)>1e-2f)
+                        throw new AssertionError("restore spectator on reopen");
                     for(int i=2;i<reopened.tracks.length;i++) key(InputConstants.KEY_M);
                     key(InputConstants.KEY_X);
                     key(InputConstants.KEY_I);

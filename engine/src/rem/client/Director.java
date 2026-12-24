@@ -147,8 +147,16 @@ public final class Director {
             seek(t+(k==KEY_LEFT?-1:1)/60.);
         } else if(k==KEY_C) {
             if(waiting) return true;
-            free=!free;
-            if(!free) seek(t);
+            if(free) {
+                recordSpectator(true);
+                free=false;
+                seek(t);
+            } else {
+                free=true;
+                if(spectator==null && mc.player!=null)
+                    spectator=new SpectatorPose(pose.x(),pose.y()-mc.player.getEyeHeight(),pose.z(),pose.yaw(),pose.pitch());
+                restoreSpectator(true);
+            }
         } else if(k==KEY_P) effects=!effects;
         else if(k==KEY_M) {
             int next=track+1;
@@ -193,7 +201,45 @@ public final class Director {
         }
         return false;
     }
-    private final Path preference;
+    private final Path preference, spectatorFile;
+    private SpectatorPose spectator, savedSpectator;
+    private int spectatorTicks;
+    private SpectatorPose initialSpectator(Minecraft m) {
+        var current=SpectatorPose.from(m.player);
+        var pre=show.preload();
+        if(pre!=null) {
+            double dx=current.x()-(pre.chunkX()*16+8), dy=current.y()-64, dz=current.z()-(pre.chunkZ()*16+8);
+            if(dx*dx+dy*dy+dz*dz<1) return null;
+        }
+        return current;
+    }
+    private void recordSpectator(boolean flush) {
+        if(EXPORTING || mc.player==null) return;
+        spectator=SpectatorPose.from(mc.player);
+        if(flush) {
+            spectatorTicks=0;
+            if(!spectator.near(savedSpectator)) {
+                spectator.save(spectatorFile);
+                savedSpectator=spectator;
+            }
+        }
+    }
+    private void restoreSpectator(boolean whileFree) {
+        if(EXPORTING || spectator==null || mc.player==null) return;
+        var target=spectator;
+        mc.player.snapTo(target.x(),target.y(),target.z(),target.yaw(),target.pitch());
+        mc.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        var server=mc.getSingleplayerServer();
+        if(server==null) return;
+        var id=mc.player.getUUID();
+        server.execute(()->{
+            if(whileFree ? (active!=this || !free) : active!=null) return;
+            var player=server.getPlayerList().getPlayer(id);
+            if(player!=null && player.isSpectator() && player.level()==server.overworld())
+                player.teleportTo(server.overworld(),target.x(),target.y(),target.z(),
+                    java.util.Set.of(),target.yaw(),target.pitch(),true);
+        });
+    }
     private void restoreTrack() {
         if(EXPORTING) return;
         int index=TrackPreference.load(preference,tracks);
@@ -205,7 +251,9 @@ public final class Director {
         level=m.level;
         skyClock=level.clockManager().getInstance(level.registryAccess().getOrThrow(net.minecraft.world.clock.WorldClocks.OVERWORLD));
         this.project=project;
-        preference=m.gameDirectory.toPath().resolve("config/rem").resolve(project.id()+".track");
+        var remConfig=m.gameDirectory.toPath().resolve("config/rem");
+        preference=remConfig.resolve(project.id()+".track");
+        spectatorFile=remConfig.resolve(project.id()+".spectator");
         var defaultRoot=m.gameDirectory.toPath().resolve("rem");
         folder=Path.of(System.getProperty("rem.dataRoot",defaultRoot.toString())).resolve(project.id());
         live=new LiveData(this);
@@ -216,6 +264,10 @@ public final class Director {
         clock=new Transport(show.duration(),System::nanoTime);
         dots=new Dots(m);
         pose=show.camera(0);
+        if(!EXPORTING) {
+            savedSpectator=SpectatorPose.load(spectatorFile);
+            spectator=savedSpectator!=null ? savedSpectator : initialSpectator(m);
+        }
     }
     private String visualTrack() {
         return EXPORTING ? EXPORT_TRACK : (track<0 ? "" : tracks[track]);
@@ -295,6 +347,7 @@ public final class Director {
         if(!EXPORTING) live.tick();
         if(free) {
             plannedShow=null;
+            if(!EXPORTING) recordSpectator(++spectatorTicks>=20);
             return;
         }
         int distance=mc.options.renderDistance().get();
@@ -341,10 +394,13 @@ public final class Director {
     }
     public void close() {
         if(active!=this) return;
+        boolean wasFree=free;
+        if(wasFree) recordSpectator(true);
         transitions.close();
         captions.close();
         secondary.close();
         active=null;
+        if(!wasFree) restoreSpectator(false);
         dots.clear();
         clock.close();
         if(mc.gui.screen() instanceof Panel) mc.gui.setScreen(null);
