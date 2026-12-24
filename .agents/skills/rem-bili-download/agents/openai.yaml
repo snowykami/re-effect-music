@@ -1,0 +1,4 @@
+interface:
+  display_name: "REM B站音视频下载"
+  short_description: "查询 B 站 BV 号简介与分 P，下载 Hi-Res 无损音轨、4K 视频、封面与字幕并校验"
+  default_prompt: "使用 $rem-bili-download 查看目标 BV 号的分 P 与可用音轨规格，并下载所需音视频到当前作品。"

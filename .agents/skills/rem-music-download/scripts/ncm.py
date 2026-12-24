@@ -304,13 +304,16 @@ class NcmClient:
                     raise NcmError(f"ncm-api 服务返回异常状态码 {resp.status}")
                 body = resp.read(10_000_000)
         except urllib.error.HTTPError as exc:
+            code = exc.code
             try:
                 err_payload = json.loads(exc.read(65536).decode("utf-8", "replace"))
                 msg = err_payload.get("msg") or err_payload.get("message") or ""
             except Exception:
                 msg = ""
+            finally:
+                exc.close()
             detail = f"（{msg}）" if msg else ""
-            raise NcmError(f"ncm-api 接口 {route} 返回 HTTP {exc.code}{detail}") from None
+            raise NcmError(f"ncm-api 接口 {route} 返回 HTTP {code}{detail}") from None
         except urllib.error.URLError:
             raise NcmError(
                 f"无法连接 ncm-api-enhanced 服务（{self.api_url}），请确认本机服务已启动"
@@ -359,7 +362,9 @@ class NcmClient:
                             raise NcmError("下载体积超出上限，已中止")
                         out_file.write(chunk)
         except urllib.error.HTTPError as exc:
-            raise NcmError(f"媒体资源下载失败（HTTP {exc.code}）") from None
+            code = exc.code
+            exc.close()
+            raise NcmError(f"媒体资源下载失败（HTTP {code}）") from None
         except urllib.error.URLError:
             raise NcmError("媒体资源下载连接失败，请检查网络连通性") from None
 
