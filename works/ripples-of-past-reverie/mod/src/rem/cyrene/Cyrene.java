@@ -40,7 +40,13 @@ public final class Cyrene implements Project {
         }
         public float captionScale() { return 1.12f; }
         public double captionShade(double t) {
-            return .34*smooth((t-21.333)/.28)*smooth((27.111-t)/.28);
+            // 只在浅色琴键、翻页、草地和舞台亮阶经过字幕时压暗下缘。
+            return .34*shadeWindow(t,21.333,27.111)+.29*shadeWindow(t,28.8,34.6)
+                    +.21*shadeWindow(t,53,59)+.25*shadeWindow(t,79.55,81.15)
+                    +.32*shadeWindow(t,130.28,131.15);
+        }
+        private static double shadeWindow(double t,double start,double end) {
+            return smooth((t-start)/.28)*smooth((end-t)/.28);
         }
         public Map<String,Double> viewpoints() {
             return Map.of("椅子圈",35.0,"麦田",59.0,"逆飞星",74.0,"四重奏",84.0,"中控室",88.2,
@@ -86,7 +92,7 @@ public final class Cyrene implements Project {
         public Transition[] transitions() {
             if(LAB) return new Transition[]{new Transition(3,.42,Wipe.DUSK)};
             return java.util.stream.Stream.concat(Arrays.stream(keys).filter(k->k.wipe!=null)
-                .map(k->new Transition(k.t,k.wipe==Wipe.PAGE?.25:.36,k.wipe)),
+                .map(k->new Transition(k.t,k.wipe==Wipe.PAGE?.31:.36,k.wipe)),
                 java.util.stream.Stream.of(new Transition(duration,1.65,Wipe.FADE))).toArray(Transition[]::new);
         }
         // 连续镜头共用两侧速度的调和平均；换向、转场或端点收至零，避免过冲。
@@ -143,11 +149,13 @@ public final class Cyrene implements Project {
         }
 
         public void draw(Frame frame, Points points, String track) {
-            draw(frame,points);
             double t=frame.seconds();
-            if(LAB || words==null || languages==null || t<90 || t>=111) return;
-            var line=lettering.get(language(track));
-            if(line!=null) line.draw(points,frame);
+            // 字粒优先复用池首已入队的槽，避免海面和云带扩容时末尾笔画延迟出现。
+            if(!LAB && words!=null && languages!=null && t>=90 && t<111) {
+                var line=lettering.get(language(track));
+                if(line!=null) line.draw(points,frame);
+            }
+            draw(frame,points);
         }
     }
 }

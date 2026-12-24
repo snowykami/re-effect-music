@@ -123,15 +123,19 @@ final class Transitions {
             }
             case PAGE -> {
                 // 弯曲的纸边从右往左掠过，暖色折痕随页边移动。
-                order=.5-.40*x+.08*y+.04*(1-y*y);
-                spread=.54;
+                order=.5-.46*x+.035*y;
+                spread=.76;
                 double fold=x+u*1.55-.19*y-.09*(1-y*y);
                 double seam=1/(1+fold*fold*55);
                 double margin=Math.abs(fold+.40);
                 double filigree=Math.max(0,1-60*Math.min(margin,Math.abs(margin-.038)));
                 double grain=hash((int)((x+1)*W),(int)((y+1)*H));
-                glow=.73-.22*r-.44*seam+.23/(1+100*(fold-.2)*(fold-.2))
-                    -.26*filigree+.04*grain;
+                // 同一张弯曲谱纸上的成组细线，随折痕形变，给近景留下比例线索。
+                double paper=y+.09*fold+.045*seam;
+                double row=paper-.55*Math.rint(paper/.55);
+                double staff=Math.abs(row)<.115 ? Math.max(0,1-95*Math.abs(row-.048*Math.rint(row/.048))) : 0;
+                glow=.68-.17*r-.32*seam+.17/(1+100*(fold-.2)*(fold-.2))
+                    -.29*filigree-.39*staff+.035*grain;
                 ground=0xac674c;
                 edge=0xfff3d1;
             }
@@ -170,12 +174,14 @@ final class Transitions {
                 edge=0x252d4b;
             }
         }
-        // 正向铺开再同向揭开，切点前后保留 6% 的全遮挡时间。
+        // 正向铺开再同向揭开，翻页缩短全遮挡时间。
         double delay=spread*(u<0 ? order : 1-order);
-        double a=Math.clamp((1-Math.abs(u)-delay)/(.94-spread),0,1);
+        double cover=style==Wipe.PAGE?.99:.94;
+        double a=Math.clamp((1-Math.abs(u)-delay)/(cover-spread),0,1);
         a=a*a*(3-2*a);
         double f=4*a*(1-a);
         if(style==Wipe.FIREFLIES || style==Wipe.STAFF || style==Wipe.PETALS) f*=.06;
+        if(style==Wipe.PAGE) f*=.28;
         if(style==Wipe.RIPPLE) f*=.65+.35*Math.cos(a*15);
         return ((int)Math.round(a*255)<<24) | blend(ground,edge,glow+(1-glow)*f);
     }

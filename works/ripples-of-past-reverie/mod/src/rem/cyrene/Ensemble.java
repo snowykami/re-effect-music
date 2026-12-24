@@ -148,11 +148,12 @@ final class Ensemble {
             if(n[0]<80 || a>1.34) continue;
             if(drum(n)) {
                 voice(p,a,2,.436,1.30,-1.145);
+                if(a<.16) p.sprite(Sprite.CORE,X+.87,Y+.643,Z-.63,.14,INK[2],1-a/.16);
                 // 金色波纹沿鼓皮向外走，抵达鼓圈前消退。
                 if(a<.38) for(int k=0;k<40;k++) {
                     double r=.05+.31*sqrt(a/.38), dx=r*cos(k*PI/20);
                     p.dot(X+.87+.988*dx,Y+.643+r*sin(k*PI/20),Z-.63+.156*dx,
-                          .026,INK[2],1-a/.38);
+                          .034,INK[2],1-a/.38);
                 }
             } else if(n[3]==0 && (n[4]>.26 || n[1]>=72)) {
                 breath(p,n[0],a);

@@ -99,10 +99,10 @@ def panel_text(image, colors, english):
     label(526,277,255,47,'01:26 → 01:31','01:26 → 01:31',32,colors[7])
     label(24,482,483,72,'LUNA / DevOps','LUNA / DevOps',55,colors[4])
     label(24,562,483,50,'舞台控制  ·  REM','Stage Control  ·  REM',31,colors[7])
-    label(12,680,98,56,'粒子负载','Load',24,colors[4])
+    label(20,680,220,56,'粒子负载','Load',36,colors[4])
     panels=[('樱湾','Cherry Bay'),('星夜','Starry Night'),('回放','Replay'),
             ('声场','Sound field'),('区块','Chunks'),('时钟','Clock'),('音符卷帘','Piano roll'),
-            ('烟花时序','Fireworks'),('晨曦切换','Dawn cue')]
+            ('烟花时序','Fireworks'),('晨曦推杆','Dawn fader')]
     for i,(zh,en) in enumerate(panels):
         x,y=panel_origin(i)
         label(x+9,y+3,144,23,zh,en,21,colors[7])
@@ -158,7 +158,7 @@ def station():
     screen(-.5,1.665,.39,1.02,.44,405,0,781,258)
     screen(-1.02,1.115,.39,2.08,.48,0,266,800,453)
     screen(-1.37,2.89,.14,1.33,.36,0,474,531,634)
-    screen(1.20,1.11,.39,1.91,.62,0,663,532,966)
+    screen(.68,1.16,.39,1.15,.62,0,663,532,966)
     box(-1.37,3.31,.137,1.35,.066,.058,2)
     # 复用相册小样做预监画面，动态曲线另由 meters 叠加。
     panels=[]
@@ -288,12 +288,12 @@ def clock_values():
 
 def tick_line(d,index):
     channel,slot=divmod(index//8,33)
-    color=('#6ef6ea','#efb770','#e099d5','#88c6ff')[channel]
+    color=('#6ef6ea','#efb770','#e099d5','#a6dcff')[channel]
     rate=20 if slot==32 else 0 if slot==31 else slot
     phase=index%8/8
     d.text((2,11),'SCRA'[channel],font=ui_face(20,True),fill=color,anchor='lm')
     d.text((190,11),('TPS','TPS','FPS','kHz')[channel],font=ui_face(18,True),fill=color,anchor='rm')
-    end=77 if slot==32 else 100
+    end=77 if slot==32 else 94
     if slot==32:
         d.text((81,11),'REF',font=ui_face(13,True),fill='#abbfdd',anchor='lm')
     for x in range(18,end,12):
@@ -304,7 +304,7 @@ def tick_line(d,index):
     if channel==2:
         # 每个竖条代表一帧，密度按帧率分档。
         for i in range(rate+1):
-            x=18+round((i+phase)*82/rate)
+            x=18+round((i+phase)*(end-18)/rate)
             if x<end:
                 d.line((x,4,x,19),color,2)
     else:
@@ -401,7 +401,7 @@ def meters():
         for row in range(2):
             plot(1.16+1.73*j,1.70+row*1.04,4.156,1.50,.68,j+row*2,True)
     plot(-1.57,1.71,.436,.93,.205,4)
-    plot(1.20,1.17,.436,1.8,.39,5)
+    plot(.68,1.22,.436,1.07,.39,5)
     props.save('meters')
 
 

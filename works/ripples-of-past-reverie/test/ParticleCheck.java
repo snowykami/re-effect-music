@@ -13,6 +13,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private double diary, booth, meters;
     private final java.util.List<Integer> logTimes=new java.util.ArrayList<>();
     private int letters;
+    private double letterX,letterY,letterZ;
     private long positions, face, locks;
 
     private void add(double value) {
@@ -44,6 +45,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         if(type==Sprite.CORE && alpha>0) {
             if(rgb==0xffce80 || rgb==0xffebc9) {
                 letters++;
+                letterX+=x; letterY+=y; letterZ+=z;
                 positions=31*positions+Double.doubleToLongBits(x);
                 positions=31*positions+Double.doubleToLongBits(y);
                 positions=31*positions+Double.doubleToLongBits(z);
@@ -74,7 +76,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private long sample(Project.Show show,int i,String track) {
         var frame=Frame.at(i,60);
         wishHead=ring=streams=goldHalos=0;
-        letters=0; positions=face=locks=0;
+        letters=0; letterX=letterY=letterZ=0; positions=face=locks=0;
         hash=show.camera(frame.seconds()).hashCode();
         count=starPlane=outlines=0;
         logTimes.clear();
@@ -159,10 +161,23 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private void checkWords(Project.Show show,String track) {
         sample(show,92*60,track);
         int particles=letters;
-        for(int i=92*60;i<110*60;i++) {
+        double prevX=0,prevY=0,peakSpeed=0;
+        for(int i=91*60;i<110*60;i++) {
             sample(show,i,track);
             if(letters==0 || letters!=particles) throw new AssertionError("换词时字粒中断 "+track+i);
+            // 检测投影后字群中心的跳变，以每秒画面高度为单位，包含运镜造成的位移。
+            var eye=show.camera(i/60.);
+            double yaw=Math.toRadians(eye.yaw()),pitch=Math.toRadians(eye.pitch());
+            double x=letterX/letters-eye.x(),y=letterY/letters-eye.y(),z=letterZ/letters-eye.z();
+            double forward=z*Math.cos(yaw)-x*Math.sin(yaw);
+            double h=2*(forward*Math.cos(pitch)-y*Math.sin(pitch))*Math.tan(Math.toRadians(eye.fov()/2));
+            double sx=-(x*Math.cos(yaw)+z*Math.sin(yaw))/h;
+            double sy=(y*Math.cos(pitch)+forward*Math.sin(pitch))/h;
+            if(i>91*60) peakSpeed=Math.max(peakSpeed,60*Math.hypot(sx-prevX,sy-prevY));
+            prevX=sx; prevY=sy;
         }
+        System.out.printf("%s 念白字群峰值速度 %.3f 画高/秒%n",track,peakSpeed);
+        if(peakSpeed>.65) throw new AssertionError("换词过快 "+track);
         for(double t:new double[]{91.5,93.5,95.7,97.5,99.3,101,102.6,105.3,107.1}) {
             int frame=(int)Math.round(t*60);
             sample(show,frame,track);
