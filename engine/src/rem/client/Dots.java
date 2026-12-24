@@ -16,7 +16,19 @@ final class Dots implements Project.Points {
     private int used,visible,reused;
     private final org.joml.Vector4f[] lights=new org.joml.Vector4f[16];
     private final org.joml.Vector4f[] colors=new org.joml.Vector4f[lights.length];
-    private static float linear(int value) {
+    final SceneLights scene=new SceneLights();
+    @Override public void pointLight(double x,double y,double z,int rgb,double gain,double radius) {
+        scene.add(x,y,z,rgb,gain,radius,SceneLights.OFF);
+    }
+    @Override public void spotLight(double x,double y,double z,int rgb,double gain,double radius,
+                                    double targetX,double targetY,double targetZ,double halfAngle) {
+        double dx=targetX-x,dy=targetY-y,dz=targetZ-z;
+        double length=Math.hypot(Math.hypot(dx,dy),dz);
+        if(!(length>0 && Double.isFinite(length) && halfAngle>=1 && halfAngle<=90)) return;
+        scene.add(x,y,z,rgb,gain,radius,new org.joml.Vector4f((float)(dx/length),(float)(dy/length),
+                    (float)(dz/length),(float)Math.cos(Math.toRadians(halfAngle))));
+    }
+    static float linear(int value) {
         double c=(value&255)/255.;
         return (float)(c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4));
     }

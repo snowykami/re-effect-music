@@ -108,8 +108,17 @@ final class Ensemble {
     }
 
     static void draw(Points p,double t,double[][] notes) {
+        // 舞台两侧交叉打光，光锥止于台口，避免照亮后面的控制室。
+        for(int side:new int[]{-1,1})
+            p.spotLight(X+side*3.3,Y+4.8,Z+2.8,side<0?0xffd4b1:0xc3e4ff,.78,9,
+                        X-side*.75,Y+1.2,Z,39);
         if(t>=REVEAL) {
             double push=dawn(t);
+            // 主屏与两翼投冷色柔光，推杆推进时暖光沿桌面向上展开。
+            p.pointLight(X+.48,Y+1.78,Z+10.12,0x78e7ff,.34,2.6);
+            for(int side:new int[]{-1,1})
+                p.pointLight(X+side*2.5,Y+2.1,Z+10.42,0x67ffc6,.27,3);
+            p.pointLight(X+.24,Y+1.36,Z+10.69-.39*push,0xffb451,.15+.55*push,1.1+push);
             for(int j=0;j<7*11;j++) {
                 int i=j%7;
                 double power=.5+.44*sin(8*t+j*4.);
@@ -163,6 +172,7 @@ final class Ensemble {
             double a=t-burst(j);
             if(a<0 || a>2.42) continue;
             double x=X+(j%2==0?-1:1)*(3.4+2.5*sin(j*2.4)),y=Y+4.85+.9*sin(j*4.);
+            p.pointLight(x,y,Z-6,INK[j%4],.92*(1-exp(-24*a))*exp(-3*a),17);
             for(int k=0;k<35;k++) {
                 double angle=k*2.4,r=1.94+.46*sin(k*41.);
                 for(int i=0;i<7;i++) {
@@ -236,6 +246,7 @@ final class Ensemble {
 
     private static void voice(Points p,double age,int part,double x,double y,double z) {
         double sign=part<2?-1:1;
+        if(age<.35) p.pointLight(X+x,Y+y+.12,Z+z,INK[part],.42*exp(-9*age),1.35);
         if(age<.35) p.sprite(Sprite.STAR,X+x,Y+y,Z+z,.156,INK[part],1-age/.35);
         for(int j=0;j<16;j++) {
             double u=age-j*.019;

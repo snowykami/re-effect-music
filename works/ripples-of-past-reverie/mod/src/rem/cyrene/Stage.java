@@ -74,6 +74,8 @@ final class Stage {
         if(Ensemble.active(t)) { Ensemble.draw(p,t,notes); return; }
         if(t>=111.111 && t<130.667) Harp.GARDEN.draw(p,t,notes);
         if(t>=117.55 && t<130.667) Pages.draw(p,t,notes);
+        if(t<31.111 || t>=172) for(int side:new int[]{-1,1})
+            p.pointLight(110.5+side*1.29,2.29,-147.92,0xffbf78,.32,1.85);
         if(t<31.111) Opening.draw(p,t);
         if(t>=172) Farewell.draw(p,t,notes);
         if(t>=31.111 && t<50.667) {

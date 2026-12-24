@@ -96,6 +96,7 @@ final class Field {
             }
             double alpha=power*fade*(1-f)*(1-f);
             if(j==0) {
+                p.pointLight(x,y,z,tint,.8*alpha,6);
                 double size=a<0?.52:.86+.19*exp(-5*a);
                 p.sprite(Sprite.HALO,x,y,z,2.4*size,tint,alpha*.52);
                 p.sprite(Sprite.STAR,x,y,z,size,tint,alpha);
@@ -114,12 +115,15 @@ final class Field {
             double x=hit.x-49*lead, y=TOP+34*lead, z=hit.z+7*lead;
             double glow=power*(1-u)*(1-.62*u);
             if(j==0) {
+                p.pointLight(x,y+.42,z,0x88dfff,.84*glow,5);
                 p.sprite(Sprite.HALO,x,y,z,1.42,0x88dfff,.42*glow);
                 p.sprite(Sprite.STAR,x,y,z,.72,0xd3f6ff,glow);
             }
             p.sprite(Sprite.CORE,x,y,z,.19-.13*u,0x8bdfff,glow);
         }
         if(age<0) return;
+        if(age<.85) p.pointLight(hit.x,TOP+.56,hit.z,hit==WISH?0xffb8d8:0xffcd82,
+                                 power*exp(-5*age),5.5);
         if(hit==WISH && age<1.5) {
             double radius=.32+4.8*age;
             for(int i=0;i<156;i++) {

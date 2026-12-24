@@ -2,7 +2,7 @@
 
 import re
 from pathlib import Path
-from stage import sky_assets, select_shader, WATER_LIGHTS, water_glints, water_waves
+from stage import scene_lights, sky_assets, select_shader, WATER_LIGHTS, water_glints, water_waves
 from zipfile import ZipFile, ZIP_DEFLATED
 
 BASE = "BSL_v10.1.10.zip"
@@ -58,6 +58,21 @@ def cloud_clock(data):
         b"vec2 wind = vec2(time, 0.0);", b"vec2 wind = vec2(" + clock + b", 0.0);")
 
 
+def scene_lighting(data):
+    # 在 BSL 原有漫反射之后叠加线性光，保留材质颜色、雾和后续色调映射。
+    header = b"uniform mat4 gbufferModelView"
+    start = data.index(header)
+    data = data[:start] + scene_lights().encode() + data[start:]
+    anchor = b"GetLighting(albedo.rgb,"
+    if data.count(anchor) != 1:
+        raise ValueError("无法唯一定位 BSL 漫反射阶段")
+    pos = data.index(anchor)
+    end = data.index(b";", pos) + 1
+    return (data[:pos] + b"vec3 remBase = albedo.rgb;\n" + data[pos:end] + b"""
+        albedo.rgb += remBase * remStageLight(worldPos + cameraPosition, mat3(gbufferModelViewInverse) * newNormal);
+        """ + data[end:])
+
+
 def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moon=None):
     folder = game / "shaderpacks"
     base = source or folder / BASE
@@ -74,6 +89,9 @@ def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moo
                 data = data.replace(b"float(worldTime) * 0.05 * ANIMATION_SPEED",
                                     b"frameTimeCounter * ANIMATION_SPEED")
                 data = _CLOCK_TOKEN.sub(lambda match: _CLOCKS[match[0]], data)
+            if name in ("shaders/program/gbuffers_terrain.glsl", "shaders/program/gbuffers_entities.glsl",
+                        "shaders/program/gbuffers_water.glsl"):
+                data = scene_lighting(data)
             if dream and name == "shaders/program/composite5.glsl":
                 anchor = b"#if BLOOM_CONTRAST == 0"
                 if data.count(anchor) != 1:

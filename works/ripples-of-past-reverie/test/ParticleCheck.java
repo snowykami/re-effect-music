@@ -20,6 +20,16 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         if(!Double.isFinite(value)) throw new AssertionError("粒子参数无效");
         hash=hash*31+Double.doubleToLongBits(value);
     }
+    public void pointLight(double x,double y,double z,int rgb,double gain,double radius) {
+        if(radius<=0 || gain<0) throw new AssertionError("光源半径或强度无效");
+        add(x); add(y); add(z); add(rgb); add(gain); add(radius);
+    }
+    public void spotLight(double x,double y,double z,int rgb,double gain,double radius,
+                          double tx,double ty,double tz,double angle) {
+        if(angle<1 || angle>90 || (x==tx && y==ty && z==tz)) throw new AssertionError("聚光参数无效");
+        pointLight(x,y,z,rgb,gain,radius);
+        add(tx); add(ty); add(tz); add(angle);
+    }
     public void dot(double x,double y,double z,double size,int color,double opacity) {
         if(color==0xffb8d8 && Math.abs(y-11.1)<1e-6 && opacity>0) ring++;
         if(Math.abs(z-275.6)<1e-7 && opacity>.1) {

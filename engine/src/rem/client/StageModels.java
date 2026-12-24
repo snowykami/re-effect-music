@@ -18,11 +18,23 @@ public final class StageModels implements Project.Models {
     private final PoseStack stack;
     private final SubmitNodeCollector nodes;
     private final Vec3 eye;
+    private final int floor;
+    private int ambient(double x,double y,double z) {
+        var level=Minecraft.getInstance().level;
+        if(floor<0 || level==null) return 0xd000d0;
+        var pos=net.minecraft.core.BlockPos.containing(x,y,z);
+        int block=level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,pos);
+        int sky=level.getBrightness(net.minecraft.world.level.LightLayer.SKY,pos);
+        // 保留满亮通道给琴键等主动发光的模型。
+        return (Math.max(floor,sky)<<20) | (Math.clamp(block,floor,13)<<4);
+    }
     private final HashMap<String,BlockModelRenderState> models=new HashMap<>();
     public StageModels(PoseStack stack,SubmitNodeCollector nodes,Vec3 eye) {
         this.stack=stack;
         this.nodes=nodes;
         this.eye=eye;
+        var director=Director.active;
+        floor=director==null?-1:Math.min(13,director.show.modelLightFloor());
     }
     @Override public boolean offline() { return Director.EXPORTING; }
     @Override public int ticksPerSecond(boolean server) {
@@ -43,7 +55,7 @@ public final class StageModels implements Project.Models {
     @Override
     public void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {
         if(eye.distanceToSqr(x,y,z)>384*384) return;
-        StageProp.get(id).submit(stack,nodes,x-eye.x,y-eye.y,z-eye.z,rx,ry,rz,(float)scale,seconds);
+        StageProp.get(id).submit(stack,nodes,x-eye.x,y-eye.y,z-eye.z,rx,ry,rz,(float)scale,seconds,ambient(x,y+.5*scale,z));
     }
     private BlockModelRenderState resolve(String name) {
         var model=new BlockModelRenderState();
@@ -53,7 +65,7 @@ public final class StageModels implements Project.Models {
         return model;
     }
     public void block(String material,double x,double top,double z,double width,double height,double depth,double pitch) {
-        render(material,x,top,z,width,height,depth,pitch,0xd000d0);
+        render(material,x,top,z,width,height,depth,pitch,ambient(x+width*.5,top,z+depth*.5));
     }
     public void luminous(String material,double x,double top,double z,double width,double height,double depth,double pitch,double intensity) {
         // 发光模型使用满方块光，天空光通道传递亮度包络。

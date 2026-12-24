@@ -6,17 +6,22 @@ in vec4 tint;
 in vec3 viewPos, normal;
 #ifdef TERRAIN
 flat in float lamp;
-uniform mat4 gbufferModelViewInverse;
 uniform float sunAngle;
 #endif
 #ifdef WATER
 flat in float liquid;
-uniform vec3 cameraPosition;
 uniform float remStageSeconds;
 #include "/sky.glsl"
 #include "/water.glsl"
 #include "/reflection.glsl"
 // LIGHTS
+#endif
+#if defined(TERRAIN) || defined(ENTITY) || defined(WATER)
+uniform vec3 cameraPosition;
+#ifndef WATER
+uniform mat4 gbufferModelViewInverse;
+#endif
+#include "/lighting.glsl"
 #endif
 /* DRAWBUFFERS:0 */
 void main(){
@@ -64,6 +69,10 @@ void main(){
         tex.a=mix(.87+.12*grazing,1.,farFade);
         gl_FragData[1]=vec4(1.-farFade,slope*5.+.5,1.);
     }
+#endif
+#if defined(TERRAIN) || defined(ENTITY) || defined(WATER)
+    vec3 surface=mat3(gbufferModelViewInverse)*viewPos+cameraPosition;
+    lit+=base*remStageLight(surface,mat3(gbufferModelViewInverse)*normal);
 #endif
     gl_FragData[0]=vec4(lit,tex.a);
 }

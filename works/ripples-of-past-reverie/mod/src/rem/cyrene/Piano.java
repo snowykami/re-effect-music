@@ -184,6 +184,7 @@ record Piano(double x,double y,double z,double unit) {
             }
         }
         if(age<0 || age>=1.1) return;
+        if(age<.48) p.pointLight(px,py+unit*2,pz,color,.72*power*exp(-8*age),unit*11);
         bloom(p,age,px,py,pz,power,color,k*1.37+n[0]*4);
         double hit=exp(-9*age);
         p.sprite(Sprite.HALO,px,py,pz,unit*(.48+.55*hit),color,.65*exp(-5*age));

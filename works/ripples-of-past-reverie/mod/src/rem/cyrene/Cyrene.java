@@ -26,6 +26,7 @@ public final class Cyrene implements Project {
                  Map<String,TitleCard> titleCards, Caption[] captions, Caption[] secondaryCaptions, MusicStand.Mark[] notation,
                  Map<String,Word[]> words, Map<String,String> languages,
                  Map<String,WordArt> lettering) implements Show {
+        @Override public int modelLightFloor() { return 12; }
         Score { lettering=new java.util.HashMap<>(); }
         public TitleCard titleCard(String track) {
             if(LAB || titleCards==null) return null;

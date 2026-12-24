@@ -29,6 +29,12 @@ abstract class IrisMixin {
             uniforms.uniform1f(update,"remPhase2",(FloatSupplier)()->remFrame()%2);
             uniforms.uniform1f(update,"remPhase8",(FloatSupplier)()->remFrame()%8);
         }
+        for(int i=0;i<rem.client.SceneLights.LIMIT;i++) {
+            final int index=i;
+            uniforms.uniform4f(UniformUpdateFrequency.PER_FRAME,"remCone"+i,()->Director.sceneCone(index));
+            uniforms.uniform4f(UniformUpdateFrequency.PER_FRAME,"remLamp"+i,()->Director.sceneLight(index,false));
+            uniforms.uniform4f(UniformUpdateFrequency.PER_FRAME,"remTint"+i,()->Director.sceneLight(index,true));
+        }
         for(int i=0;i<16;i++) {
             final int index=i;
             uniforms.uniform4f(UniformUpdateFrequency.PER_FRAME,"remLight"+i,()->Director.waterLight(index));

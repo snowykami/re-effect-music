@@ -48,6 +48,7 @@ final class Farewell {
         double beat=(t-end)*PI*5.5;
         double open=smooth((end-t)/.58);
         double flap=.94+open*(.74*sin(beat)-.55);
+        p.pointLight(c.x,c.y,c.z,GOLD,.44*(.9+.1*sin(beat)),2.4);
         double scale=.192;
         for(int i=0;i<ButterflyShape.COUNT;i++) {
             double dx=ButterflyShape.X[i],dy=ButterflyShape.Y[i];

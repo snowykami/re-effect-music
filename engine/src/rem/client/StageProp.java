@@ -48,7 +48,7 @@ final class StageProp {
         }
     }
     void submit(PoseStack stack,SubmitNodeCollector nodes,double x,double y,double z,
-                double rx,double ry,double rz,float scale,double seconds) {
+                double rx,double ry,double rz,float scale,double seconds,int light) {
         stack.pushPose();
         stack.translate(x,y,z);
         stack.rotate(rotation(rx,ry,rz));
@@ -82,7 +82,7 @@ final class StageProp {
                     for(var v:face) {
                         mat.transformPosition(point.set(v));
                         out.addVertex(pose,point).setColor(-1).setUv(v[3]+du,v[4]+dv)
-                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xd000d0).setNormal(pose,normal);
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,normal);
                     }
                 }
             }

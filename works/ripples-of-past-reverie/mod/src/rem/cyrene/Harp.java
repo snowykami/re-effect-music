@@ -77,6 +77,7 @@ final class Harp {
                     double sx=x0+(x1-x0)*pluck, sz=z0+(z1-z0)*pluck;
                     double px=x+cs*sx+sn*sz, py=y+scale*base+pluck*length, pz=z+cs*sz-sn*sx;
                     double hit=offset(lyre,pluck,a,b,c);
+                    if(dt<.42) p.pointLight(px+cs*hit,py,pz-sn*hit,color,.36*fade*exp(-8*dt),1.45*size);
                     p.sprite(Sprite.STAR,px+cs*hit,py,pz-sn*hit,.135*size,lyre?color:PEARL,fade*exp(-8*dt));
                     p.sprite(Sprite.HALO,px+cs*hit,py,pz-sn*hit,.205*size,color,.38*fade*exp(-9*dt));
                     p.rotatedSprite(Piano.glyph(n[0],n[4]),px+(garden?-.48:-.74)*life,

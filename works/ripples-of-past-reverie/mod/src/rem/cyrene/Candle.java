@@ -22,6 +22,7 @@ final class Candle {
         double size=(.55+.36*lift+.08*cos(age*2*PI/Stage.BEAT))*flame;
         p.sprite(Sprite.HALO,X,y,Z,1.25*size,GOLD,.36*fade);
         p.sprite(Sprite.STAR,X,y,Z,size,0xffebad,fade);
+        p.pointLight(X,y,Z,GOLD,.85*size*fade,12);
         p.waterLight(X,y,Z,GOLD,.55*fade);
         // 星芒从鸟喙的接触点舒展成四角星，中心给后续心形留白。
         for(int i=0;i<176;i++) {

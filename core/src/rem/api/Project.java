@@ -28,6 +28,8 @@ public interface Project {
     /** 固定旁观玩家的区块中心，目标机位在开播前加载。 */
     record Preload(int chunkX,int chunkZ,int minDistance,Pose[] targets,String... props) {}
     interface Show {
+        /** 普通模型的最低环境补光级别，0～13。负值沿用旧作品的固定亮度。 */
+        default int modelLightFloor() { return -1; }
         default Preload preload() { return null; }
         default Transition[] transitions() { return null; }
         default TitleCard titleCard(String track) { return null; }
@@ -85,6 +87,11 @@ public interface Project {
 
     @FunctionalInterface
     interface Points {
+        /** 世界坐标彩色点光。rgb 为 sRGB，gain 为线性强度，radius 单位为格。每帧重新提交。 */
+        default void pointLight(double x,double y,double z,int rgb,double gain,double radius) {}
+        /** 柔边聚光。目标为世界坐标，halfAngle 为外锥半角（度），有效范围 1～90。 */
+        default void spotLight(double x,double y,double z,int rgb,double gain,double radius,
+                               double targetX,double targetY,double targetZ,double halfAngle) {}
         /** 少量主光源供水面反射采样，未接入光影时忽略。 */
         default void waterLight(double x,double y,double z,int rgb,double gain) {}
         /** 触水后经过 age 秒的水面光源与扩散波。 */

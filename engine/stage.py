@@ -61,6 +61,12 @@ def sky_assets(z, moon):
     effect = fade + (here/'moon.glsl').read_bytes() + effect
     return effect, b'\nmoon=false\ncustomTexture.remMoonInk=tex/remMoon.png\n'
 
+def scene_lights():
+    lights = range(16)
+    uniforms = "".join(f"uniform vec4 remLamp{i}, remTint{i}, remCone{i};\n" for i in lights)
+    terms = "".join(f"remSum += remDiffuse(remPos, remN, remLamp{i}, remTint{i}, remCone{i});\n" for i in lights)
+    return uniforms + (here/'lighting.glsl').read_text(encoding='utf-8').replace('// LAMPS',terms)
+
 def shader(dest, moon=None):
     src=here/'shaders/rem-stage'
     def read(file):
@@ -72,6 +78,7 @@ def shader(dest, moon=None):
         put('shaders.properties','clouds=off\nparticles.ordering=after\nalphaTest.gbuffers_particles=off\nalphaTest.gbuffers_particles_translucent=off\n'+props.decode())
         put('block.properties','block.10001=minecraft:water\nblock.10002=minecraft:sea_lantern minecraft:ochre_froglight minecraft:lantern minecraft:end_rod minecraft:shroomlight\n')
         put('aurora.glsl',effect)
+        put('lighting.glsl',scene_lights())
         put('water.glsl',(here/'water.glsl').read_text(encoding='utf-8'))
         put('sky.glsl',read('sky.glsl'))
         put('reflection.glsl',read('reflection.glsl'))

@@ -91,6 +91,7 @@ final class Wishes {
             double beat=phase+age*(15+1.5*sin(phase));
             double size=.53+.24*fraction(k+106);
             int color=k%4==0?LILAC:k%4==1?0xffe5be:ROSE;
+            if(age<1.3) p.pointLight(x,y,z,color,.4*fade*smooth(age/.15)*smooth((1.3-age)/.7),3.8);
             for(int j=0;j<151;j++) {
                 int id=k*151+j;
                 int small=3*j;

@@ -67,6 +67,7 @@ final class Crossing {
                 p.dot(a.x+right*cos(yaw)+forward*sin(yaw),a.y+dy*sin(pitch)+up*cos(pitch),
                       a.z-right*sin(yaw)+forward*cos(yaw),vein?.024:.036,color,fade*(vein?.32:.79));
             }
+            p.pointLight(a.x,a.y,a.z,color,fade*(.3+.28*pulse),3.6);
             p.sprite(Sprite.STAR,a.x,a.y,a.z,.21+.31*pulse,color,fade*(.54+.42*pulse));
             // 固定采样网格使回看同一颗微尘时，位置和离散方向保持一致。
             for(int j=0;j<110;j++) {

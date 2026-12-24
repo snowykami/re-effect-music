@@ -164,6 +164,7 @@ final class Chairs {
         double t=hit.time+age;
         double scale=(t>=36.889 && t<39.111 || t>=41.333 && t<42.667)?.48:1;
         double light=(.6+.4*hit.power)*smooth((hit.hold+.42-age)/.47);
+        p.pointLight(s.hitX(),Y+.28,s.hitZ(),tint,.38*light*exp(-4*age),1.65);
         p.sprite(Sprite.STAR,s.hitX(),Y,s.hitZ(),(hit.melody?.72:.58)*scale,tint,exp(-age*6));
         // 从前缘沿两侧绕过纪念物，让俯视时被椅背挡住的落点也能看见。
         double reach=smooth(age/.24);

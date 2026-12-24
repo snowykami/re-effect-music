@@ -137,6 +137,8 @@ final class Pages {
     };
 
     static void draw(Points p,double t,double[][] notes) {
+        double warmth=smooth((t-117.55)/.6)*smooth((END-t)/1.2);
+        p.pointLight(110.5,3.96,266.5+swing(t),0xffcd94,.38*warmth,2.2);
         // 横风先卷过樱花，再掀动纸面。花瓣与书页沿同一方向越过秋千。
         for(int i=0;i<48;i++) {
             double start=117.55+i*.205+.12*sin(i*1.7);

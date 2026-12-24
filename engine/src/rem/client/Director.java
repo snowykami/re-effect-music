@@ -25,6 +25,15 @@ public final class Director {
         var d=active;
         return d==null || !d.effects ? new org.joml.Vector4f(0f) : d.dots.lightColor(index);
     }
+    public static org.joml.Vector4f sceneLight(int i,boolean color) {
+        var d=active;
+        if(d==null || !d.effects) return SceneLights.OFF;
+        return color?d.dots.scene.color(i):d.dots.scene.position(i);
+    }
+    public static org.joml.Vector4f sceneCone(int i) {
+        var d=active;
+        return d==null || !d.effects?SceneLights.OFF:d.dots.scene.cone(i);
+    }
     public static float cloudSeconds() {
         var d=active;
         return d==null || d.show==null ? -1f : (float)d.show.cloudSeconds(d.now.seconds());
@@ -383,6 +392,7 @@ public final class Director {
         now=clock.sample();
         pose=show.camera(now.seconds());
         dots.begin();
+        dots.scene.begin(currentView());
         if(effects) show.draw(now,dots,visualTrack());
         if(effects && morph!=null) morph.draw(now,pose,dots);
         count=dots.finish();
