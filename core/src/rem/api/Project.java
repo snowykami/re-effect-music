@@ -57,6 +57,10 @@ public interface Project {
 
     /** 客户端方块模型，绕远端上边缘旋转，角度单位为弧度。 */
     interface Models {
+        /** 实时采样，负值表示未就绪。离线导出没有实际时钟。 */
+        default int ticksPerSecond(boolean server) { return -1; }
+        default boolean offline() { return true; }
+        default boolean chunkLoaded(int x,int z) { return false; }
         void block(String material,double x,double top,double z,double width,double height,double depth,double pitch);
         /** 作品资源名、世界原点、XYZ 欧拉角（度）、统一缩放、动画局部秒数。 */
         default void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {}

@@ -6,6 +6,7 @@ from pianist import UNIT, LENGTH, limb
 from skins import skin, OUT
 from pathlib import Path
 import sys
+import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]/'engine'))
 from captions import ui_face
@@ -66,6 +67,10 @@ def operator():
     props.save('luna')
 
 
+def panel_origin(index):
+    return (812,4+index*140) if index<7 else (552,474+(index-7)*140)
+
+
 def panel_text(image, colors, english):
     draw=ImageDraw.Draw(image)
 
@@ -94,15 +99,15 @@ def panel_text(image, colors, english):
     label(526,277,255,47,'01:26 → 01:31','01:26 → 01:31',32,colors[7])
     label(24,482,483,72,'LUNA / DevOps','LUNA / DevOps',55,colors[4])
     label(24,562,483,50,'舞台控制  ·  REM','Stage Control  ·  REM',31,colors[7])
-    label(12,680,116,56,'粒子负载','Load',29,colors[4])
+    label(12,680,98,56,'粒子负载','Load',24,colors[4])
     panels=[('樱湾','Cherry Bay'),('星夜','Starry Night'),('回放','Replay'),
-            ('声场','Sound field'),('区块','Chunks'),('时钟','Clock'),('红石','Redstone')]
+            ('声场','Sound field'),('区块','Chunks'),('时钟','Clock'),('音符卷帘','Piano roll'),
+            ('烟花时序','Fireworks'),('晨曦切换','Dawn cue')]
     for i,(zh,en) in enumerate(panels):
-        v=4+i*140
-        label(821,v+3,144,23,zh,en,21,colors[7])
+        x,y=panel_origin(i)
+        label(x+9,y+3,144,23,zh,en,21,colors[7])
         if i==5:
-            label(922,v+43,88,25,'20 TPS','20 TPS',18,colors[4])
-            label(922,v+75,88,25,'同步','Synced',18,colors[7])
+            label(x+106,y+3,48,23,'TPS','TPS',18,colors[4])
 
 
 def dim_monitors(image, bounds):
@@ -155,23 +160,23 @@ def station():
     screen(-.5,1.665,.39,1.02,.44,405,0,781,258)
     screen(-1.02,1.115,.39,2.08,.48,0,266,800,453)
     screen(-1.37,2.89,.14,1.33,.36,0,474,531,634)
-    screen(1.20,1.11,.39,1.91,.62,0,663,690,966)
+    screen(1.20,1.11,.39,1.91,.62,0,663,532,966)
     box(-1.37,3.31,.137,1.35,.066,.058,2)
     # 复用相册小样做预监画面，动态曲线另由 meters 叠加。
     panels=[]
-    for i in range(7):
-        v=4+i*140
-        panels.append((812,v,1020,v+128))
+    for i in range(9):
+        u,v=panel_origin(i)
+        panels.append((u,v,u+208,v+128))
         draw.rectangle(panels[-1],'#08142c',outline=colors[3],width=2)
         if i<3:
             with Image.open(props.photos_dir/(['river','moon','piano'][i]+'.jpg')) as image:
                 props.atlas.paste(ImageOps.fit(image,(200,95)),(816,v+29))
             for x in (820,1000):
                 draw.line((x,v+44,x,v+35,x+(10 if x==820 else -10),v+35),colors[7],2)
-        draw.rectangle((973,v+10,1009,v+17),colors[4+i%3])
+        draw.rectangle((u+161,v+10,u+197,v+17),colors[4 if i==5 else 4+i%3])
     # 两侧监看墙、中间留出观察窗，顶排为下一场预监。
     for side in (-1,1):
-        for row,index in enumerate((3,4,5) if side<0 else (6,5,4)):
+        for row,index in enumerate((3,4,5) if side<0 else (6,7,8)):
             screen(side*2.86,1.53+row*.78,.19,1.33,.69,*panels[index])
         # 侧墙散热栅与分段光带。
         for j in range(6):
@@ -190,7 +195,7 @@ def station():
             y=1.61+row*1.04
             box(x,y,4.22,1.71,1.02,.1,0)
             props.quad(props.root,[(x+.81,y+.97,4.16),(x+.81,y+.05,4.16),
-                (x-.81,y+.05,4.16),(x-.81,y+.97,4.16)],tuple(k/8 for k in panels[3+j+row*2]))
+                (x-.81,y+.05,4.16),(x-.81,y+.97,4.16)],tuple(k/8 for k in panels[(3,6,7,8)[j+row*2]]))
         box(x,1.56,4.17,1.67,.022,.06,4)
     # 命令方块的导轨和红石信号槽。
     for x,z in [(-2.54,.72),(2.68,3.91)]:
@@ -226,7 +231,8 @@ def station():
     for row in range(2):
         image=base.copy()
         panel_text(image,colors,row==1)
-        dim_monitors(image,(812,424,1021,973))
+        for bounds in panels[3:]:
+            dim_monitors(image,bounds)
         props.atlas.paste(image,(0,row*1024))
     props.root['sheet']=dict(columns=1,rows=2,fps=1)
     for face in props.root['faces']:
@@ -249,38 +255,100 @@ def log_time():
     props.save('log_time')
 
 
-def meters():
-    # 每帧四个仪表和两条柱状图。两拍 48 帧，前后机位共用贴图。
+def strip(name,columns,rows,height,paint):
+    # 一次提交一整行，区块格和时钟不需要逐像素创建模型。
     props.start()
-    props.root['sheet']=dict(columns=8,rows=6,fps=27)
-    props.atlas=Image.new('RGB',(384*8,240*6),'#08142c')
+    props.root['sheet']=dict(columns=columns,rows=rows,fps=1)
+    props.atlas=Image.new('RGB',(192*columns,height*rows),'#08142c')
+    for index in range(columns*rows):
+        tile=Image.new('RGB',(192,height),'#08142c')
+        paint(ImageDraw.Draw(tile),index)
+        dim_monitors(tile,(0,0,192,height))
+        props.atlas.paste(tile,(index%columns*192,index//columns*height))
+    h=height/384
+    props.quad(props.root,[(-.615,h,0),(-.615,-h,0),(.615,-h,0),(.615,h,0)],
+               (0,0,128/columns,128/rows))
+    props.save(name)
+
+
+def tick_line(d,index):
+    channel,slot=divmod(index//8,33)
+    color=('#6ef6ea','#efb770')[channel]
+    rate=20 if slot==32 else 0 if slot==31 else slot
+    for x in range(26,145,14):
+        d.line((x,4,x,43),'#233450')
+    for y in (12,24,36):
+        d.line((26,y,144,y),'#233450')
+    d.text((3,23),'SC'[channel],font=ui_face(23,True),fill=color,anchor='lm')
+    # 横轴为 0.3 秒，脉冲密度由每秒 tick 数决定。
+    d.line([(26+x,34-20*(rate>0 and (x*rate/400+index%8/8)%1<.42))
+            for x in range(119)],color,3)
+    if slot==32:
+        d.text((188,39),'REF',font=ui_face(13,True),fill='#a3b9dc',anchor='rm')
+    value={30:'30+',31:'--',32:'20'}.get(slot,str(slot))
+    d.text((188,16 if slot==32 else 24),value,font=ui_face(21,True),fill=color,anchor='rm')
+
+
+def chunk_line(d,index):
+    for i in range(7):
+        loaded=index&(1<<i)
+        x=i*27+2
+        d.rectangle((x,1,x+23,16),'#348a93' if loaded else '#402f53',
+                    outline='#ffe4a3' if i==3 and index>=128 else None,width=2)
+
+
+def meters():
+    # 只烘焙镜头内的 4.223 秒，反打复用同一时刻的演出数据。
+    props.start()
+    props.root['sheet']=dict(columns=10,rows=8,fps=18)
+    props.atlas=Image.new('RGB',(384*10,240*8),'#08142c')
+    score=props.folder.parents[2]/'engine/out/assets/ripples-of-past-reverie/score.json'
+    notes=[n for n in json.loads(score.read_text())['notes'] if n[0]<92.5 and n[0]+n[4]>85.8]
+    low=min(n[1] for n in notes)
+    span=max(1,max(n[1] for n in notes)-low)
     ink=['#6ef6ea','#efb770','#df88b2']
-    for frame in range(48):
+    for frame in range(80):
         tile=Image.new('RGB',(384,240),'#08142c')
         d=ImageDraw.Draw(tile)
-        beat=frame/24
+        t=86.444+frame/18
+        beat=(t-80)*1.125
         phase=beat*tau
         pulse=(.5+.5*cos(phase))**4
         for x in range(0,384,16):
             d.line((x,0,x,191),'#233450')
         for y in range(0,192,14):
             d.line((0,y,383,y),'#233450')
-        # 声场按拍扩张，红石方波逐格左移，时钟三环反向追逐。
+        # 声场保留节拍示意。右下卷帘与谱面共用起音、时值和左右手。
         for j,color in enumerate(ink):
             d.line([(k,46+(22+15*pulse)*sin(pi*k/191)*sin(k*.108+j-phase))
                     for k in range(192)],color,3)
-            period=(24,32,48)[j]
-            d.line([(192+k,121+j*30-16*(((k+frame*2)//(period//2))%2))
-                    for k in range(192)],color,3)
-            r=39-j*9
-            a=beat*(180 if j!=1 else -180)+j*120
-            d.arc((51-r,144-r,51+r,144+r),a,a+210-39*j+25*pulse,color,5)
-        # 亮格按列扫描，前一列留余辉。
-        for j in range(12):
-            for k in range(6):
-                age=(frame/4-j-3*k)%12
-                color=ink[0] if age<1 else '#348a93' if age<2 else '#3652a3' if sin(j+k*.8+phase/2)>0 else '#425777'
-                d.rectangle((193+16*j,7+14*k,205+16*j,17+14*k),color)
+        for onset,pitch,velocity,hand,duration in notes:
+            left=max(193,round(238+(onset-t)*92))
+            right=min(382,round(238+(onset+max(.065,duration)-t)*92))
+            if left<=right:
+                y=84-round((pitch-low)*76/span)
+                d.rectangle((left,y,right,y+5),ink[0 if hand else 2])
+        d.line((238,0,238,95),'#ffe4a3',2)
+        # 六次烟花依次起爆，竖线左边是已经过的时段。
+        for j in range(6):
+            start=79.88+j*1.777778
+            x=8+round((start-79.88)*15)
+            y=103+14*j
+            d.rectangle((x,y,x+36,y+7),'#375075')
+            if t>=start:
+                d.rectangle((x,y,x+min(36,round((t-start)*15)),y+7),ink[j%3])
+        x=8+round((t-79.88)*15)
+        d.line((x,98,x,190),'#fff1cb',2)
+        # 推杆开始前倒计时，动作期间切换为晨曦推杆百分比。
+        u=max(0,min(1,(t-89.333)/1.111))
+        push=u*u*(3-2*u)
+        d.arc((202,113,263,174),135,405,'#36507a',6)
+        progress=push if t>=89.333 else (t-86.444)/(89.333-86.444)
+        d.arc((202,113,263,174),135,135+270*progress,ink[1] if t>=89.333 else ink[0],6)
+        d.line((217,149,248,149),ink[1],2)
+        d.arc((222,138,243,160),180,360,ink[1],3)
+        value=f'{push:.0%}' if t>=89.333 else f'-{89.333-t:.1f}s'
+        d.text((323,145),value,font=ui_face(28,True),fill='#ffe4a3',anchor='mm')
         for j in range(48):
             h=5+26*(.5+.5*sin(j*.095-2+.38*sin(phase/2)))+7*pulse
             d.rectangle((j*4,237-h,j*4+2,237),ink[1 if j>=28 else 0])
@@ -288,7 +356,7 @@ def meters():
             h=6+(.5+.5*sin(j*.84-phase))*(19+12*pulse)+5*pulse
             d.rectangle((192+j*6,237-h,196+j*6,237),ink[j%3])
         dim_monitors(tile,(0,0,384,192))
-        props.atlas.paste(tile,(frame%8*384,frame//8*240))
+        props.atlas.paste(tile,(frame%10*384,frame//10*240))
 
     def plot(x,y,z,w,h,index,reverse=False):
         # 中心点和底边均按原屏幕的局部贴图换算，反打时横向翻转。
@@ -297,18 +365,12 @@ def meters():
             w=-w
         # props.quad 使用 128 单位的 UV，采样首帧，播放时由引擎偏移。
         sx,sy=128/props.atlas.width,128/props.atlas.height
-        # 时钟只覆盖左半屏，右半屏的同步状态由双语静态面板提供。
-        width=192
-        if index==2:
-            x-=w/4
-            w/=2
-            width=96
-        uv=(u*sx,v*sy,(u+width)*sx,(v+(96 if index<4 else 48))*sy)
+        uv=(u*sx,v*sy,(u+192)*sx,(v+(96 if index<4 else 48))*sy)
         props.quad(props.root,[(x-w/2,y+h,z),(x-w/2,y,z),(x+w/2,y,z),(x+w/2,y+h,z)],uv)
 
-    for side in (-1,1):
-        for row,index in enumerate((0,1,2) if side<0 else (3,2,1)):
-            plot(side*2.86,1.59+row*.78,.236,1.23,.51,index)
+    plot(-2.86,1.59,.236,1.23,.51,0)
+    for row in range(3):
+        plot(2.86,1.59+row*.78,.236,1.23,.51,row+1)
     for j in range(2):
         for row in range(2):
             plot(1.16+1.73*j,1.70+row*1.04,4.156,1.50,.68,j+row*2,True)
@@ -322,3 +384,5 @@ if __name__=='__main__':
     station()
     log_time()
     meters()
+    strip("tps",16,33,48,tick_line)
+    strip("chunks",16,16,19,chunk_line)

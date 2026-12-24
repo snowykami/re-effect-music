@@ -38,11 +38,31 @@ final class Ensemble {
         m.prop("rem_cyrene:log_time",X-1.01+16*1.02/376,Y+2.135-(70+58*row)*.44/258,
                 Z+9.936,0,0,0,1,round((time-80)*10));
     }
+    private static void telemetry(Models m,double t) {
+        // 离线按 20 TPS 参考线播放。31 为待采样，32 为参考，30 表示 30+。
+        for(int row=0;row<2;row++) {
+            int rate=m.ticksPerSecond(row==0);
+            int slot=m.offline()?32:rate<0?31:min(rate,30);
+            int phase=slot==31 || slot==0?0:(int)floor((t-REVEAL)*24)%8;
+            m.prop("rem_cyrene:tps",X-2.86,Y+3.53-row*.25,Z+9.736,0,0,0,1,
+                   (row*33+slot)*8+phase);
+        }
+        // 每行七位表示乐台周围客户端已加载区块，中心格标记乐台。
+        for(int row=0;row<5;row++) {
+            int mask=0;
+            for(int i=0;i<7;i++)
+                if(m.chunkLoaded((int)floor(X/16)+i-3,(int)floor(Z/16)+row-2)) mask|=1<<i;
+            m.prop("rem_cyrene:chunks",X-2.86,Y+2.82-row*.10,Z+9.736,0,0,0,1,
+                   mask+(row==2?128:0));
+        }
+    }
+
     static void models(Models m,double t,String language,double[][] notes) {
         if(t>=REVEAL) {
             // 静态图集按语言选帧，仪表单独沿用演出时钟。
             m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,"en".equals(language)?1:0);
             m.prop("rem_cyrene:meters",X,Y,Z+9.5,0,0,0,1,t-REVEAL);
+            telemetry(m,t);
             double trail=-1,ring=-1;
             for(double[] note:notes) {
                 if(note[0]>t) break;

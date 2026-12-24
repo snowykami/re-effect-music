@@ -24,6 +24,15 @@ public final class StageModels implements Project.Models {
         this.nodes=nodes;
         this.eye=eye;
     }
+    @Override public boolean offline() { return Director.EXPORTING; }
+    @Override public int ticksPerSecond(boolean server) {
+        var d=Director.active;
+        return d==null ? -1 : server ? d.serverTps : d.clientTps;
+    }
+    @Override public boolean chunkLoaded(int x,int z) {
+        var level=Minecraft.getInstance().level;
+        return level!=null && level.hasChunk(x,z);
+    }
     @Override
     public void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {
         if(eye.distanceToSqr(x,y,z)>384*384) return;

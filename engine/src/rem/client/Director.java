@@ -388,13 +388,34 @@ public final class Director {
         count=dots.finish();
         if(clock.playing()) stats.reused(dots.reused());
     }
+    private long sampleStart;
+    private int serverStart,clientTicks;
+    int serverTps=-1,clientTps=-1;
+
+    // 用同一个墙钟窗口统计两端，客户端计游戏 tick，不计渲染帧。
+    private void sampleTicks(int serverTicks) {
+        long now=System.nanoTime(),elapsed=now-sampleStart;
+        if(sampleStart!=0) {
+            clientTicks++;
+            if(elapsed<1_000_000_000L) return;
+            serverTps=(int)Math.round((serverTicks-serverStart)*1e9/elapsed);
+            clientTps=(int)Math.round(clientTicks*1e9/elapsed);
+        }
+        sampleStart=now;
+        serverStart=serverTicks;
+        clientTicks=0;
+    }
+
     public void tick() {
         var server=mc.getSingleplayerServer();
         if(mc.level!=level || server==null || server.isPublished() || mc.player==null || !mc.player.isSpectator()) {
             close();
             return;
         }
-        if(!EXPORTING) live.tick();
+        if(!EXPORTING) {
+            sampleTicks(server.getTickCount());
+            live.tick();
+        }
         if(free) {
             plannedShow=null;
             if(lens!=null && (lensTicks>0 || !spectator.near(SpectatorPose.from(mc.player)))) {
