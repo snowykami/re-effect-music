@@ -43,15 +43,13 @@ record Piano(double x,double y,double z,double unit) {
         }
         m.prop("rem_cyrene:score",x,y,z,37,180,0,scale,MusicStand.turn(t));
     }
-    // 星河从中间向两端铺键，首个和弦及早到的音先保留实体键。
-    private static double span(double t) {
-        if(t<130.667 || t>=134.5) return 26.4;
-        double age=t-130.667;
-        return 11+6*Cyrene.Score.smooth(age/.43)+9.4*Cyrene.Score.smooth(age/3.8);
+    // 浇筑前沿从中央向外移。首和弦落下时中央已成形，第二组落键前铺到第 16 格。
+    private static double castAge(double t,double lane) {
+        double r=abs(lane);
+        return t-130.667-(r<=16 ? .062*(r-16) : .34*(r-16));
     }
-    private static double assembly(double t,double lane) {
-        return Cyrene.Score.smooth((span(t)-abs(lane))/.9);
-    }
+    private static double fill(double age) { return Cyrene.Score.smooth((age+.31)/.68); }
+    private static double depth(boolean sharp) { return sharp?3.5:6; }
 
     void stardust(Points p,double t) {
         if(t>=138) return;
@@ -66,18 +64,26 @@ record Piano(double x,double y,double z,double unit) {
             p.dot(x+dx,y+h,z+2+3*cos(a),.05+.026*cos(j*5),
                 j%3==0?Stage.PINK:Stage.ICE,.68*after*sin(PI*u));
         }
+        if(t>=135) return;
         for(int k=21;k<=108;k++) {
-            double lane=X[k], u=assembly(t,lane);
-            if(u>=1) continue;
-            double v=1-u;
+            double lane=X[k],age=castAge(t,lane);
+            if(age>=1.05) continue;
+            boolean sharp=black(k);
             int color=lane>0?Stage.ICE:Stage.PINK;
-            for(int j=0;j<16;j++) {
-                double a=2.4*j+4.2*k;
-                double x=keyX(k)+unit*((j%2-.5)*.85+v*(2*sin(a+t)-.21*lane));
-                double h=v*(6+4*cos(a*2+t)+.23*abs(lane));
-                double z0=z-unit*((black(k)?3.5:6)*(j/2)/7.+v*4*cos(a));
-                p.dot(x,y+unit*(h+(black(k)?.55:0)),z0,unit*.145,
-                    j%5==0?0xffdc99:color,.78*v);
+            double width=sharp?.58:.96, depth=depth(sharp);
+            // 每颗星有固定落点。沿键长错开下降，先铺出颗粒表面，再融入亮键。
+            for(int j=0;j<96;j++) {
+                double a=2.4*j+4.2*k, along=(j/4+.5+.32*sin(a))/24;
+                double local=age+.31-.68*along;
+                if(local>.55 || (local<-.86 && j%6!=0)) continue;
+                double flight=Cyrene.Score.smooth((-local-.23)/.63);
+                double alpha=(1-Cyrene.Score.smooth((local-.08)/.47))*
+                    (j%6==0?.82:.67*Cyrene.Score.smooth((local+.86)/.55));
+                double dx=width*((j%4+.5+.22*cos(a))/4-.5)+flight*(2*sin(a+t)-.21*lane);
+                double h=.048+flight*(6+4*cos(a*2+t)+.23*abs(lane));
+                double z0=z-unit*(depth*along+flight*4*cos(a));
+                p.dot(keyX(k)+unit*dx,y+unit*(h+(sharp?.55:0)),z0,unit*(.119+.023*flight),
+                    j%5==0?0xffdc99:color,alpha);
             }
         }
     }
@@ -112,16 +118,23 @@ record Piano(double x,double y,double z,double unit) {
                 m.block("gold_block",post-.05,1.946,-149.028,.1,.1,.028,0);
             }
         }
-        double half=span(t);
+        double half=t>=130.667 && t<135 ? min(26.4,16.8+(t-130.667+.31)/.34) : 26.4;
         m.block("dark_oak_planks",x-half*unit,y-.36*unit,z-6*unit,2*half*unit,.48*unit,6.4*unit,0);
         for(int k=21;k<=108;k++) {
             boolean b=black(k);
-            double form=assembly(t,X[k]);
-            if(form==0) continue;
-            double w=(b?.58:.96)*unit*form,d=(b?3.5:6)*unit;
+            double age=t>=130.667 && t<135?castAge(t,X[k]):2;
+            double w=(b?.58:.96)*unit,d=depth(b)*unit;
             double left=x+X[k]*unit-w/2, top=y+((b?.55:0)-pulse[k]*.24)*unit;
-            if(pulse[k]>0) m.luminous("pearlescent_froglight",left,top,z-d,w,.38*unit,d,0,pulse[k]);
-            else m.block(b?"black_concrete":"smooth_quartz",left,top,z-d,w,.38*unit,d,0);
+            String material=b?"black_concrete":"smooth_quartz";
+            if(pulse[k]>0) {
+                // 演奏优先，起音时始终按下完整琴键。
+                m.luminous("pearlescent_froglight",left,top,z-d,w,.38*unit,d,0,pulse[k]);
+                continue;
+            }
+            double front=d*fill(age), solid=d*fill(age-.46);
+            if(solid>0) m.block(material,left,top,z-solid,w,.38*unit,solid,0);
+            if(front>solid) m.luminous("smooth_quartz",left,top,z-front,w,.38*unit,front-solid,
+                                      0,.21*(1-Cyrene.Score.smooth((age-.26)/.57)));
         }
     }
     double keyX(int pitch) { return x+unit*X[pitch]; }
