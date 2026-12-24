@@ -42,28 +42,57 @@ def book_face(english, size):
     return ImageFont.truetype(str(ZH),size)
 
 
-def title_card(title, role, author, credit, performer):
-    """透明署名卡使用双倍采样，长标题与署名按各自列宽适配。"""
+def title_card(title, role, author, credit, performer, source=None, studio=None):
+    """半透明片头卡。分隔线末端留给落星，两列随语种分别排版。"""
     from PIL import Image, ImageDraw
     english=title.isascii()
-    w,h=(980 if english else 800),330
+    rows=[(role,author),(credit,performer)]
+    if source and studio:
+        rows.append((source,studio))
+    w,h=(1024 if english else 784),190+62*len(rows)
     image=Image.new('RGBA',(w,h))
     draw=ImageDraw.Draw(image)
-    draw.rounded_rectangle((0,0,w-1,h-1),radius=22,fill=(6,21,37,158))
-    draw.line((22,48,22,h-48),fill='#95e0dc',width=3)
-    draw.polygon([(22,60),(32,74),(22,88),(12,74)],fill='#ffe2a6')
+    draw.rounded_rectangle((0,0,w-1,h-1),radius=24,fill=(5,20,36,171))
+    gold='#ffdda1'
+    cyan='#a6efea'
+
+    def star(x,y,r,color):
+        a=max(2,r//4)
+        draw.polygon([(x,y-r),(x+a,y-a),(x+r*.78,y),(x+a,y+a),
+                      (x,y+r),(x-a,y+a),(x-r*.78,y),(x-a,y-a)],fill=color)
+
+    # 竖线穿过星芒与空心菱形，在署名下沿收尖。
+    draw.line((34,28,34,h-42),fill=(130,217,220,162),width=2)
+    draw.line([(34,42),(49,74),(34,106),(19,74),(34,42)],fill=(153,235,236,205),width=2)
+    star(34,74,21,gold)
+    star(34,140,8,cyan)
+    draw.polygon([(34,h-48),(39,h-40),(34,h-29),(29,h-40)],fill=gold)
+
+    # 星点落在水纹中心，两条短弧接上横向的细分隔线。
+    cx=w-109
+    draw.line((49,140,cx-68,140),fill=(150,218,222,128),width=2)
+    draw.line((61,140,126,140),fill=gold,width=3)
+    for radius,alpha in ((66,146),(40,228)):
+        ry=radius*.23
+        draw.arc((cx-radius,140-ry,cx+radius,140+ry),-25,203,fill=(145,230,229,alpha),width=3)
+    star(cx,113,22,gold)
+    star(cx-29,92,7,cyan)
+    star(cx+32,76,10,cyan)
+    draw.ellipse((cx-4,136,cx+4,144),fill=gold)
+
     def line(x,y,text,pt,limit,color):
         font=book_face(text.isascii(),pt)
         width=font.getlength(text)
         if width>limit:
             font=book_face(text.isascii(),int(pt*limit/width))
         draw.text((x,y),text,font=font,anchor='lm',fill=color)
-    line(60,78,title,76 if english else 86,w-114,'#fff3d8')
-    draw.line((62,144,w-55,144),fill=(171,229,223,96),width=2)
-    column=562 if english else 340
-    for y,key,value in [(198,role,author),(266,credit,performer)]:
-        line(62,y,key,44,column-96,'#a6efea')
-        line(column,y,value,49,w-column-44,'#ffffff')
+
+    line(75,73,title,74 if english else 86,w-226,'#fff4de')
+    column=550 if english else 342
+    for index,(key,value) in enumerate(rows):
+        y=193+62*index
+        line(76,y,key,43,column-110,cyan)
+        line(column,y,value,45 if index==2 else 48,w-column-42,gold if index==2 else '#ffffff')
     png=io.BytesIO()
     image.save(png,format='PNG')
     return dict(start=.6,end=6.5,width=w,height=h,png=base64.b64encode(png.getvalue()).decode())
