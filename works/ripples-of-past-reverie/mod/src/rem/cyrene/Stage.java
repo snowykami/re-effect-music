@@ -69,7 +69,7 @@ final class Stage {
         if(t>=111.111 && t<130.667) Harp.draw(p,t,notes);
         if(t>=117.55 && t<130.667) Pages.draw(p,t,notes);
         if(t<31.111) Opening.draw(p,t);
-        if(t>=171) Farewell.draw(p,t,notes);
+        if(t>=172) Farewell.draw(p,t,notes);
         if(t>=31.111 && t<50.667) {
             Chairs.draw(p,t,notes);
             return;

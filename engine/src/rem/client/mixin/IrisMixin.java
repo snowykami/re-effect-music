@@ -34,6 +34,7 @@ abstract class IrisMixin {
             uniforms.uniform4f(UniformUpdateFrequency.PER_FRAME,"remLight"+i,()->Director.waterLight(index));
             uniforms.uniform4f(UniformUpdateFrequency.PER_FRAME,"remLightColor"+i,()->Director.waterLightColor(index));
         }
+        uniforms.uniform1f(UniformUpdateFrequency.PER_FRAME,"remCloudSeconds",(FloatSupplier)Director::cloudSeconds);
         uniforms.uniform1f(UniformUpdateFrequency.PER_FRAME,"remSongSeconds",(FloatSupplier)Director::songTime);
     }
 }

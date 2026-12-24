@@ -40,6 +40,8 @@ public interface Project {
         default String trackName(int index) { return "音轨 "+(index+1); }
         /** 客户端主世界天色，负值沿用存档时钟。 */
         default long skyTicks(double seconds) { return -1; }
+        /** 云与云影共用的风场时间，负值沿用光影自身的时钟。 */
+        default double cloudSeconds(double seconds) { return -1; }
         Pose camera(double seconds);
         void draw(Frame frame, Points points);
         /** 当前音轨标识，预览静音时为空串。离线画面使用封装所选的音轨。 */

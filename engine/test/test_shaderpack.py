@@ -27,6 +27,14 @@ class PreviewEffects(unittest.TestCase):
             self.settings, shaderpack.preview_disabled("fast")))
         self.assertEqual(shaderpack.preview_settings(self.settings, ()), self.settings)
 
+    def test_cloud_clock(self):
+        source = b"time * CLOUD_SPEED * 0.0005; sin(time * CLOUD_SPEED); sin(time);"
+        result = shaderpack.cloud_clock(source)
+        self.assertEqual(result.count(b"? time : remCloudSeconds"), 2)
+        self.assertTrue(result.endswith(b"sin(time);"))
+        with self.assertRaises(ValueError):
+            shaderpack.cloud_clock(b"sin(time);")
+
     def test_unexpected_version(self):
         for settings in (b"", self.settings * 2):
             with self.assertRaises(ValueError):

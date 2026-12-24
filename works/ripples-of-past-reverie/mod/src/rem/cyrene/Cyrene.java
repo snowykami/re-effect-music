@@ -45,6 +45,12 @@ public final class Cyrene implements Project {
             u=Math.clamp(u,0,1);
             return u*u*(3-2*u);
         }
+        public double cloudSeconds(double t) {
+            // 累加延时摄影的风程，跨午夜和镜头边界都不倒退。
+            return 2.2*t+29*smooth((t-Crossing.START)/7.195)
+                    +58*smooth((t-90.667)/7.555)+16*smooth((t-114)/16)
+                    +10*smooth((t-172)/12);
+        }
         public long skyTicks(double t) {
             if(LAB) return 19800;
             if(t<31.111) return 22900;

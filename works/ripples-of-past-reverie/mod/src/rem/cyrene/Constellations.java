@@ -98,6 +98,8 @@ final class Constellations {
     // 八次起音，各揭起四片相邻的画线。轮廓继承麦田的翅形，余点留作飞尘。
     private static final double[] RELEASE={166.666687,166.88891,167.111132,167.333354,
             167.555576,168.000021,168.444465,168.88891};
+    // 最后一批里靠近书页左侧的一束，沿用原来的 453 颗粒子飞向水庭。
+    private static final int GUIDE=19;
     static void depart(Points p,double t,double[][] portrait,Butterfly[] flock) {
         for(int i=0;i<flock.length;i++) {
             Butterfly b=flock[i];
@@ -113,15 +115,32 @@ final class Constellations {
             double y=cy+rise*flight+.44*(sin(climb)-sin(seed));
             double z=275.6+3.7*flight+1.25*(cos(turn)-cos(seed));
             double vx=side*(speed+.72*1.72*cos(turn)),vy=rise+.44*2.6*cos(climb),vz=3.7-1.25*1.72*sin(turn);
+            boolean guide=i==GUIDE;
+            double gold=guide?smooth((age-.75)/1.28):0;
+            double ax=-1.72*1.72*side*.72*sin(turn),az=-1.72*1.72*1.25*cos(turn);
+            if(guide) {
+                // 先与同伴上升，绕小弧转向镜头。位置与切线共用同一飞行时间。
+                double u=flight,a=2.3*u;
+                x=cx-4.05*u+1.38*sin(a);
+                y=cy+2.25*u+.64*sin(2.8*u);
+                z=275.6-1.25*u-1.25*u*u;
+                vx=-4.05+1.38*2.3*cos(a);
+                vy=2.25+.64*2.8*cos(2.8*u);
+                vz=-1.25-2.5*u;
+                ax=-1.38*2.3*2.3*sin(a);
+                az=-2.5;
+                scale=.55+.54*smooth(u/2.8);
+            }
             double horizontal=hypot(vx,vz),length=hypot(horizontal,vy);
             double fx=vx/length,fy=vy/length,fz=vz/length;
             double rx=vz/horizontal,rz=-vx/horizontal;
             double ux=fy*rz,uy=horizontal/length,uz=-fy*rx;
-            double bank=-atan2(1.72*1.72*(-side*.72*sin(turn)*rx-1.25*cos(turn)*rz),9.81);
+            double bank=-atan2(ax*rx+az*rz,9.81);
             double beat=flight*PI*6/Stage.BEAT+seed;
             double flap=.38+.84*sin(beat);
-            double dissolve=smooth((age-2.1)/1.35);
+            double dissolve=guide?0:smooth((age-2.1)/1.35);
             int hue=tint(0x83eaff,0xffa3d2,(i%5)*.25);
+            if(guide) p.sprite(Sprite.HALO,x,y,z,.96*scale,Farewell.GOLD,.32*gold);
             for(int j=0;j<b.members.length;j++) {
                 int id=b.members[j];
                 double px=portrait[id][0]-.5,py=.5-portrait[id][1];
@@ -135,12 +154,16 @@ final class Constellations {
                 double tx=x+dy*fx+lateral*rx+up*ux+dissolve*1.8*sin(id);
                 double ty=y+dy*fy+up*uy+dissolve*(2+2*cos(id*3.7));
                 double tz=z+dy*fz+lateral*rz+up*uz+dissolve*sin(id*1.71);
-                double alpha=(.89+.065*cos(3*t+id))*smooth((172-t)/.65)*(1-dissolve);
+                double alpha=(.89+.065*cos(3*t+id))*(guide?1:smooth((172-t)/.65))*(1-dissolve);
                 boolean vein=sample<ButterflyShape.BODY && sample%ButterflyShape.SIDE>=128;
                 alpha*=1-fold*(vein?.72:.43);
                 int color=tint(tint(0x83eaff,0xffa3d2,smooth(.52+2*py-px)),hue,fold);
+                if(guide) {
+                    color=tint(color,vein?Stage.PINK:Farewell.GOLD,gold);
+                    alpha+=gold*((vein?.32:.74)-alpha);
+                }
                 p.dot((110-40*px)*(1-fold)+tx*fold,(112.05+40*py)*(1-fold)+ty*fold,
-                      275.6+(tz-275.6)*fold,.035-.003*fold,color,alpha);
+                      275.6+(tz-275.6)*fold,.035-.003*fold+gold*(scale*.055-.032),color,alpha);
             }
         }
     }

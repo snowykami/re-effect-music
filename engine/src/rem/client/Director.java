@@ -25,6 +25,10 @@ public final class Director {
         var d=active;
         return d==null || !d.effects ? new org.joml.Vector4f(0f) : d.dots.lightColor(index);
     }
+    public static float cloudSeconds() {
+        var d=active;
+        return d==null || d.show==null ? -1f : (float)d.show.cloudSeconds(d.now.seconds());
+    }
     public static float songTime() {
         var d=active;
         return d==null?0:(float)d.now.seconds();

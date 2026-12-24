@@ -48,6 +48,16 @@ _CLOCKS = {
 _CLOCK_TOKEN = re.compile(rb"\b(" + b"|".join(_CLOCKS) + rb")\b")
 
 
+def cloud_clock(data):
+    # 只改云层平流与投影。极光、水面、草木仍按原来的演出速度运动。
+    if b"time * CLOUD_SPEED" not in data:
+        raise ValueError("无法定位 BSL 云层风场")
+    header = b"#ifndef REM_CLOUD_CLOCK\n#define REM_CLOUD_CLOCK\nuniform float remCloudSeconds;\n#endif\n"
+    clock = b"(remCloudSeconds < 0.0 ? time : remCloudSeconds)"
+    return header + data.replace(b"time * CLOUD_SPEED", clock + b" * CLOUD_SPEED").replace(
+        b"vec2 wind = vec2(time, 0.0);", b"vec2 wind = vec2(" + clock + b", 0.0);")
+
+
 def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moon=None):
     folder = game / "shaderpacks"
     base = source or folder / BASE
@@ -165,6 +175,8 @@ def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moo
                     }
                     """
                 data = data[:pos] + light + data[pos:]
+            if name in ("shaders/lib/atmospherics/clouds.glsl", "shaders/lib/lighting/shadows.glsl"):
+                data = cloud_clock(data)
             if name == "shaders/shaders.properties":
                 data += props + b"\nalphaTest.gbuffers_particles=GREATER 0.01\n"
             dst.writestr(name, data)

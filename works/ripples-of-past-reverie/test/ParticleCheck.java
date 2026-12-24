@@ -9,7 +9,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private long hash;
     private int count, starPlane, outlines;
     private int contacts, melody, bass, plucks;
-    private int wishHead, ring, streams;
+    private int wishHead, ring, streams, goldHalos;
     private double diary, booth, meters;
     private final java.util.List<Integer> logTimes=new java.util.ArrayList<>();
     private int letters;
@@ -34,6 +34,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         if(++count>Project.MAX_POINTS) throw new AssertionError("超出单帧粒子预算");
     }
     public void sprite(Sprite type,double x,double y,double z,double r,int rgb,double alpha) {
+        if(type==Sprite.HALO && rgb==0xffdc98 && alpha>.01) goldHalos++;
         if(type==Sprite.STAR && alpha>0) {
             if(rgb==0xffb8d8 || rgb==0xfff6cf) wishHead=rgb;
             if(y>90 && (rgb==0xff96bd || rgb==0x89efff)) streams++;
@@ -72,7 +73,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     }
     private long sample(Project.Show show,int i,String track) {
         var frame=Frame.at(i,60);
-        wishHead=ring=streams=0;
+        wishHead=ring=streams=goldHalos=0;
         letters=0; positions=face=locks=0;
         hash=show.camera(frame.seconds()).hashCode();
         count=starPlane=outlines=0;
@@ -236,6 +237,17 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             probe.sample(show,i);
             if(probe.streams!=2) throw new AssertionError("星图起笔前星尘断流 "+i);
         }
+        // 引路蝶在同伴仍在飞行时已变金，跨过原来的淡入点和水纹切点都只有一只。
+        for(int i=170*60+12;i<174*60;i++) {
+            probe.sample(show,i);
+            if(probe.goldHalos!=1) throw new AssertionError("金蝶中断或重复 "+i);
+        }
+        for(int i=1;i<187*60;i++) {
+            double step=show.cloudSeconds(i/60.)-show.cloudSeconds((i-1)/60.);
+            if(!(step>0 && step<.3)) throw new AssertionError("云层时钟停顿或跳变 "+i);
+        }
+        if(show.cloudSeconds(96)-show.cloudSeconds(91)<40)
+            throw new AssertionError("念白延时摄影未带动云层");
         probe.checkMusic(show);
         probe.checkSeats(show);
         probe.check(show,0,30);
