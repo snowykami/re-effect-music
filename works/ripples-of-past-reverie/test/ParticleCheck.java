@@ -181,6 +181,16 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             throw new AssertionError("音轨顺序错误");
         for(String track:new String[]{"zh_piano","en_piano","piano",""})
             if(show.secondaryFirst(track)!=track.equals("en_piano")) throw new AssertionError("主字幕错误 "+track);
+        var cards=new java.util.HashSet<String>();
+        for(String track:show.audioTracks()) {
+            var card=show.titleCard(track);
+            var first=show.secondaryFirst(track)?show.secondaryCaptions()[0]:show.captions()[0];
+            if(card==null || card.start()>=card.end() || card.end()>first.spans()[0][0]-.24
+                    || !cards.add(card.png()))
+                throw new AssertionError("片头署名缺失、重复或遮挡歌词 "+track);
+        }
+        if(show.titleCard(null)!=show.titleCard("piano") || show.titleCard("")!=show.titleCard("piano"))
+            throw new AssertionError("未选择音轨时应使用钢琴署名");
         for(double t:new double[]{91.5,93.5,95.7,97.5,99.3,101,102.6,105.3,107.1}) {
             int i=(int)Math.round(t*60);
             long zh=probe.sample(show,i,"zh_piano"), en=probe.sample(show,i,"en_piano");

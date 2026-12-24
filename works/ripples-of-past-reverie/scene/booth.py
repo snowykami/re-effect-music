@@ -94,7 +94,7 @@ def panel_text(image, colors, english):
     label(526,277,255,47,'01:26  →  01:31','01:26  →  01:31',32,colors[7])
     label(24,482,483,72,'LUNA  /  DevOps','LUNA  /  DevOps',55,colors[4],True)
     label(24,562,483,50,'舞台控制  ·  REM','Stage Control  ·  REM',31,colors[7])
-    label(21,680,151,56,'粒子负载','Load',35,colors[4])
+    label(12,680,116,56,'粒子负载','Load',29,colors[4])
     panels=[('樱湾','Cherry Bay'),('星夜','Starry Night'),('回放','Replay'),
             ('声场','Sound field'),('区块','Chunks'),('时钟','Clock'),('红石','Redstone')]
     for i,(zh,en) in enumerate(panels):
@@ -103,6 +103,10 @@ def panel_text(image, colors, english):
         if i==5:
             label(922,v+43,88,25,'20 TPS','20 TPS',18,colors[4],True)
             label(922,v+75,88,25,'同步','Synced',18,colors[7])
+
+
+def dim_monitors(image, bounds):
+    image.paste(image.crop(bounds).point(lambda value: round(value*.8)), bounds)
 
 
 def station():
@@ -151,7 +155,7 @@ def station():
     screen(-.5,1.665,.39,1.02,.44,405,0,781,258)
     screen(-1.02,1.115,.39,2.08,.48,0,266,800,453)
     screen(-1.37,2.89,.14,1.33,.36,0,474,531,634)
-    screen(1.24,1.11,.39,1.91,.62,0,663,690,966)
+    screen(1.20,1.11,.39,1.91,.62,0,663,690,966)
     box(-1.37,3.31,.137,1.35,.066,.058,2)
     # 复用相册小样做预监画面，动态曲线另由 meters 叠加。
     panels=[]
@@ -222,6 +226,7 @@ def station():
     for row in range(2):
         image=base.copy()
         panel_text(image,colors,row==1)
+        dim_monitors(image,(812,424,1021,973))
         props.atlas.paste(image,(0,row*1024))
     props.root['sheet']=dict(columns=1,rows=2,fps=1)
     for face in props.root['faces']:
@@ -282,6 +287,7 @@ def meters():
         for j in range(32):
             h=6+(.5+.5*sin(j*.84-phase))*(19+12*pulse)+5*pulse
             d.rectangle((192+j*6,237-h,196+j*6,237),ink[j%3])
+        dim_monitors(tile,(0,0,384,192))
         props.atlas.paste(tile,(frame%8*384,frame//8*240))
 
     def plot(x,y,z,w,h,index,reverse=False):
@@ -307,7 +313,7 @@ def meters():
         for row in range(2):
             plot(1.16+1.73*j,1.70+row*1.04,4.156,1.50,.68,j+row*2,True)
     plot(-1.57,1.71,.436,.93,.205,4)
-    plot(1.24,1.17,.436,1.8,.39,5)
+    plot(1.20,1.17,.436,1.8,.39,5)
     props.save('meters')
 
 

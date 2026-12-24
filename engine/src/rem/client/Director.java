@@ -42,6 +42,7 @@ public final class Director {
             float scale=Captions.scale(g,show);
             boolean swap=show.secondaryFirst(visualTrack()) && show.secondaryCaptions()!=null;
             boolean panel=panelOpen(mc);
+            if(captions.title(g,show.titleCard(visualTrack()),t,panel)) return;
             double shade=show.captionShade(t);
             if(shade>0) {
                 // 双语字幕随面板移到上方，渐变跟随文字，避免固定黑底。

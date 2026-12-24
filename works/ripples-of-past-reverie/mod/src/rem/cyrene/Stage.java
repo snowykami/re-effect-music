@@ -59,6 +59,11 @@ final class Stage {
         }
     }
 
+    static double rail(double t) {
+        return 52+31*Cyrene.Score.smooth((t-76)/19.333)+12*Cyrene.Score.smooth((t-95.333)/15.778);
+    }
+    static double wave(double t,double u) { return sin(u*PI*2-t*PI/(4*BEAT)); }
+
     static double pageX(boolean melody,double pitch) {
         double fraction=Math.clamp(melody?(pitch-65)/26:(pitch-36)/34,0,1);
         return (melody?-.15:.8)-.65*fraction;
@@ -88,7 +93,7 @@ final class Stage {
                       i%3==0?PINK:ICE,.35+.22*cos(t*PI/BEAT+i));
             }
         }
-        double rail=52+31*Cyrene.Score.smooth((t-76)/19.333)+12*Cyrene.Score.smooth((t-95.333)/15.778);
+        double rail=rail(t);
         double lift=-6.4*Cyrene.Score.smooth((t-90.667)/5.8)
                 +3.7*Cyrene.Score.smooth((t-98.889)/6.5);
         double story=Cyrene.Score.smooth((t-90.5)/1.5);
@@ -99,7 +104,7 @@ final class Stage {
             double quiet=Cyrene.Score.smooth((t-92.55)/.45)*Cyrene.Score.smooth((99.5-t)/.5);
             for(int i=0;i<=300;i++) {
                 double u=i/300.,x=115.5+10*(2*u-1);
-                double wave=sin(u*PI*2-t*PI/(4*BEAT));
+                double wave=wave(t,u);
                 for(int line=-2;line<=2;line++)
                     p.dot(x,9.5+lift+line*.29+.46*wave,rail+10+3*wave,.043,0xffdda2,(.44-.3*story)*sin(PI*u)*(1-.32*quiet*Cyrene.Score.smooth((5-abs(x-115.5))/2)));
             }

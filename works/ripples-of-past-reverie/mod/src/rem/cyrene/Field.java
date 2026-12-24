@@ -163,7 +163,9 @@ final class Field {
         double speed=4.6+.32*cos(seed);
         // 蝶群升起后让出中央亮度，保留每个音头的独立闪光。
         double focus=Cyrene.Score.smooth((n[0]-61)/5);
-        double power=n[2]/96.*(.77-.53*focus);
+        // 星核倒飞时让出夜空，保留极淡的旋律落点。
+        double hush=Cyrene.Score.smooth((n[0]+age-RELEASE)/1.28);
+        double power=n[2]/96.*(.77-.53*focus)*(1-.92*hush);
         double flash=age<0?0:exp(-age*age*110);
         int tint=n[1]>=85 ? 0xc5f5ff : 0x80d6ff;
         // 以视口半高为单位。延迟每一粒自己的进入和退出，避免整条尾巴一起截断。

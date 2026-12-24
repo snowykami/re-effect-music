@@ -51,10 +51,10 @@ final class Wishes {
                 p.sprite(Sprite.CORE,x,y,z,.038+.045*u,u<.24?GOLD:i%3==0?LILAC:ROSE,alpha);
             }
         }
-        if(t>=62.22223 && t<75.11) butterfly(p,t,accent);
+        if(t>=Field.LANDINGS.get(0).time() && t<75.11) butterfly(p,t,accent);
     }
 
-    // 每个起音各唤起两只蝶。每只携带大蝶的一段相邻笔画，沿切线飞行后散入翅脉。
+    // 前两只从落星处先行，其余依次随起音离开麦田。每只携带大蝶的一段相邻笔画，沿切线飞行后散入翅脉。
     private static final double[] LIFT={62.222230,63.333341,63.555564,63.777786,64.000008,
             64.222230,64.888897,65.111119,65.777786};
 
@@ -70,13 +70,16 @@ final class Wishes {
         double wingBeat=beat(t);
         double fade=smooth((75.11-t)/.6);
         for(int k=0;k<2*LIFT.length;k++) {
-            double age=t-LIFT[k/2];
+            // 前两处落星各惊起一只蝶，之后与同伴一起合成大蝶。
+            var hit=k==1 || k==3 ? Field.LANDINGS.get(k/2) : null;
+            double start=hit!=null?hit.time():LIFT[k/2];
+            double age=t-start;
             if(age<=0) continue;
             double side=k%2==0?1:-1, phase=k*2.399963;
-            double span=68.35+.55*sin(phase)-LIFT[k/2];
+            double span=68.35+.55*sin(phase)-start;
             double u=min(1,age/span);
-            double x0=k==0?4.5:side*(2+12*fraction(k+3));
-            double z0=k==0?169.5:163+14*fraction(k+73);
+            double x0=hit!=null?hit.x()+110:k==0?4.5:side*(2+12*fraction(k+3));
+            double z0=hit!=null?hit.z():k==0?169.5:163+14*fraction(k+73);
             double bend=sin(PI*u),turn=phase+6*u;
             double x=-110+x0*(1-u)+side*4*u+2.2*bend*sin(turn);
             double y=11.18+12.8*u+.68*bend*sin(9*u+phase);

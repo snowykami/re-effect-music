@@ -78,6 +78,21 @@ final class Transitions {
                 double f=Math.clamp(1-Math.abs(u),0,1);
                 return ((int)Math.round(255*f*f*(3-2*f))<<24)|0x030710;
             }
+            case DAWN -> {
+                // 沿地平线晕开，在房间与室外之间短暂保留同一层霞光。
+                double horizon=y+.035-.066*Math.cos(4.25*dx+.63*u);
+                double distance=Math.abs(horizon);
+                double a=Math.clamp((1-Math.abs(u)*(1+.55*distance))/.97,0,1);
+                // 在霞光最亮的几帧仍留一条随风弯曲的谱带。
+                double gap=.041+.006*Math.cos(4.25*dx+.63*u);
+                double d=horizon-gap*Math.clamp(Math.rint(horizon/gap),-2,2);
+                double lines=Math.max(0,1-Math.abs(dx)*.8)/(1+24000*d*d);
+                double head=dx-2.6*u;
+                double warmth=.62/(1+14*horizon*horizon+1.5*dx*dx)+.47*lines
+                        +.45/(1+26*head*head+90*horizon*horizon);
+                int sky=blend(0x35415c,0xb47767,1-distance);
+                return (int)Math.round(255*a*a*(3-2*a))<<24 | blend(sky,0xfff5cc,warmth);
+            }
             case STAFF -> {
                 // 单束斜光在切点展开成五根谱线，暗部保留蓝绿天空。
                 double fan=Math.clamp(1+u*1.4,0,1);

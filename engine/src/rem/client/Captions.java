@@ -19,10 +19,34 @@ final class Captions {
         this.secondary=secondary;
         id=Identifier.parse(secondary?"rem_engine:caption_secondary":"rem_engine:caption");
     }
-    private Caption current;
+    private String current;
     void close() {
         if(current!=null) Minecraft.getInstance().getTextureManager().release(id);
         current=null;
+    }
+    private boolean texture(String png) {
+        if(current==png) return true;
+        try {
+            var pixels=NativeImage.read(Base64.getDecoder().decode(png));
+            Minecraft.getInstance().getTextureManager().register(id,new DynamicTexture(()->"REM 字幕",pixels) {
+                { sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR); }
+            });
+            current=png;
+            return true;
+        } catch(java.io.IOException | IllegalArgumentException e) { return false; }
+    }
+    // 与主字幕共用纹理槽，署名只占开场歌词之前的留白。
+    boolean title(GuiGraphicsExtractor g,Project.TitleCard card,double t,boolean panel) {
+        if(card==null || t<=card.start() || t>=card.end() || !texture(card.png())) return false;
+        double alpha=fade((t-card.start())/.55)*fade((card.end()-t)/.55);
+        int w=card.width(),h=card.height();
+        float scale=Math.min(g.guiHeight()/2160f,g.guiWidth()*.38f/w);
+        float bottom=panel?.77f:.926f;
+        g.pose().pushMatrix();
+        g.pose().translate(g.guiWidth()*.045f,g.guiHeight()*bottom-scale*h).scale(scale);
+        g.blit(RenderPipelines.GUI_TEXTURED,id,0,0,0,0,w,h,w,h,(int)(255*alpha)<<24|0xffffff);
+        g.pose().popMatrix();
+        return true;
     }
     private static double fade(double u) {
         u=Math.clamp(u,0,1);
@@ -80,15 +104,7 @@ final class Captions {
             double end=spans[spans.length-1][1];
             if(i+1<lines.length) out=Math.clamp((lines[i+1].spans()[0][0]-end)*.5,0,.32);
             if(t>end+out) return;
-            if(current!=line) {
-                try {
-                    var pixels=NativeImage.read(Base64.getDecoder().decode(line.png()));
-                    Minecraft.getInstance().getTextureManager().register(id,new DynamicTexture(()->"REM 歌词",pixels) {
-                        { sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR); }
-                    });
-                    current=line;
-                } catch(java.io.IOException | IllegalArgumentException e) { return; }
-            }
+            if(!texture(line.png())) return;
             int w=line.width();
             float scale=Math.min(g.guiWidth()*.78f/w,baseScale);
             float y=panel?7:g.guiHeight()*.947f-216*baseScale;

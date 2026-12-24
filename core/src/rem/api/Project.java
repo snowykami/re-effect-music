@@ -10,8 +10,9 @@ public interface Project {
     default String stopTourCommand() { return ""; }
     Show load(Path folder) throws Exception;
 
+    record TitleCard(double start,double end,int width,int height,String png) {}
     record Caption(int width,double[][] spans,String png) {}
-    enum Wipe { PAGE, RIPPLE, STAR, DUSK, FIREFLIES, STAFF, PETALS, FADE }
+    enum Wipe { PAGE, RIPPLE, STAR, DUSK, FIREFLIES, STAFF, PETALS, FADE, DAWN }
     /** cut 为换机位的演出秒数，halfDuration 为切点前后各自的时长。 */
     record Transition(double cut,double halfDuration,Wipe style) {
         public Transition {
@@ -24,6 +25,7 @@ public interface Project {
     interface Show {
         default Preload preload() { return null; }
         default Transition[] transitions() { return null; }
+        default TitleCard titleCard(String track) { return null; }
         default Caption[] captions() { return null; }
         default Caption[] secondaryCaptions() { return null; }
         /** 两套字幕各带译文时，按音轨只显示其中一套。 */

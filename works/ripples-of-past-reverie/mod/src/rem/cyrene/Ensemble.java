@@ -2,6 +2,7 @@ package rem.cyrene;
 
 import rem.api.Project.Models;
 import rem.api.Project.Points;
+import rem.api.Project.Pose;
 import rem.api.Project.Sprite;
 import static java.lang.Math.*;
 
@@ -96,10 +97,6 @@ final class Ensemble {
                 }
                 p.sprite(Sprite.HALO,X-.38,Y+1.82,Z+10.32,.42,0xffd590,.12*light*light);
             }
-            if(push>0) for(int j=0;j<44;j++) {
-                double u=j/44.,a=push-u*.5;
-                if(a>0) p.dot(X+.24-u*.8,Y+1.18+u*u*.86,Z+10.69-.39*push-.31*u,.021,0xffdc92,sin(PI*a));
-            }
         }
         // 灯芯及自花池升起的浮尘。只在台侧活动，避开四声部的音符轨迹。
         for(int side:new int[]{-1,1}) {
@@ -149,6 +146,40 @@ final class Ensemble {
             }
         }
     }
+    // 将晨曦入口的谱线转入推杆镜头的局部坐标，按视角缩放，切点两侧保持同一投影。
+    static void unfold(Points p,double t,Pose eye,Pose gate) {
+        double yaw=toRadians(eye.yaw()),pitch=toRadians(eye.pitch()-gate.pitch());
+        double scale=.064, zoom=tan(toRadians(eye.fov()/2))/tan(toRadians(gate.fov()/2));
+        double fan=Cyrene.Score.smooth((t-90.02)/.59);
+        double z0=Z+10.69-.39*dawn(t);
+        double lift=Cyrene.Score.smooth((t-89.78)/.52);
+        for(int i=0;i<=300;i++) {
+            double u=i/300., wave=Stage.wave(t,u);
+            double reach=lift*Cyrene.Score.smooth((t-89.96-.34*abs(2*u-1))/.32);
+            if(reach==0 && i!=150) continue;
+            double right=(10-20*u)*zoom;
+            double depth=Stage.rail(t)+10+3*wave-gate.z();
+            for(int line=-2;line<=2;line++) {
+                double up=(9.5+.29*line*fan+.46*wave-gate.y())*zoom;
+                double forward=depth*cos(pitch)+up*sin(pitch);
+                double x=eye.x()-scale*(forward*sin(yaw)+right*cos(yaw));
+                double y=eye.y()+scale*(up*cos(pitch)-depth*sin(pitch));
+                double z=eye.z()+scale*(forward*cos(yaw)-right*sin(yaw));
+                if(i==150 && line==0) {
+                    for(int j=0;j<48;j++) {
+                        double r=j/47.,a=r*lift;
+                        p.sprite(j==47?Sprite.STAR:Sprite.DOT,
+                            X+.32+(x-X-.32)*a,Y+1.21+(y-Y-1.21)*a,z0+(z-z0)*a,
+                            j==47?.045:.009,0xffdfa0,(1-fan)*lift*(.26+.74*r));
+                    }
+                }
+                double gain=sin(PI*u)*reach*(.44+.26*sin(PI*reach))*(line==0?1:fan);
+                p.dot(X+.32+(x-X-.32)*reach,Y+1.21+(y-Y-1.21)*reach,z0+(z-z0)*reach,
+                      .043*scale*zoom*(2-reach),0xffdda2,gain);
+            }
+        }
+    }
+
     private static void voice(Points p,double age,int part,double x,double y,double z) {
         double sign=part<2?-1:1;
         if(age<.35) p.sprite(Sprite.STAR,X+x,Y+y,Z+z,.156,INK[part],1-age/.35);
