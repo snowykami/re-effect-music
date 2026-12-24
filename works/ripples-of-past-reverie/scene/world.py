@@ -45,6 +45,8 @@ def metadata():
 def states(values):
     palette = list(dict.fromkeys(values))
     def properties(name):
+        if name in ('oak_wood_x','oak_wood_z'):
+            return dict(axis=name[-1])
         if name.startswith('pickle_'):
             return dict(pickles=name[-1],waterlogged='true')
         if name.endswith(('_coral','_coral_fan')):
@@ -59,6 +61,8 @@ def states(values):
         for block in palette:
             props=properties(block)
             actual='sea_pickle' if block.startswith('pickle_') else 'lantern' if block=='hanging_lantern' else block
+            if block in ('oak_wood_x','oak_wood_z'):
+                actual='oak_wood'
             name=String('minecraft:'+actual)
             entries.append(Compound(id=name,properties=Compound({k:String(v) for k,v in props.items()}))
                            if props else Compound({'':name}))

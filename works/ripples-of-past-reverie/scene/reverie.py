@@ -1,4 +1,4 @@
-"""南北两座水庭，一处近海断柱，一处垂花秋千。"""
+"""南北两座水庭，一处樱林琴岛，一处垂花秋千。"""
 from math import sin, cos, tau, hypot
 from random import Random
 from city import City
@@ -8,7 +8,7 @@ import meadow
 import terraces
 
 
-def banks(c,x,z,r):
+def banks(c,x,z,r,*,grove=False):
     rng=Random(z)
     for i in range(-r,r+1):
         for j in range(-r,r+1):
@@ -24,6 +24,16 @@ def banks(c,x,z,r):
         for i in range(6):
             a=i*.47
             u,v=x+round(side*17*cos(a-.58)),z+round(17*sin(a-.58))
+            if grove:
+                # 琴岛岸边内外两层樱树交错，根部沿苔岸扎入土层，正中留出水面。
+                if i%2==0:
+                    u+=side*8
+                elif i==5:
+                    u+=side*2
+                ground=c.grid[:,v+224,u+224]
+                y=max((j+1 for j,b in enumerate(ground) if b==c.ids['moss_block']),default=1)
+                c.tree(u,y,v,12+i if i%2==0 else 9+i)
+                continue
             h=rng.randrange(6,16)
             c.box(u-2,0,v-2,'quartz_bricks',5,4,5)
             c.box(u-1,4,v-1,'quartz_pillar',3,h,3)
@@ -35,7 +45,7 @@ def banks(c,x,z,r):
 
 
 def shore(c):
-    banks(c,110,-148,36)
+    banks(c,110,-148,36,grove=True)
     c.disk(110,0,-148,3,'moss_block')
     fringe=('oxeye_daisy','pink_petals','moss_carpet','azure_bluet','fern','pink_tulip','moss_carpet')
     for i in range(15):
