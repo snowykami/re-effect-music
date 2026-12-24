@@ -22,7 +22,7 @@
     "piano": "钢琴",
     "zh_piano": "钢琴＋中文",
     "en_piano": "钢琴＋英文",
-    "ja_piano": "钢琴＋英文（日语字幕）"
+    "ja_piano": "钢琴＋英文（日语念白）"
   },
   "losslessSources": ["piano", "zh", "en"],
   "mixes": {

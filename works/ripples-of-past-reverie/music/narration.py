@@ -40,11 +40,17 @@ def cues():
     return result
 
 
+# 日版 P2 分离后实测字头，字幕有提前量。每个片段在字头前保留 80 ms。
+JA_CUTS = [
+    (14.91, 15.78), (17.15, 17.91), (19.08, 19.79),
+    (20.67, 21.45), (22.53, 23.25), (24.28, 25.11),
+    (26.15, 26.80), (27.89, 28.73), (29.73, 30.39),
+]
+
+
 def clips(lang):
-    if lang == "ja":
-        paths = [LOCAL / "ja" / f"{i:02}.wav" for i in range(1,len(WORDS)+1)]
-        if not any(p.exists() for p in paths):
-            return
+    paths = [LOCAL / "ja" / f"{i:02}.wav" for i in range(1,len(WORDS)+1)]
+    if lang == "ja" and any(p.exists() for p in paths):
         for i, path in enumerate(paths):
             if not path.is_file():
                 raise ValueError(f"日语旁白缺少 {path.name}")
@@ -60,8 +66,10 @@ def clips(lang):
     rate, source = wavfile.read(path)
     if rate != RATE or source.ndim != 2 or source.shape[1] != 2:
         raise ValueError("请重新分离为 48 kHz 双声道旁白")
-    for t, zh, en in WORDS:
-        _, start, end = en if lang == "en" else zh
+    cuts = JA_CUTS if lang == "ja" else [row[2 if lang == "en" else 1][1:] for row in WORDS]
+    for start, end in cuts:
+        if len(source) < round((end-12)*RATE):
+            raise ValueError(f"{lang} 旁白不足，缺少原片 {end} 秒处的声音")
         yield source[round((start-12)*RATE):round((end-12)*RATE)].mean(axis=1)
 
 

@@ -1,4 +1,5 @@
 """离线分离官方短片开头，使用带有 Demucs 的独立 Python 环境。"""
+import argparse
 from pathlib import Path
 import subprocess
 
@@ -7,11 +8,11 @@ from demucs.apply import apply_model
 from demucs.pretrained import get_model
 
 
-def separate():
+def separate(languages):
     folder = Path(__file__).parent / "local" / "official-mv"
     model = get_model("htdemucs").cpu().eval()
     torch.set_num_threads(4)
-    for lang in ("zh", "en"):
+    for lang in languages:
         raw = subprocess.check_output([
             "ffmpeg", "-v", "error", "-ss", "12", "-i", folder / f"{lang}.flac",
             "-t", "23", "-ar", str(model.samplerate), "-ac", "2", "-f", "f32le", "-"])
@@ -28,4 +29,6 @@ def separate():
 
 
 if __name__ == "__main__":
-    separate()
+    parser = argparse.ArgumentParser(description="从本地短片分离念白，默认处理中英文")
+    parser.add_argument("--langs", nargs="+", choices=("zh", "en", "ja"), default=["zh","en"])
+    separate(parser.parse_args().langs)
