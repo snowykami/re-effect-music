@@ -23,18 +23,25 @@ abstract class CameraMixin {
         var live=Director.active;
         if(live==null) return;
         live.frame();
-        if(live.free) return;
+        if(live.free) {
+            float roll=live.freeRoll(partial);
+            if(roll!=0) remRoll(roll);
+            return;
+        }
         var p=live.pose;
         detached=true;
         setPosition(p.x(),p.y(),p.z());
         setRotation(p.yaw(),p.pitch());
-        rotation.rotateZ((float)Math.toRadians(p.roll()));
+        remRoll(p.roll());
+    }
+    @Unique private void remRoll(float roll) {
+        rotation.rotateZ((float)Math.toRadians(roll));
         rotation.transform(-1,0,0,left);
         rotation.transform(0,1,0,up);
     }
     @Inject(method="calculateFov",at=@At("RETURN"),cancellable=true)
     private void remFov(float partial,CallbackInfoReturnable<Float> ci) {
         var live=Director.active;
-        if(live!=null && !live.free) ci.setReturnValue(live.pose.fov());
+        if(live!=null) ci.setReturnValue(live.free?live.freeFov(ci.getReturnValue(),partial):live.pose.fov());
     }
 }

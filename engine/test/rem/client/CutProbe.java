@@ -68,6 +68,26 @@ public final class CutProbe implements ClientModInitializer {
                         cue.cut(),waits,(System.nanoTime()-start)*1e-9,maxGap);
                 }
                 if(interrupted!=0) throw new AssertionError("interrupted cuts "+interrupted);
+                run(()->{
+                    mc.getConnection().sendCommand("rem:tp 中控室");
+                    if(!d.free || d.waiting || d.clock.playing() || Math.abs(d.now.seconds()-88.2)>.001)
+                        throw new AssertionError("inspect control room");
+                });
+                Thread.sleep(1200);
+                run(()->{
+                    var eye=d.show.camera(88.2);
+                    if(mc.gameRenderer.mainCamera().position().distanceToSqr(eye.x(),eye.y(),eye.z())>.0001)
+                        throw new AssertionError("preload anchor overwrote free camera");
+                    mc.getConnection().sendCommand("rem:tp 麦田");
+                });
+                Thread.sleep(1200);
+                run(()->{
+                    var eye=d.show.camera(59);
+                    if(mc.gameRenderer.mainCamera().position().distanceToSqr(eye.x(),eye.y(),eye.z())>.0001)
+                        throw new AssertionError("field jump");
+                    d.shortcut(com.mojang.blaze3d.platform.InputConstants.KEY_C,false);
+                    if(d.free || d.now.seconds()!=59) throw new AssertionError("return director");
+                });
                 System.out.println("REM passed");
             } catch(Throwable e) {
                 e.printStackTrace();

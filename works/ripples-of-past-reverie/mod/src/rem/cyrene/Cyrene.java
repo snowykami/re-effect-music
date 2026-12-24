@@ -42,6 +42,10 @@ public final class Cyrene implements Project {
         public double captionShade(double t) {
             return .34*smooth((t-21.333)/.28)*smooth((27.111-t)/.28);
         }
+        public Map<String,Double> viewpoints() {
+            return Map.of("椅子圈",35.0,"麦田",59.0,"逆飞星",74.0,"四重奏",84.0,"中控室",88.2,
+                          "晨曦",91.6,"化蝶",170.0);
+        }
         public double[] chapters() { return Arrays.stream(sections).mapToDouble(s -> Double.parseDouble(s[0])).toArray(); }
         public String chapterName(int index) { return sections[index][1]; }
         public String trackName(int index) { return trackNames.get(audioTracks[index]); }

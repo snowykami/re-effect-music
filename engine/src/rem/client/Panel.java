@@ -22,14 +22,15 @@ final class Panel extends Screen {
     boolean help;
     private static final String[][] SHORTCUTS = {
         {"空格","播放或暂停","M","切换并记住音轨"},
-        {"1–9","跳到对应章节","C","自由或导演机位"},
+        {"1–9","跳到对应章节","C","原地脱离或归位"},
         {"← →","前后逐帧","P","开关粒子"},
         {"Shift+I","设置入点","O","设置出点"},
         {"R","切换倍速","L","开关区间循环"},
         {"I","开关面板","Esc","收起面板"},
         {"Home","回到开头","H","快捷键帮助"},
         {"拖动","定位到时间","X","退出导演模式"},
-        {"F","全屏或窗口","自由飞行","空格和数字归 MC"}
+        {"F","全屏或窗口","自由飞行","空格和数字归 MC"},
+        {"/rem:tp","列出传送点","save","保存当前机位"}
     };
     private static String time(double seconds) {
         long ms=Math.round(seconds*1000);

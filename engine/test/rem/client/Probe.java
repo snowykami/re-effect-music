@@ -181,7 +181,22 @@ public class Probe implements ClientModInitializer {
                 run(()->{
                     key(InputConstants.KEY_R);
                     key(InputConstants.KEY_C);
+                    var d=Director.active;
+                    var lens=d.currentView();
+                    var eye=d.pose;
+                    if(Math.abs(eye.y()-lens.y())>.001 || eye.x()!=lens.x() || eye.z()!=lens.z()
+                       || Math.abs(eye.fov()-lens.fov())>.001 || eye.roll()!=lens.roll())
+                        throw new AssertionError("detach "+eye+" -> "+lens);
                     if(!Director.active.free || Director.active.clock.speed()!=1.25) throw new AssertionError("controls");
+                });
+                Thread.sleep(600);
+                run(()->{
+                    var d=Director.active;
+                    var eye=d.pose;
+                    if(m.gameRenderer.mainCamera().position().distanceToSqr(eye.x(),eye.y(),eye.z())>.0001)
+                        throw new AssertionError("spectator drift "+m.gameRenderer.mainCamera().position()+" "+eye);
+                    m.getConnection().sendCommand("rem:tp save 测试机位");
+                    if(d.viewpoints.get("测试机位")==null) throw new AssertionError("save command");
                     key(InputConstants.KEY_C);
                     key(InputConstants.KEY_1);
                 });
@@ -272,9 +287,27 @@ public class Probe implements ClientModInitializer {
                         throw new AssertionError("restore track only");
                     reopened.waiting=false;
                     key(InputConstants.KEY_C);
-                    if(!reopened.free || Math.abs(m.player.getX()-12.5)>1e-4
+                    if(!reopened.free || Math.abs(m.player.getX()-reopened.pose.x())>.001)
+                        throw new AssertionError("detach on reopen");
+                });
+                Thread.sleep(1350);
+                run(()->{
+                    var reopened=Director.active;
+                    m.getConnection().sendCommand("rem:tp last");
+                    if(Math.abs(m.player.getX()-12.5)>1e-4
                        || Math.abs(m.player.getZ()+34.25)>1e-4 || Math.abs(m.player.getYRot()-135f)>1e-2f)
                         throw new AssertionError("restore spectator on reopen");
+                    var saved=reopened.viewpoints.get("测试机位");
+                    m.getConnection().sendCommand("rem:tp save 测试机位");
+                    if(reopened.viewpoints.get("测试机位")!=saved) throw new AssertionError("overwritten");
+                    m.getConnection().sendCommand("rem:tp 测试机位");
+                    if(saved==null || Math.abs(reopened.now.seconds()-saved.seconds())>.001
+                        || Math.abs(m.player.getEyeY()-saved.eye().y())>.001) throw new AssertionError("jump saved");
+                    m.getConnection().sendCommand("rem:tp 2");
+                    if(!reopened.free || reopened.clock.playing() || reopened.now.seconds()!=reopened.chapters[1])
+                        throw new AssertionError("jump chapter");
+                    m.getConnection().sendCommand("rem:tp remove 测试机位");
+                    if(reopened.viewpoints.get("测试机位")!=null) throw new AssertionError("remove");
                     for(int i=2;i<reopened.tracks.length;i++) key(InputConstants.KEY_M);
                     key(InputConstants.KEY_X);
                     key(InputConstants.KEY_I);

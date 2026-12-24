@@ -37,6 +37,8 @@ public interface Project {
         default double captionShade(double seconds) { return 0; }
         double duration();
         double[] chapters();
+        /** 章节之外可直接查看的场景，值为演出秒数。 */
+        default java.util.Map<String,Double> viewpoints() { return java.util.Map.of(); }
         String[] audioTracks();
         default String chapterName(int index) { return "第"+(index+1)+"章"; }
         default String trackName(int index) { return "音轨 "+(index+1); }

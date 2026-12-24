@@ -79,7 +79,12 @@ public final class Director {
     double[] chapters;
     Frame now=new Frame(0);
     public Project.Pose pose;
-    public boolean free;
+    public volatile boolean free;
+    final Viewpoints viewpoints;
+    private net.minecraft.client.CameraType previousCamera;
+    private Project.Pose lens;
+    private int lensTicks;
+    private volatile int teleportId;
     boolean waiting, resume, effects=true;
     int track=-1, count, cooldown;
     private Project.Show plannedShow;
@@ -149,14 +154,9 @@ public final class Director {
             if(waiting) return true;
             if(free) {
                 recordSpectator(true);
-                free=false;
+                releaseCamera();
                 seek(t);
-            } else {
-                free=true;
-                if(spectator==null && mc.player!=null)
-                    spectator=new SpectatorPose(pose.x(),pose.y()-mc.player.getEyeHeight(),pose.z(),pose.yaw(),pose.pitch());
-                restoreSpectator(true);
-            }
+            } else detach(pose);
         } else if(k==KEY_P) effects=!effects;
         else if(k==KEY_M) {
             int next=track+1;
@@ -202,7 +202,7 @@ public final class Director {
         return false;
     }
     private final Path preference, spectatorFile;
-    private SpectatorPose spectator, savedSpectator;
+    private SpectatorPose spectator, savedSpectator, previousFree;
     private int spectatorTicks;
     private SpectatorPose initialSpectator(Minecraft m) {
         var current=SpectatorPose.from(m.player);
@@ -224,15 +224,64 @@ public final class Director {
             }
         }
     }
+    // 分镜用眼睛坐标；区块加载锚点和玩家存档用脚底坐标。
+    private void detach(Project.Pose eye) {
+        // 定时保存当前飞行位置时，不覆盖这次脱离之前的返回点。
+        previousFree=free ? SpectatorPose.from(mc.player) : savedSpectator;
+        if(!free) previousCamera=mc.options.getCameraType();
+        mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        free=true;
+        lens=eye;
+        lensTicks=0;
+        spectator=new SpectatorPose(eye.x(),eye.y()-mc.player.getEyeHeight(),eye.z(),eye.yaw(),eye.pitch());
+        restoreSpectator(true);
+    }
+    private void releaseCamera() {
+        free=false;
+        mc.options.setCameraType(previousCamera);
+        lens=null;
+    }
+    Project.Pose currentView() {
+        if(!free) return pose;
+        var p=mc.player;
+        float fov=freeFov(mc.options.fov().get(),0);
+        return new Project.Pose(p.getX(),p.getEyeY(),p.getZ(),p.getYRot(),p.getXRot(),freeRoll(0),fov);
+    }
+    void inspect(double seconds,Project.Pose view) {
+        clock.pause();
+        resume=false;
+        waiting=false;
+        detach(view);
+        seek(seconds);
+    }
+    boolean lastView() {
+        var last=free?previousFree:savedSpectator;
+        if(last==null) return false;
+        if(waiting) return false;
+        detach(new Project.Pose(last.x(),last.y()+mc.player.getEyeHeight(),last.z(),last.yaw(),last.pitch(),
+                0,mc.options.fov().get()));
+        return true;
+    }
+    // 保持脱离时的构图，开始移动或转头后用十个游戏刻平滑交还视场和横滚。
+    private float lensWeight(float partial) {
+        float u=lensTicks==0?0:Math.clamp((lensTicks-1+partial)/10,0,1);
+        return 1-u*u*(3-2*u);
+    }
+    public float freeFov(float vanilla,float partial) {
+        return lens==null?vanilla:vanilla+(lens.fov()-vanilla)*lensWeight(partial);
+    }
+    public float freeRoll(float partial) { return lens==null?0:lens.roll()*lensWeight(partial); }
     private void restoreSpectator(boolean whileFree) {
         if(EXPORTING || spectator==null || mc.player==null) return;
         var target=spectator;
+        int request=++teleportId;
         mc.player.snapTo(target.x(),target.y(),target.z(),target.yaw(),target.pitch());
         mc.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         var server=mc.getSingleplayerServer();
         if(server==null) return;
         var id=mc.player.getUUID();
         server.execute(()->{
+            if(request!=teleportId) return;
             if(whileFree ? (active!=this || !free) : active!=null) return;
             var player=server.getPlayerList().getPlayer(id);
             if(player!=null && player.isSpectator() && player.level()==server.overworld())
@@ -253,6 +302,7 @@ public final class Director {
         this.project=project;
         var remConfig=m.gameDirectory.toPath().resolve("config/rem");
         preference=remConfig.resolve(project.id()+".track");
+        viewpoints=new Viewpoints(remConfig.resolve(project.id()+".views.json"));
         spectatorFile=remConfig.resolve(project.id()+".spectator");
         var defaultRoot=m.gameDirectory.toPath().resolve("rem");
         folder=Path.of(System.getProperty("rem.dataRoot",defaultRoot.toString())).resolve(project.id());
@@ -347,6 +397,9 @@ public final class Director {
         if(!EXPORTING) live.tick();
         if(free) {
             plannedShow=null;
+            if(lens!=null && (lensTicks>0 || !spectator.near(SpectatorPose.from(mc.player)))) {
+                if(++lensTicks>10) lens=null;
+            }
             if(!EXPORTING) recordSpectator(++spectatorTicks>=20);
             return;
         }
@@ -381,7 +434,7 @@ public final class Director {
             var id=mc.player.getUUID();
             server.execute(()->{
                 var player=server.getPlayerList().getPlayer(id);
-                if(active==this && player!=null && player.isSpectator() && player.level()==server.overworld())
+                if(active==this && !free && player!=null && player.isSpectator() && player.level()==server.overworld())
                     player.teleportTo(px,ty,pz);
             });
         }
@@ -395,7 +448,7 @@ public final class Director {
     public void close() {
         if(active!=this) return;
         boolean wasFree=free;
-        if(wasFree) recordSpectator(true);
+        if(wasFree) { recordSpectator(true); releaseCamera(); }
         transitions.close();
         captions.close();
         secondary.close();

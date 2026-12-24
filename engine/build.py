@@ -1,4 +1,5 @@
 """按作品构建 REM 模组及演出数据。"""
+import zipfile
 import argparse, json, math, os, re, subprocess, sys, tempfile
 from pathlib import Path
 import sprites, stage, props
@@ -18,10 +19,18 @@ def build(configs):
         raise SystemExit(f'未找到 Iris，请检查 {version / "mods"}')
     with tempfile.TemporaryDirectory() as tmp:
         classes=Path(tmp)/'engine'
+        # Fabric API 在运行时由加载器展开，编译期仅取命令及事件接口。
+        api=next((version/'mods').glob('fabric-api-*.jar'),None)
+        if not api:
+            raise SystemExit('未找到 Fabric API，请检查客户端模组目录')
+        with zipfile.ZipFile(api) as archive:
+            deps=[archive.extract(name,tmp) for name in archive.namelist()
+                  if name.startswith(('META-INF/jars/fabric-command-api-v2-', 'META-INF/jars/fabric-api-base-'))]
         compile_to(classes,[*(root/'core/src').rglob('*.java'),*(root/'engine/src').rglob('*.java')],
-                   os.pathsep+str(iris))
+                   os.pathsep+os.pathsep.join([str(iris),*deps]))
         data=dict(schemaVersion=1,id='rem_engine',version='0.1.0',name='REM Engine',environment='client',
-                  depends=dict(minecraft='26.3',java='>=25'),mixins=['rem.mixins.json'])
+                  entrypoints={'client':['rem.client.ViewCommands']},
+                  depends={'minecraft':'26.3','java':'>=25','fabric-command-api-v2':'*'},mixins=['rem.mixins.json'])
         (classes/'fabric.mod.json').write_text(json.dumps(data))
         (classes/'rem.mixins.json').write_text(json.dumps(dict(required=True,package='rem.client.mixin',
             client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin','StartupMixin','LevelLoadingMixin'],injectors=dict(defaultRequire=1))))
