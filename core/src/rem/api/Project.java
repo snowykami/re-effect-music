@@ -10,7 +10,12 @@ public interface Project {
     default String stopTourCommand() { return ""; }
     Show load(Path folder) throws Exception;
 
-    record TitleCard(double start,double end,int width,int height,String png) {}
+    record TitleMotion(int titleWidth,int column,int studioWidth,int[] rows) {}
+    record TitleCard(double start,double end,int width,int height,String png,TitleMotion motion) {
+        public TitleCard(double start,double end,int width,int height,String png) {
+            this(start,end,width,height,png,null);
+        }
+    }
     record Caption(int width,double[][] spans,String png) {}
     enum Wipe { PAGE, RIPPLE, STAR, DUSK, FIREFLIES, STAFF, PETALS, FADE, DAWN }
     /** cut 为换机位的演出秒数，halfDuration 为切点前后各自的时长。 */

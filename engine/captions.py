@@ -79,7 +79,13 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
     w,h=(1280 if english else 952),194+78*len(rows)
     if visual_role and artist:
         h+=94
-    image=Image.new('RGBA',(w,h))
+    # 同一张图集，左侧为竖线，右侧依次为标题、各行署名和星光、水纹、扫光蒙版。
+    centers=[204+78*i for i in range(len(rows))]
+    if visual_role and artist:
+        centers.append(h-68)
+        rows.append((visual_role,artist))
+    strip=160+96*len(rows)
+    image=Image.new('RGBA',(w,strip+192))
     draw=ImageDraw.Draw(image)
     gold='#ffdda1'
     cyan='#a6efea'
@@ -98,15 +104,13 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
 
     # 星点落在水纹中心，两条短弧接上横向的细分隔线。
     cx=w-109
-    draw.line((49,140,cx-68,140),fill=(150,218,222,128),width=2)
-    draw.line((61,140,126,140),fill=gold,width=3)
-    for radius,alpha in ((66,146),(40,228)):
-        ry=radius*.23
-        draw.arc((cx-radius,140-ry,cx+radius,140+ry),-25,203,fill=(145,230,229,alpha),width=3)
-    star(cx,113,22,gold)
-    star(cx-29,92,7,cyan)
-    star(cx+32,76,10,cyan)
-    draw.ellipse((cx-4,136,cx+4,144),fill=gold)
+    draw.line((49,strip+84,cx-68,strip+84),fill=(150,218,222,128),width=2)
+    draw.line((61,strip+84,126,strip+84),fill=gold,width=3)
+    # 星和涟漪各自居中，运行时只缩放、平移，不逐帧烘焙。
+    star(40,strip+40,22,gold)
+    star(120,strip+40,12,cyan)
+    draw.arc((174,strip+24,306,strip+56),-25,203,fill=(145,230,229,225),width=3)
+    draw.ellipse((336,strip+36,344,strip+44),fill=gold)
 
     def line(x,y,text,pt,limit,color):
         # 混排署名中的拉丁字母也沿用英文歌词字形，整行等比缩放。
@@ -121,15 +125,19 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
             draw.text((x,y),part,font=font,anchor='lm',fill=color)
             x+=font.getlength(part)
 
-    line(75,73,title,94 if english else 100,w-226,'#fff4de')
+        return round(width)
+
+    title_width=line(75,73,title,94 if english else 100,w-226,'#fff4de')
     column=738 if english else 410
+    studio_width=0
     for index,(key,value) in enumerate(rows):
-        y=204+78*index
+        y=208+96*index
+        is_studio=index==2 and source and studio
+        color=gold if is_studio else '#b5e4ff' if key==visual_role else '#ffffff'
         line(76,y,key,58,column-110,cyan)
-        line(column,y,value,62,w-column-42,gold if index==2 else '#ffffff')
-    if visual_role and artist:
-        line(76,h-68,visual_role,58,column-110,cyan)
-        line(column,h-68,artist,62,w-column-42,'#b5e4ff')
+        line(column,y,value,62,w-column-42,color)
+        if is_studio:
+            studio_width=line(12,strip+136,value,62,w-column-42,'#ffffff')
 
     # 只在字形与线饰附近压暗亮景，保留背景细节。
     mask=image.getchannel('A')
@@ -138,7 +146,8 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
     image=Image.alpha_composite(shadow,image)
     png=io.BytesIO()
     image.save(png,format='PNG')
-    return dict(start=.6,end=6.5,width=w,height=h,png=base64.b64encode(png.getvalue()).decode())
+    return dict(start=.6,end=6.5,width=w,height=h,png=base64.b64encode(png.getvalue()).decode(),
+                motion=dict(titleWidth=title_width,column=column,studioWidth=studio_width,rows=centers))
 
 
 def bake(score, public=False):

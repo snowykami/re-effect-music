@@ -44,7 +44,9 @@ final class Captions {
         float bottom=panel?.77f:.926f;
         g.pose().pushMatrix();
         g.pose().translate(g.guiWidth()*.045f,g.guiHeight()*bottom-scale*h).scale(scale);
-        g.blit(RenderPipelines.GUI_TEXTURED,id,0,0,0,0,w,h,w,h,(int)(255*alpha)<<24|0xffffff);
+        if(card.motion()==null)
+            g.blit(RenderPipelines.GUI_TEXTURED,id,0,0,0,0,w,h,w,h,(int)(255*alpha)<<24|0xffffff);
+        else new Bookmark(g,id,card).draw(t-card.start(),card.end()-t);
         g.pose().popMatrix();
         return true;
     }
