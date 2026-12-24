@@ -234,7 +234,7 @@ def render(lines, translations, public=False, japanese=None, *, language='en', s
 def letter_art(line, caption, scene):
     """上排为独立字格，下排保留整行译文。粒子只取字形内部的采样点。"""
     from PIL import Image, ImageDraw, ImageFilter
-    if len(scene['layout'])!=len(line) or scene['style'] not in ('INK','WIND','WATER'):
+    if len(scene['layout'])!=len(line) or scene['style'] not in ('INK','WIND','WATER','VERSE','WORLD'):
         raise ValueError(f"请核对 {line[0]['start']} ms 艺术歌词的布局与逐字时间轴")
     font=book_face(False,120)
     width=max(160*len(line),caption['width'])
@@ -248,7 +248,14 @@ def letter_art(line, caption, scene):
         a,b,c,d=font.getbbox(text)
         ImageDraw.Draw(mask).text((80-(a+c)/2,80-(b+d)/2),text,font=font,fill=255)
         points=[y*160+x for y in range(2,160,3) for x in range(2,160,3) if mask.getpixel((x,y))>120]
-        dust.append([points[j*len(points)//24] for j in range(24)])
+        if scene['style'] in ('WORLD','WATER'):
+            # 与现有念白相近的字粒密度。使用原字形的 160 格坐标，便于从平面过渡到水面。
+            small=mask.resize((44,44),Image.Resampling.LANCZOS)
+            points=[round((y+.5)*160/44)*160+round((x+.5)*160/44)
+                    for y in range(44) for x in range(44) if small.getpixel((x,y))>=77]
+            dust.append(points)
+        else:
+            dust.append([points[j*len(points)//24] for j in range(24)])
         shadow=Image.new('RGBA',mask.size,(5,16,31,0))
         shadow.putalpha(mask.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(6)))
         atlas.paste(shadow,(160*i,0))

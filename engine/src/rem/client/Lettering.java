@@ -42,10 +42,13 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
         double age=t-spans[0][0];
         if(art.style()==INK) {
             double length=ease((age+.24)/.94);
-            int bottom=126+(int)(596*length);
-            g.fill(374,126,376,bottom,tint(GOLD,.68*alpha));
-            star(375,113,9,alpha,GOLD);
-            star(375,bottom+8,5,alpha,BLUE);
+            int pin=(int)art.layout()[0][0]+73;
+            double low=0;
+            for(var point:art.layout()) low=max(low,point[1]);
+            int bottom=126+(int)((low-126)*length);
+            g.fill(pin-1,126,pin+1,bottom,tint(GOLD,.68*alpha));
+            star(pin,113,9,alpha,GOLD);
+            star(pin,bottom+8,5,alpha,BLUE);
         }
         if(art.style()==WIND) {
             for(int k=0;k<58;k++) {
@@ -54,8 +57,10 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
             }
         }
         g.pose().pushMatrix();
-        if(panel && art.style()==WATER) g.pose().translate(0,-180);
-        for(int i=0;i<spans.length;i++) letter(i,t,spans[i],enter,exit);
+        if(panel && (art.style()==WATER || art.style()==VERSE && art.layout()[0][1]>700)) g.pose().translate(0,-180);
+        if(art.style()!=WORLD) {
+            for(int i=0;i<spans.length;i++) letter(i,t,spans[i],enter,exit);
+        }
         g.pose().popMatrix();
         // 译文独立留在下缘，不随主字移动。
         float sub=min(.52f,1450f/line.width());
@@ -73,7 +78,7 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
         double approach=ease((age+.35)/.35);
         double active=ease(age/.055)*(1-ease((age-duration+.04)/.20));
         double write=ease(age/min(.24,.76*duration));
-        double vanish=mode==WATER?ease(exit*1.42-.036*i):ease(exit);
+        double vanish=mode==WATER?ease(exit*3):ease(exit);
         double x=slot[0], y=slot[1]-5*active;
         if(mode==WIND) {
             x+=15*sin(t*.65)+32*vanish;
@@ -119,9 +124,11 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
             else star(x+size*(p-.5),y+size*.64,6,active*a,mode==WIND?BLUE:GOLD);
         }
         // 笔画的落点和散开的起点相同，不在换字时重置随机数。
-        if(age<-.44 || age>.42 && exit<=0) return;
+        if(age<-.44 || age>.42 && (exit<=0 || mode==WATER)) return;
         int j=0;
-        for(int point:art.dust()[i]) {
+        int[] dust=art.dust()[i];
+        for(int k=0;k<dust.length;k+=max(1,dust.length/24)) {
+            int point=dust[k];
             double seed=++j*2.4+i*1.7;
             double p=ease((age+.34-.09*sin(seed))/.39);
             double v=exit>0?vanish:1-p;
@@ -129,11 +136,13 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
             if(light<.01) continue;
             double dx=(point%160-80)*size/120,dy=(point/160-80)*size/120;
             if(mode==INK) {
-                dx+=v*(375-x+14*cos(seed));
+                dx+=v*(art.layout()[0][0]+73-x+14*cos(seed));
                 dy+=v*(-45+22*sin(seed));
             } else if(mode==WIND) {
                 dx+=v*(exit>0?1:-1)*(106+65*cos(seed));
                 dy+=v*38*sin(seed+v*3)-30*v;
+            } else if(mode==VERSE) {
+                dy+=v*(exit>0?-28:28);
             } else {
                 dx+=v*66*cos(seed);
                 dy+=v*(exit>0?-96:58)+v*32*sin(seed);

@@ -16,7 +16,7 @@ public interface Project {
             this(start,end,width,height,png,null);
         }
     }
-    enum LetterStyle { INK, WIND, WATER }
+    enum LetterStyle { INK, WIND, WATER, VERSE, WORLD }
     record LetterArt(String track,LetterStyle style,double[][] layout,String png,int width,int[][] dust) {}
     record Caption(int width,double[][] spans,String png,LetterArt art) {
         public Caption(int width,double[][] spans,String png) { this(width,spans,png,null); }

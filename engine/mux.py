@@ -41,7 +41,12 @@ with tempfile.TemporaryDirectory() as tmp:
     meta=Path(tmp)/'chapters.ffmeta'
     with meta.open('w',encoding='utf-8') as f:
         f.write(f";FFMETADATA1\ntitle={info.get('title',info['name'])}\n")
-        for a,b,name in zip(score['chapters'],score['chapters'][1:]+[duration],score['chapterNames']):
+        if 'chapters' in score:
+            starts,names=score['chapters'],score['chapterNames']
+        else:
+            starts=[t for t,_ in score['sections']]
+            names=[name for _,name in score['sections']]
+        for a,b,name in zip(starts,starts[1:]+[duration],names,strict=True):
             f.write(f'[CHAPTER]\nTIMEBASE=1/1000\nSTART={round(a*1000)}\nEND={round(b*1000)}\ntitle={name}\n')
     cmd=['ffmpeg','-v','error','-n','-i',args.picture]
     for track in tracks:

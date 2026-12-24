@@ -164,20 +164,41 @@ score.titleCards = {
   en_piano: ["Ripples of Past Reverie", "Music & arrangement", "TSAR", "Vocals", "Cassie Wei (Mili)", "Original release by", "HOYO-MiX", "Visuals by", "Snowykami"]
 };
 // 按原唱的首字毫秒绑定分镜。位置以 1920×1080 画幅为准，字号独立于粒子运动。
-function page(split) {
-  return Array.from({length:11},(_,i)=>i<split
-    ? [302,180+82*i,i===split-1?84:66]
-    : [191,333+79*(i-split),i===10?82:64]);
+const lyric=(style,layout)=>({track:"zh_piano",style,layout});
+function page(count,split,x=302) {
+  return lyric("INK",Array.from({length:count},(_,i)=>i<split
+    ? [x,180+82*i,i===split-1?84:66]
+    : [x-111,333+79*(i-split),i===count-1?82:64]));
+}
+function verse(count,step=68,y=866) {
+  return lyric("VERSE",Array.from({length:count},(_,i)=>
+    [960+(i-(count-1)/2)*step,y,(i===count-1?1:.82)*step]));
+}
+// 世界字格依次为 X、Y、Z 和字高，摄像机朝向 +Z，画面向右为 -X。
+function field(count,x,y,z,size,rise) {
+  return lyric("WORLD",Array.from({length:count},(_,i)=>{
+    const u=i-(count-1)/2;
+    return [x-u*size*1.27,y+rise*u,z+.035*u*u,size];
+  }));
 }
 score.lyricArt = {
-  7149: {track:"zh_piano",style:"INK",layout:page(5)},
-  14111: {track:"zh_piano",style:"INK",layout:page(5)},
-  50589: {track:"zh_piano",style:"WIND",layout:[
-    [1020,216,55],[1090,212,55],[1160,206,59],
-    [1140,331,84],[1230,320,84],[1338,302,68],[1420,288,68],[1522,275,88],[1618,269,88]
-  ]},
-  171884: {track:"zh_piano",style:"WATER",layout:
-    Array.from({length:12},(_,i)=>[451+86*i+(i>=5?42:0),864+12*Math.cos(i*.56),i>=10?84:66])}
+  7149:page(11,5),14111:page(11,5),21307:page(11,5),
+  28329:verse(13,65),37326:verse(11,70),
+  50589:field(9,-122,22.35,174,1.99,.24),
+  55985:field(6,-107,12.6,163,.94,.05),
+  58415:field(5,-116,12.85,165,1.05,.08),
+  64789:field(9,-102,18,181,1.28,.12),
+  70115:verse(7,79,824),75910:verse(5),77714:verse(7),
+  111031:lyric("WIND",[[1020,216,55],[1090,212,55],[1160,206,59],
+    [1140,331,84],[1230,320,84],[1338,302,68],[1420,288,68],[1522,275,88],[1618,269,88]]),
+  116353:page(6,3,1630),118789:page(5,2,1630),125331:page(9,3),
+  // 起唱早于翻页切景 100 ms，跨景保持同一条弧线，给琴键浇筑留出下半幅。
+  130567:lyric("VERSE",Array.from({length:7},(_,i)=>
+    [960+(i-3)*94,230+4*(i-3)**2,i===3?82:68])),
+  139603:verse(9,58,877),144799:verse(5,58,877),147022:verse(6,58,877),
+  153707:verse(9,58,877),159050:page(7,5),164846:page(10,5,1630),
+  171884:lyric("WATER",Array.from({length:12},(_,i)=>
+    [451+86*i+(i>=5?42:0),864+12*Math.cos(i*.56),i>=10?84:66]))
 };
 score.sections = require("./project.json").sections;
 process.stdout.write(JSON.stringify(score));

@@ -84,6 +84,8 @@ uv run engine/preview.py ripples-of-past-reverie
 
 [海床](scene/seabed.py)在建图时调用本机 MC 的原版 PerlinNoise。水庭、樱湾和秋千栈桥使用浅滩与局部珊瑚礁，中央倒影区留白。调整后运行 `uv run works/ripples-of-past-reverie/scene/world.py` 重建模板，再用 `uv run works/ripples-of-past-reverie/test/check_seabed.py` 检查区块和含水状态。检查镜头可选 0.9、78、96.1、99.3、112.3、175.7 和 181.8 秒。
 
+中文原唱沿用 TTML 逐字起音。[歌词分镜](mod/export.cjs)按每句首字的毫秒数选择版式。书中琴与人物近景采用屏幕竖排，麦田四句按[场景坐标](mod/src/rem/cyrene/WorldLyrics.java)布置，末句从画面下缘交接到水面后逐字化开。镜头移动快或中英连唱时保留经典字幕。英文译文固定在下缘。关闭粒子特效时回退到经典字幕。
+
 按 M 切换钢琴、钢琴＋中文、钢琴＋英文、钢琴＋英文（日语念白）及静音。两版原唱均含伴奏。[混音配置](mod/project.json)分别将中文、英文原唱按 0.255、0.285 与单位增益的钢琴混合。[念白与母带处理](music/narration.py)在加入对应语言的念白后给三版混音补偿 2.6 dB，四倍过采样限幅。纯钢琴保留独奏动态，无念白。
 
 [中文 TTML](https://blog.sfkm.me/api/v1/music/song/3316968660/lyric/ttml) 与 [英文 TTML](https://blog.sfkm.me/api/v1/music/song/3316971855/lyric/ttml) 来自博客公开接口，均署名 ITManCHINA。英文录音为 Cassie Wei、HOYO-MiX 的 Ripples of Past Reverie。中文原唱的 28 行逐字歌词配[博客 AI 英译](https://blog.sfkm.me/api/v1/music/song/3316968660/lyric/translations?source=ttml-amll&lang=en)，[本地缓存](music/lyrics/3316968660.en.json)按原文和出现次数匹配。英文原唱的 39 行逐音节歌词配英文 TTML 自带中译，日语念白版配[日译稿](music/lyrics/3316971855.ja.json)和带假名的粒子字。原文随演唱高亮，译文按原文整行切换。纯钢琴和静音沿用中文版。原始 TTML 保存在 music/lyrics。英文里仅标整词的多音节词由 [prepare.py](music/prepare.py) 的 CUTS 估算内部分界，保留词首尾时间和拼写。复查首句、约 59 秒的快句和 172 秒起的尾句时可切到钢琴＋英文。

@@ -215,6 +215,21 @@ public final class ParticleCheck implements Project.Points, Project.Models {
                 throw new AssertionError("艺术歌词的布局与原唱字轴不一致");
             for(int i=0;i<count;i++) {
                 var pos=art.layout()[i];
+                if(art.style()==Project.LetterStyle.WORLD) {
+                    if(pos.length!=4 || pos[3]<=0 || art.dust()[i].length==0)
+                        throw new AssertionError("世界歌词缺少坐标、尺寸或字粒");
+                    for(double time=line.spans()[i][0];time<line.spans()[count-1][1];time+=1./30) {
+                        var eye=show.camera(time);
+                        double yaw=Math.toRadians(eye.yaw()), pitch=Math.toRadians(eye.pitch());
+                        double x=pos[0]-eye.x(),y=pos[1]-eye.y(),z=pos[2]-eye.z();
+                        double f=z*Math.cos(yaw)-x*Math.sin(yaw);
+                        double h=2*(f*Math.cos(pitch)-y*Math.sin(pitch))*Math.tan(Math.toRadians(eye.fov()/2));
+                        if(Math.abs(x*Math.cos(yaw)+z*Math.sin(yaw))+pos[3]/2>h*.855
+                                || Math.abs(y*Math.cos(pitch)+f*Math.sin(pitch))+pos[3]/2>h*.465)
+                            throw new AssertionError("世界歌词越界 "+time+" 字序 "+i);
+                    }
+                    continue;
+                }
                 if(pos.length!=3 || pos[2]<=0 || pos[0]<pos[2] || pos[0]>1920-pos[2]
                         || pos[1]<pos[2] || pos[1]>1080-pos[2] || art.dust()[i].length==0
                         || line.spans()[i][1]<=line.spans()[i][0])
@@ -222,7 +237,15 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             }
             letters+=count;
         }
-        if(letters!=43) throw new AssertionError("书中琴、麦田和归水的逐字试排缺失");
+        if(letters!=199) throw new AssertionError("中文逐字艺术歌词缺失");
+        // 在世界歌词出现时切轨，其他版本不应继承中文的场景字粒。
+        for(double t:new double[]{54.6,57.5,59.4,68.5,179.6}) {
+            int frame=(int)Math.round(t*60);
+            long base=probe.sample(show,frame,"piano");
+            if(probe.sample(show,frame,"zh_piano")==base || probe.sample(show,frame,"en_piano")!=base
+                    || probe.sample(show,frame,"ja_piano")!=base)
+                throw new AssertionError("场景歌词切轨错误 "+t);
+        }
         var cards=new java.util.HashSet<String>();
         for(String track:show.audioTracks()) {
             var card=show.titleCard(track);
