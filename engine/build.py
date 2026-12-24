@@ -195,6 +195,7 @@ def prepare(config, force=False, data_only=False):
     inputs.extend((work/'music/lyrics').glob('*.json'))
     inputs.extend((work/'music/local').glob('*.ttml'))
     inputs.extend((work/'music/local').glob('*.mp3'))
+    inputs.extend((work/'music/local').glob('*.flac'))
     if info.get('postAudio'):
         inputs.extend((work/'music/local').rglob('*.wav'))
     inputs.append(root/'studio/ttml.py')

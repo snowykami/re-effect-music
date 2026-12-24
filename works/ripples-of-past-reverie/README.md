@@ -62,13 +62,13 @@ uv run engine/preview.py ripples-of-past-reverie --background --stills 1 5 12 23
 
 转场实机复查可用 `--stills 2.4 3.55 4.444 30.91 31.111 31.31 130.4 130.667 130.9`。道具展示台用 `--props`，3 秒切换相册。模型接口见[道具建模](../../docs/props.md)。
 
-录音选用张韶涵、HOYO-MiX 的[中文单曲](https://music.163.com/#/song?id=3316968660)，博客返回 MP3，48 kHz，约 320 kbps，186.671 秒。底谱为用户提供的《昔涟.mid》，署名与授权待核实。此版是基于底谱的改编。音频和谱面只保存在被忽略的 `music/local/`。
+录音选用张韶涵、HOYO-MiX 的[中文单曲](https://music.163.com/#/song?id=3316968660)与 Cassie Wei、HOYO-MiX 的[英文单曲](https://music.163.com/#/song?id=3316971855)，均为 192 kHz / 24-bit 超清母带无损 FLAC，186.671 秒。底谱为用户提供的《昔涟.mid》，署名与授权待核实。此版是基于底谱的改编。音频和谱面只保存在被忽略的 `music/local/`。
 
 从仓库根目录运行。将原始 MIDI 复制为 `works/ripples-of-past-reverie/music/local/source.mid`，原文件指纹由脚本检查。依赖见[导演模式](../../docs/director.md)，仅合成试听无需启动 MC。
 
 ```sh
-uv run python .agents/skills/rem-music-download/scripts/ncm.py download 3316968660 --work ripples-of-past-reverie --title 昔涟
-uv run python .agents/skills/rem-music-download/scripts/ncm.py download 3316971855 --work ripples-of-past-reverie --title "Ripples of Past Reverie"
+uv run python .agents/skills/rem-music-download/scripts/ncm.py download 3316968660 --work ripples-of-past-reverie --level jymaster --title 昔涟
+uv run python .agents/skills/rem-music-download/scripts/ncm.py download 3316971855 --work ripples-of-past-reverie --level jymaster --title "Ripples of Past Reverie"
 uv run engine/build.py ripples-of-past-reverie
 uv run works/ripples-of-past-reverie/scene/world.py
 uv run engine/preview.py ripples-of-past-reverie

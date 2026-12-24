@@ -14,7 +14,7 @@ from workspace import music_file, out
 def render():
     if os.getenv("REM_REUSE_MIDI") != "1":
         arrange()
-    original = LOCAL / "3316968660.mp3"
+    original = LOCAL / "3316968660.flac"
     length = float(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "csv=p=0", original]))

@@ -24,7 +24,7 @@
     "en_piano": "钢琴＋英文",
     "ja_piano": "钢琴＋英文（日语字幕）"
   },
-  "losslessSources": ["piano"],
+  "losslessSources": ["piano", "zh", "en"],
   "mixes": {
     "zh_piano": {"piano": 1, "zh": 0.255},
     "ja_piano": {"piano": 1, "en": 0.285},

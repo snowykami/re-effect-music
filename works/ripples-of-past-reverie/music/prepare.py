@@ -63,12 +63,11 @@ def prepare():
     if set(ja) != {str(line[0]["start"]) for line in en} or not all(v.strip() for v in ja.values()):
         raise ValueError("日译与英文原唱时间轴不匹配")
     render()
-    for name, src in (("zh", "3316968660"), ("en", "3316971855")):
-        shutil.copyfile(LOCAL / (src + ".mp3"), folder / (name + ".mp3"))
-    shutil.copyfile(LOCAL / "cyrene-piano.flac", folder / "piano.flac")
+    for name, src in (("zh", "3316968660"), ("en", "3316971855"), ("piano", "cyrene-piano")):
+        shutil.copyfile(LOCAL / (src + ".flac"), folder / (name + ".flac"))
     duration = float(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "csv=p=0", folder / "zh.mp3"]))
+        "-of", "csv=p=0", folder / "zh.flac"]))
     midi = mido.MidiFile(LOCAL / "cyrene.mid", charset="utf8")
     for hand,track in enumerate(midi.tracks):
         for event in track:
