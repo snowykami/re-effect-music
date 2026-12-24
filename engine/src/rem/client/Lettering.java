@@ -71,15 +71,45 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
         g.pose().popMatrix();
     }
 
+    // 在 160 格字图中只细分正在移动的半个字宽渐变，前后两段各画一次。
+    private double sweep(int i,boolean vertical,double progress,double ratio,
+                       int color,double alpha,double dim) {
+        int u=160*i;
+        int[] bounds=art.inkBounds()==null?null:art.inkBounds()[i];
+        int first=bounds==null?20:bounds[0], last=bounds==null?140:bounds[1];
+        double feather=min(60/ratio,(last-first)*.65);
+        double front=first+progress*(last-first+feather);
+        int left=progress<=0?0:progress>=1?160:(int)max(0,floor(front-feather));
+        int right=progress<=0?0:max(left,(int)min(160,ceil(front)));
+        for(int start=0;start<160;) {
+            int end=start<left?left:start>=right?160:min(right,start+max(1,(int)round(feather/16)));
+            double weight=start<left?1:start>=right?0:ease((front-(start+end)*.5)/feather);
+            double opacity=dim+(alpha-dim)*weight;
+            int tint=blend(MILK,color,weight);
+            if(vertical) strip(-80,start-80,u,start,160,end-start,tint,opacity);
+            else strip(start-80,-80,u+start,0,end-start,160,tint,opacity);
+            start=end;
+        }
+        return clamp(front-feather*.5,first,last)-80;
+    }
+
+    private static int blend(int from,int to,double weight) {
+        int rgb=0;
+        for(int shift=0;shift<=16;shift+=8) {
+            int a=(from>>shift)&255,b=(to>>shift)&255;
+            rgb|=(int)round(a+(b-a)*weight)<<shift;
+        }
+        return rgb;
+    }
+
     private void letter(int i,double t,double[] span,double enter,double exit) {
         var mode=art.style();
         var slot=art.layout()[i];
-        double age=t-span[0], duration=span[1]-span[0];
-        double approach=ease((age+.35)/.35);
-        double active=ease(age/.055)*(1-ease((age-duration+.04)/.20));
-        double write=ease(age/min(.24,.76*duration));
+        double age=t-span[0], duration=max(.001,span[1]-span[0]);
+        double progress=clamp(age/duration,0,1);
+        double active=ease(age/min(.18,duration*.5))*(1-ease((age-duration)/.22));
         double vanish=mode==WATER?ease(exit*3):ease(exit);
-        double x=slot[0], y=slot[1]-5*active;
+        double x=slot[0], y=slot[1]-2*active;
         if(mode==WIND) {
             x+=15*sin(t*.65)+32*vanish;
             y+=5*sin(.98*t+i*.36)-22*vanish;
@@ -87,29 +117,19 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
         if(mode==WATER) y+=3*sin(1.6*t+i*.48);
         double a=enter*(1-vanish);
         double ratio=slot.length>3?slot[3]:1;
-        double size=slot[2]*(1+(ratio>1?.012:.076)*active);
+        double size=slot[2];
         g.pose().pushMatrix();
         g.pose().translate((float)x,(float)y).scale((float)(ratio*size/120),(float)(size/120));
-        // 先以淡墨提示下一个字。起音后沿阅读方向注入亮色，长音保持高亮。
-        int cut=(int)round(160*write);
         int u=160*i;
-        double faint=(.39*ease((age+.86)/.36)+.23*approach)*a;
-        if(mode==VERSE && faint>0 && cut<160)
-            strip(cut-80,-77,u+cut,0,160-cut,160,0x071124,min(a,1.8*faint));
-        int ink=mode==WIND?GOLD:BLUE;
-        if(mode==INK) {
-            strip(-80,-80,u,0,160,cut,MILK,a);
-            strip(-80,cut-80,u,cut,160,160-cut,MILK,faint);
-        } else {
-            strip(-80,-80,u,0,cut,160,MILK,a);
-            strip(cut-80,-80,u+cut,0,160-cut,160,MILK,faint);
-        }
-        strip(-80,-80,u,0,160,160,ink,active*a);
+        double dim=.48*a;
+        if(mode==VERSE) strip(-80,-77,u,0,160,160,0x071124,.78*a);
+        int color=mode==WIND?GOLD:BLUE;
+        if(mode==WATER) color=blend(color,MILK,ease(exit*3));
+        double edge=sweep(i,mode==INK,progress,ratio,color,a,dim)*size/120;
         g.pose().popMatrix();
         if(active>0) {
-            double p=clamp(age/duration,0,1);
-            if(mode==INK) star(x+size*.62,y+size*(p-.5),6,active*a,GOLD);
-            else star(x+ratio*size*(p-.5),y+size*.64,6,active*a,mode==WIND?BLUE:GOLD);
+            if(mode==INK) star(x+size*.62,y+edge,6,active*a,GOLD);
+            else star(x+ratio*edge,y+size*.64,6,active*a,mode==WIND?BLUE:GOLD);
         }
         // 笔画的落点和散开的起点相同，不在换字时重置随机数。
         if(age<-.44 || age>.42 && (exit<=0 || mode==WATER)) return;

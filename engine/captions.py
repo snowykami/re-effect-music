@@ -247,6 +247,7 @@ def letter_art(line, caption, scene, track):
     width=max(160*len(line),caption['width'])
     atlas=Image.new('RGBA',(width,336))
     dust=[]
+    bounds=[]
     layout=[]
     # 一个音节可跨多个拉丁字母，保留词间距，避免在词内插入空格。
     tokens=[s['text'] if latin else s['text'].strip() for s in line]
@@ -276,6 +277,9 @@ def letter_art(line, caption, scene, track):
             a,b,c,d=face.getbbox(text)
             ImageDraw.Draw(mask).text(((mask.width-a-c)/2,80-(b+d)/2),text,font=face,fill=255)
         mask=mask.resize((160,160),Image.Resampling.LANCZOS)
+        # 只测笔画，忽略字格内的留白、词尾空格与阴影。
+        left,top,right,bottom=mask.point(lambda v: 255 if v>=64 else 0).getbbox() or (0,0,160,160)
+        bounds.append([top,bottom] if style=='INK' else [left,right])
         points=[y*160+x for y in range(2,160,3) for x in range(2,160,3) if mask.getpixel((x,y))>120]
         if scene['style'] in ('WORLD','WATER'):
             # 与现有念白相近的字粒密度。使用原字形的 160 格坐标，便于从平面过渡到水面。
@@ -294,4 +298,4 @@ def letter_art(line, caption, scene, track):
     atlas.paste(original.crop((0,120,caption['width'],216)),(0,160))
     png=io.BytesIO()
     atlas.save(png,format='PNG')
-    return dict(track=track,style=style,layout=layout,width=width,dust=dust,png=base64.b64encode(png.getvalue()).decode())
+    return dict(track=track,style=style,layout=layout,width=width,inkBounds=bounds,dust=dust,png=base64.b64encode(png.getvalue()).decode())

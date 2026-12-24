@@ -17,7 +17,11 @@ public interface Project {
         }
     }
     enum LetterStyle { INK, WIND, WATER, VERSE, WORLD }
-    record LetterArt(String track,LetterStyle style,double[][] layout,String png,int width,int[][] dust) {}
+    record LetterArt(String track,LetterStyle style,double[][] layout,String png,int width,int[][] dust,int[][] inkBounds) {
+        public LetterArt(String track,LetterStyle style,double[][] layout,String png,int width,int[][] dust) {
+            this(track,style,layout,png,width,dust,null);
+        }
+    }
     record Caption(int width,double[][] spans,String png,LetterArt art) {
         public Caption(int width,double[][] spans,String png) { this(width,spans,png,null); }
     }
