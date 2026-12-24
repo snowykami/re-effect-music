@@ -68,7 +68,7 @@ final class Ensemble {
     static void models(Models m,double t,String language,double[][] notes) {
         if(t>=REVEAL) {
             // 静态图集按语言选帧，仪表单独沿用演出时钟。
-            m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,"en".equals(language)?1:0);
+            m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,"en".equals(language)?1:"ja".equals(language)?2:0);
             m.prop("rem_cyrene:meters",X,Y,Z+9.5,0,0,0,1,t-REVEAL);
             telemetry(m,t);
             double trail=-1,ring=-1;

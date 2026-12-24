@@ -11,13 +11,27 @@
 | 混音分离 | [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) 图形界面或 [Demucs](https://github.com/facebookresearch/demucs) 模型 | 得到人声、鼓、贝斯、其他等音频。其他轨可能混有多件乐器。原 Demucs 仓库已归档，复现时记录模型名。分离前后都试听，残音会造成假音符 |
 | 单件有音高的乐器，可含和弦 | [Spotify Basic Pitch](https://github.com/spotify/basic-pitch) | 多音高与起音检测，输出 MIDI、可选弯音与音符事件。先试干净分轨，检查泛音、重复触发和过短碎音 |
 | 钢琴独奏 | [ByteDance Piano Transcription](https://github.com/bytedance/piano_transcription) 与 [Transkun](https://github.com/Yujia-Yan/Transkun) | 前者回归音符及踏板边界，后者以音符区间建模。对照低音、快速重复音、延音踏板，区分按键结束和余音消失 |
-| 人声旋律 | [SOME](https://github.com/openvpi/SOME) 或 [ROSVOT](https://github.com/RickyL-2000/ROSVOT) | 歌唱音符分段与音高。主唱和和声重合时人工选线，逐字歌词只辅助校对，一字可唱多音 |
+| 人声旋律 | 首选 [GAME](#用-game-提取人声旋律)，可用 [ROSVOT](https://github.com/RickyL-2000/ROSVOT) 对照 | 提取歌唱音符的起止与音高。主唱和和声重合时人工选线 |
 | 连续音高 | [pYIN](https://librosa.org/doc/dev/auto_tutorials/01-intro/03-f0.html) 用于单音源，[RMVPE 实现](https://github.com/openmirlab/rmvpe-infer) 用于人声 | 每帧基频与音符事件不同。保留无声区，检查八度跳变，需音符时结合起音切分，避免把颤音拆成多个音 |
 | 节拍和小节重拍 | [Beat This!](https://github.com/CPJKU/beat_this) 或 [librosa beat_track](https://github.com/librosa/librosa/blob/main/librosa/beat.py) | 前者给拍点与重拍，后者可给速度与拍点。听节拍器确认半速、倍速和弱起，单独检查自由速度段 |
 | 鼓组 | [ADTOF](https://github.com/MZehren/ADTOF/blob/master/README.md) 或 [Omnizart](https://github.com/Music-and-Culture-Technology-Lab/omnizart) | 检测鼓件击发时刻。核对底鼓、军鼓、镲的类别映射，检查同时击打和连击漏检 |
 | 和弦变化 | [Chordino](https://github.com/c4dm/nnls-chroma/blob/master/Chordino.cpp) | 用色度特征推断和弦标签，适合转场或换色。具体转位、八度和分解和弦要另扒 |
 | 整曲多乐器 | [MT3](https://github.com/magenta/mt3/blob/main/README.md) | 序列模型直接预测多乐器事件，可作为研究对照。重点听乐器归属、漏掉的内声部和段落边界。环境准备成本高于单乐器工具 |
 | 只有扫描五线谱或 PDF | [Audiveris](https://audiveris.github.io/audiveris/_pages/handbook/) | 光学乐谱识别（OMR）导出 MusicXML。逐小节校对声部时值、升降号、连音线与反复，再导出演奏序列 |
+
+## 用 GAME 提取人声旋律
+
+OpenVPI 将 [GAME（Generative Adaptive MIDI Extractor）](https://github.com/openvpi/GAME) 定位为 [SOME](https://github.com/openvpi/SOME) 的升级后继。新的人声转 MIDI 任务优先试 GAME，复现旧结果时保留原模型。GAME 支持按语言辅助切分、调整音符边界和存在阈值，也能利用已标注的词边界。算法见[技术报告](https://github.com/openvpi/GAME/blob/main/ALGORITHMS.md)。
+
+1. 截取包含连音、换气或和声的 15–30 秒片段，记下原曲起始秒。优先用主唱分轨。若分离损伤了弱起或尾音，再用同一时段的原混音对照。
+2. 按[官方安装与推理说明](https://github.com/openvpi/GAME#installation)准备独立环境，从[发布页](https://github.com/openvpi/GAME/releases)选择适配推理脚本的模型。在 GAME 仓库根目录运行，替换音频和模型路径。默认在音频旁生成 MIDI，另存 CSV 便于逐音核对。
+
+   ```sh
+   python infer.py extract "vocals.wav" -m "model.pt" --output-formats mid,csv
+   ```
+
+3. 回到 REM 根目录运行 `uv run "tools/music/midi.py" "vocals.mid"`，传入生成的 MIDI 路径。对照录音听起音、同音连唱、八度跳变和伴唱串入。逐字歌词可辅助定位，一字可能对应多个音符。回填全曲时间时加回截取起点。
+4. 碎音或粘连先检查模型支持的 `--language`，再试边界阈值 `--seg-threshold`。弱音漏检或静音段出现假音时试存在阈值 `--est-threshold`。每次只改一项，用同一片段对照。参数见[官方推理脚本](https://github.com/openvpi/GAME/blob/main/infer.py)。记录模型版本、参数及人工修订，保留选定的 MIDI 和 CSV 供后续演出复用。
 
 ## PDF 五线谱转可试听序列
 

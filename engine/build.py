@@ -73,12 +73,12 @@ def assets(config):
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
             clean=Path(tmp)/folder.name
             clean.mkdir()
-            render_tracks(clean,project['tracks'],project.get('mixes',{}))
+            render_tracks(clean,project['tracks'],project.get('mixes',{}),project.get('losslessSources',[]))
             subprocess.run([sys.executable,root/post,clean],check=True)
             for track in project['tracks']:
                 (clean/(track+'.pcm')).replace(folder/(track+'.pcm'))
     else:
-        render_tracks(folder,project['tracks'],project.get('mixes',{}))
+        render_tracks(folder,project['tracks'],project.get('mixes',{}),project.get('losslessSources',[]))
     if score.get('lyrics'):
         import captions
         captions.bake(score)
@@ -91,7 +91,10 @@ def audio_sources(tracks,mixes):
     # 混音素材不必单独出现在播放器中，禁止混音递归引用。
     return (set(tracks).union(*mixes.values()))-mixes.keys()
 
-def render_tracks(folder,tracks,mixes):
+def audio_file(folder, track, lossless):
+    return folder/(track+('.flac' if track in lossless else '.mp3'))
+
+def render_tracks(folder,tracks,mixes,lossless=()):
     sources=audio_sources(tracks,mixes)
     if not all(re.fullmatch(r'[a-zA-Z0-9_-]+',name) for name in sources.union(tracks)) or not mixes.keys()<=set(tracks):
         raise ValueError('请检查音轨标识和混音名称')
@@ -101,7 +104,7 @@ def render_tracks(folder,tracks,mixes):
         ) or not any(weights.values()):
             raise ValueError(f'{name} 需要有效的源音轨和非负增益')
     for track in sources:
-        source=out/'assets'/folder.name/(track+'.mp3')
+        source=audio_file(out/'assets'/folder.name,track,lossless)
         dest=folder/(track+'.pcm')
         if not dest.exists() or dest.stat().st_mtime<source.stat().st_mtime:
             subprocess.run(['ffmpeg','-v','error','-y','-i',source,'-f','s16le','-ac','2','-ar','48000',dest.with_suffix('.pcm.part')],check=True)
@@ -200,7 +203,7 @@ def prepare(config, force=False, data_only=False):
     command=info.get('prepare')
     if command:
         inputs.append(root/command[0])
-    mp3=[source/(t+'.mp3') for t in audio_sources(info['tracks'],info.get('mixes',{}))]
+    audio=[audio_file(source,t,info.get('losslessSources',[])) for t in audio_sources(info['tracks'],info.get('mixes',{}))]
     marker=source/'.prepared'
     for key in info.get('assetEnv',[]):
         path=configured(key)
@@ -208,7 +211,7 @@ def prepare(config, force=False, data_only=False):
             inputs.append(path)
     signature=json.dumps([os.getenv(k) for k in info.get('assetEnv',[])])
     changed=not marker.exists() or marker.read_text(encoding='utf-8')!=signature
-    if command and not data_only and (changed or not all(p.exists() for p in mp3) or stale([marker],inputs)):
+    if command and not data_only and (changed or not all(p.exists() for p in audio) or stale([marker],inputs)):
         print('准备素材',name,flush=True)
         venv=root/'.venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
         interpreter=venv if venv.is_file() and sys.prefix==sys.base_prefix else sys.executable

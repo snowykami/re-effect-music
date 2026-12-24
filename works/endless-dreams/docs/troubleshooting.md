@@ -8,6 +8,7 @@
 
 | 现象 | 原因 | 处理与复验 |
 | --- | --- | --- |
+| **待改** 两段粒子线中，伴奏和主旋律的音点都可能违背钢琴的左低右高顺序 | [Dreams.java](../mod/src/rem/dreams/Dreams.java) 在 prepare 中将引导音移到和弦首位。target 用引导音 n.n 计算整组偏移，组内靠序号 h 向两侧镜像展开。正向镜头看向 +Z，世界 +X 在画面左边，升音反而向左。偏移限幅还会把极端音高挤到相同位置 | 后续以每个音的 chord[h] 映射键盘位置，保留声部和连线身份，分别在两侧按音域安排间距。用两个粒子线区间的上行、下行、并发和弦和增减声部片段复验。每个声部内，低音的屏幕横坐标须小于高音，同音复用位置，转弯时也检查投影方向。本次只记录，未改旧版画面 |
 | 水下署名误写成 `Producted by`，重新编译后仍显示旧字 | 文字已由 [credit.py](../scene/credit.py) 写成地图里的白色混凝土方块，旧存档不会同步模板 | 改为 `Produced by`，执行 `uv run "works/endless-dreams/scene/world.py"` 重建地图，再用 `uv run "engine/preview.py" endless-dreams --isolated --at 91.5` 查看至 93.5 秒。逐字核对两行 `Produced by`、`Snowykami`，检查字距和左右裁切。旧素材作废，从新模板重新导出 |
 | 首音前琴台下有青色光团 | JOML 的 `new Vector4f()` 默认 w 为 1，水反把空槽当作世界原点的满亮冷光源 | [Dots](../../../engine/src/rem/client/Dots.java) 与 [Director](../../../engine/src/rem/client/Director.java) 对空槽显式清零。在 **3.5 秒**对照关水反画面，琴台下应保持暗色 |
 | 舞线有反光，伴飞蝶和落音没有 | `REM-Midnight` 仅接收显式提交的 16 个光源，旧实现先提交的弱光会占满槽位 | 在 [Flock](../mod/src/rem/dreams/Flock.java) 和 [Dreams](../mod/src/rem/dreams/Dreams.java) 补采样并优先保留强光。在 **63.218、142.031 秒**检查两侧金青反光 |

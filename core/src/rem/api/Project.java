@@ -36,6 +36,7 @@ public interface Project {
         default double titleAccentAge(double seconds) { return Double.POSITIVE_INFINITY; }
         default TitleCard titleCard(String track) { return null; }
         default Caption[] captions() { return null; }
+        default Caption[] secondaryCaptions(String track) { return secondaryCaptions(); }
         default Caption[] secondaryCaptions() { return null; }
         /** 两套字幕各带译文时，按音轨只显示其中一套。 */
         default boolean alternateCaptions() { return false; }

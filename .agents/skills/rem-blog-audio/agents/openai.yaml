@@ -1,0 +1,4 @@
+interface:
+  display_name: "博客原曲下载"
+  short_description: "按歌曲 ID 下载博客公开音频，核对版本、实际音质和时长并存入 REM 工作区"
+  default_prompt: "使用 $rem-blog-audio 为当前 REM 作品下载并核对博客原曲。"

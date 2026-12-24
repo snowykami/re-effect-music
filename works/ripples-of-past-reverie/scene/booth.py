@@ -9,7 +9,8 @@ import sys
 import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]/'engine'))
-from captions import ui_face
+from captions import ui_face, JA, open_fonts
+from PIL import ImageFont
 
 
 def operator():
@@ -71,14 +72,24 @@ def panel_origin(index):
     return (812,4+index*140) if index<7 else (552,474+(index-7)*140)
 
 
-def panel_text(image, colors, english):
+JAPANESE = {
+    '天气  /  晴朗':'天気  /  晴れ','夜空  →  晨曦':'夜空  →  夜明け','粒子生成日志':'粒子生成ログ',
+    '音符拖尾':'軌跡','鼓点光环':'光輪','烟花':'花火','演出时间轴  /  四重奏':'進行表  /  四重奏',
+    '舞台控制  ·  REM':'舞台制御  ·  REM','粒子负载':'粒子負荷','樱湾':'桜の入り江',
+    '星夜':'星空','回放':'再生','声场':'音場','区块':'チャンク','时钟':'クロック',
+    '音符卷帘':'ピアノロール','烟花时序':'花火の進行','晨曦推杆':'夜明け調整',
+}
+
+
+def panel_text(image, colors, row):
     draw=ImageDraw.Draw(image)
 
     def label(x,y,width,height,zh,en,size,ink):
         # 同一栏按实际字形边界对齐，留出右侧状态灯与下方波形的空间。
-        text=en if english else zh
+        text=zh if row==0 or zh==en else en if row==1 else JAPANESE[zh]
         for pt in range(size,round(size*.72)-1,-1):
-            font=ui_face(pt,mono=all(ord(c)<128 or c in '·→' for c in text))
+            mono=all(ord(c)<128 or c in '·→' for c in text)
+            font=ImageFont.truetype(str(JA),pt) if row==2 and not mono else ui_face(pt,mono=mono)
             left,top,right,bottom=draw.textbbox((0,0),text,font=font)
             if right-left<=width and bottom-top<=height:
                 draw.text((x-left,y-top+(height-bottom+top)//2),text,font=font,fill=ink)
@@ -223,19 +234,20 @@ def station():
     box(.75,.45,1.74,.93,.13,.8,1)
     box(.75,.57,2.12,.92,.88,.12,0)
     box(.75,1.32,2.19,.85,.036,.012,4)
-    # 复用同一套几何。每行一张完整贴图，第 0 帧中文，第 1 帧英文。
+    # 复用同一套几何。每行一张完整贴图，第 0 帧中文，第 1 帧英文，第 2 帧日文。
+    open_fonts(True)
     base=props.atlas
-    props.atlas=Image.new('RGB',(1024,2048))
-    for row in range(2):
+    props.atlas=Image.new('RGB',(1024,3072))
+    for row in range(3):
         image=base.copy()
-        panel_text(image,colors,row==1)
+        panel_text(image,colors,row)
         for bounds in panels[3:]:
             dim_monitors(image,bounds)
         props.atlas.paste(image,(0,row*1024))
-    props.root['sheet']=dict(columns=1,rows=2,fps=1)
+    props.root['sheet']=dict(columns=1,rows=3,fps=1)
     for face in props.root['faces']:
         for vertex in face:
-            vertex[4]/=2
+            vertex[4]/=3
     props.save('booth')
 
 

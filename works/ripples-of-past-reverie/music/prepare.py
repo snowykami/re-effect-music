@@ -59,9 +59,13 @@ def prepare():
     if any(not cn_translation.get(line[0]["start"]) for line in en):
         raise ValueError("英文原唱 TTML 中译不完整，请核对博客歌词")
     english = [[s for token in line for s in syllables(token)] for line in en]
+    ja = json.loads((LYRICS / "3316971855.ja.json").read_text(encoding="utf-8"))
+    if set(ja) != {str(line[0]["start"]) for line in en} or not all(v.strip() for v in ja.values()):
+        raise ValueError("日译与英文原唱时间轴不匹配")
     render()
-    for name, src in (("zh", "3316968660"), ("en", "3316971855"), ("piano", "cyrene-piano")):
+    for name, src in (("zh", "3316968660"), ("en", "3316971855")):
         shutil.copyfile(LOCAL / (src + ".mp3"), folder / (name + ".mp3"))
+    shutil.copyfile(LOCAL / "cyrene-piano.flac", folder / "piano.flac")
     duration = float(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "csv=p=0", folder / "zh.mp3"]))
@@ -88,7 +92,7 @@ def prepare():
         raise ValueError("钢琴谱中有未结束的按键")
     score = dict(duration=duration,notes=notes,words=narration.cues(),languages=narration.TRACKS,
                  captionStyle="book", lyrics=zh, lyricLanguage="zh", translations=english_translation(zh),
-                 secondaryLyrics=english, secondaryTranslations=cn_translation)
+                 secondaryLyrics=english, secondaryTranslations=cn_translation, japaneseTranslations=ja)
     (folder / "score.json").write_text(json.dumps(score, ensure_ascii=False), encoding="utf-8")
 
 

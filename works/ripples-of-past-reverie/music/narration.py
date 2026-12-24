@@ -9,7 +9,7 @@ from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
 LOCAL = Path(__file__).parent / "local" / "official-mv"
 RATE = 48000
-TRACKS = {"zh_piano": "zh", "en_piano": "en"}
+TRACKS = {"zh_piano": "zh", "en_piano": "en", "ja_piano": "ja"}
 # 目标秒，中文词与原片起止，英文词与原片起止。两版剪辑相差约两秒。
 WORDS = [
     (91.111, ("光", 16.86, 17.56), ("Light", 14.89, 15.76)),
@@ -24,33 +24,54 @@ WORDS = [
 ]
 
 
-def available():
-    if not any(LOCAL.glob("*-voice.wav")):
-        print("没有分离旁白，保留原曲与无字意象。")
-        return False
-    return True
+READINGS = [
+    ("光","ひかり"), ("空","そら"), ("海","うみ"), ("星","ほし"), ("種","たね"),
+    ("花","はな"), ("鳥","とり"), ("希望","きぼう"), ("愛","あい"),
+]
 
 
 def cues():
-    from word_art import glyphs
-    if not available():
-        return {}
-    return {lang: [dict(start=t-.24, end=min(WORDS[i+1][0]-.24, t+1.65)
-                         if i+1<len(WORDS) else 109.33, points=glyphs(row[col][0]))
-                   for i, (t, *row) in enumerate(WORDS)]
-            for col, lang in enumerate(("zh", "en"))}
+    from word_art import glyphs, ruby_glyphs
+    result = {lang: [] for lang in TRACKS.values()}
+    for i, ((t, zh, en), reading) in enumerate(zip(WORDS, READINGS, strict=True)):
+        end = min(WORDS[i+1][0]-.24, t+1.65) if i+1<len(WORDS) else 109.33
+        for lang, points in (("zh",glyphs(zh[0])), ("en",glyphs(en[0])), ("ja",ruby_glyphs(*reading))):
+            result[lang].append(dict(start=t-.24, end=end, points=points))
+    return result
 
 
-def overlay(lang):
-    rate, source = wavfile.read(LOCAL / f"{lang}-voice.wav")
-    if rate != RATE or source.shape[1] != 2:
+def clips(lang):
+    if lang == "ja":
+        paths = [LOCAL / "ja" / f"{i:02}.wav" for i in range(1,len(WORDS)+1)]
+        if not any(p.exists() for p in paths):
+            return
+        for i, path in enumerate(paths):
+            if not path.is_file():
+                raise ValueError(f"日语旁白缺少 {path.name}")
+            rate, x = wavfile.read(path)
+            limit = WORDS[i+1][0] if i+1<len(WORDS) else 109.33
+            if rate != RATE or x.ndim>2 or not .08 <= len(x)/RATE <= limit-WORDS[i][0]:
+                raise ValueError(f"{path.name} 须为 48 kHz 且长度适合对应念白区间")
+            yield x.astype(float) if x.ndim==1 else x.mean(axis=1,dtype=float)
+        return
+    path = LOCAL / f"{lang}-voice.wav"
+    if not path.exists():
+        return
+    rate, source = wavfile.read(path)
+    if rate != RATE or source.ndim != 2 or source.shape[1] != 2:
         raise ValueError("请重新分离为 48 kHz 双声道旁白")
+    for t, zh, en in WORDS:
+        _, start, end = en if lang == "en" else zh
+        yield source[round((start-12)*RATE):round((end-12)*RATE)].mean(axis=1)
+
+
+def overlay(samples):
     voice = np.zeros(20*RATE)
     duck = np.zeros_like(voice)
     seconds = 90 + np.arange(len(voice))/RATE
-    for t, zh, en in WORDS:
-        _, start, end = en if lang == "en" else zh
-        x = source[round((start-12)*RATE):round((end-12)*RATE)].mean(axis=1)
+    for (t, *_), x in zip(WORDS, samples, strict=True):
+        if len(x)<3840 or not np.isfinite(x).all() or not x.any():
+            raise ValueError(f"{t} 秒旁白为空或损坏")
         # 保留字头前 80 ms 与辅音尾，按最响的 50 ms 归一，避免短词声音忽大忽小。
         peak = np.sqrt(np.max(np.mean(x[:len(x)//2400*2400].reshape(-1,2400)**2,axis=1)))
         edge = np.sin(np.linspace(0, np.pi/2, 1920))**2
@@ -58,7 +79,7 @@ def overlay(lang):
         x[-1920:] *= edge[::-1]
         pos = round((t-90-.08)*RATE)
         voice[pos:pos+len(x)] = x * min(.23/peak, .71/np.max(np.abs(x)))
-        u = np.clip(np.minimum((seconds-t+.41)/.38, (t+end-start+.46-seconds)/.62), 0, 1)
+        u = np.clip(np.minimum((seconds-t+.41)/.38, (t+len(x)/RATE+.46-seconds)/.62), 0, 1)
         duck = np.maximum(duck, u*u*(3-2*u))
     # 持续吟唱时保持底乐略低，避免每个词之间忽然回弹。
     bed = np.clip(np.minimum((seconds-90)/1.2, (109.8-seconds)/2.4), 0, 1)
@@ -67,11 +88,13 @@ def overlay(lang):
 
 
 def mix(folder):
-    spoken = available()
     for track, lang in TRACKS.items():
         path = folder / (track+".pcm")
-        if spoken:
-            voice, duck = overlay(lang)
+        samples = list(clips(lang))
+        if not samples:
+            print(f"{lang} 缺少念白，保留原唱、钢琴与文字")
+        else:
+            voice, duck = overlay(samples)
             pcm = np.memmap(path, dtype="<i2", mode="r+").reshape(-1,2)
             part = pcm[90*RATE:110*RATE]
             audio = part/32768 * (1-.52*duck) + voice*.86

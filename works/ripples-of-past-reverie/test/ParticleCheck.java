@@ -202,14 +202,14 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         var probe=new ParticleCheck();
         if(!show.alternateCaptions() || show.captions().length!=28 || show.secondaryCaptions().length!=39)
             throw new AssertionError("中英文原唱必须各自带译文并按音轨互斥显示");
-        if(!java.util.Arrays.equals(show.audioTracks(),new String[]{"piano","zh_piano","en_piano"}))
+        if(!java.util.Arrays.equals(show.audioTracks(),new String[]{"piano","zh_piano","en_piano","ja_piano"}))
             throw new AssertionError("音轨顺序错误");
-        for(String track:new String[]{"zh_piano","en_piano","piano",""})
-            if(show.secondaryFirst(track)!=track.equals("en_piano")) throw new AssertionError("主字幕错误 "+track);
+        for(String track:new String[]{"zh_piano","ja_piano","en_piano","piano",""})
+            if(show.secondaryFirst(track)!=(track.equals("en_piano") || track.equals("ja_piano"))) throw new AssertionError("主字幕错误 "+track);
         var cards=new java.util.HashSet<String>();
         for(String track:show.audioTracks()) {
             var card=show.titleCard(track);
-            var first=show.secondaryFirst(track)?show.secondaryCaptions()[0]:show.captions()[0];
+            var first=show.secondaryFirst(track)?show.secondaryCaptions(track)[0]:show.captions()[0];
             if(card==null || card.start()>=card.end() || card.end()>first.spans()[0][0]-.24
                     || !cards.add(card.png()))
                 throw new AssertionError("片头署名缺失、重复或遮挡歌词 "+track);
@@ -219,6 +219,8 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         for(double t:new double[]{91.5,93.5,95.7,97.5,99.3,101,102.6,105.3,107.1}) {
             int i=(int)Math.round(t*60);
             long zh=probe.sample(show,i,"zh_piano"), en=probe.sample(show,i,"en_piano");
+            long ja=probe.sample(show,i,"ja_piano");
+            if(ja==zh || ja==en) throw new AssertionError("日语注音未切换");
             long piano=probe.sample(show,i,"piano");
             if(piano!=probe.sample(show,i,"") || zh==en || zh!=piano || en==piano)
                 throw new AssertionError("旁白字幕分轨错误 "+t);
@@ -226,10 +228,10 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         // 暂停切轨时仅切换文字，不能重置监看墙的动画相位。
         probe.sample(show,88*60,"zh_piano");
         double phase=probe.meters;
-        for(String track:new String[]{"en_piano","piano","en_piano","","zh_piano"}) {
+        for(String track:new String[]{"ja_piano","en_piano","piano","en_piano","","zh_piano"}) {
             probe.booth=probe.meters=Double.NaN;
             probe.sample(show,88*60,track);
-            if(probe.booth!=(track.equals("en_piano")?1:0) || probe.meters!=phase)
+            if(probe.booth!=(track.equals("en_piano")?1:track.equals("ja_piano")?2:0) || probe.meters!=phase)
                 throw new AssertionError("导播间语言或仪表相位错误 "+track);
         }
         // 88.7 秒时旋律已起音，鼓环仍是上一拍，下一轮烟花尚未触发。
@@ -243,6 +245,9 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         }
         probe.checkWords(show,"zh_piano");
         probe.checkWords(show,"en_piano");
+        probe.checkWords(show,"ja_piano");
+        var jaLines=show.secondaryCaptions("ja_piano");
+        if(jaLines.length!=39 || jaLines==show.secondaryCaptions()) throw new AssertionError("日语字幕缺失");
         // 两端点数量不同，避免只绘制与七种属性等量的画像点。
         probe.sample(show,154*60);
         if(probe.outlines!=1470 || probe.starPlane<=probe.outlines)

@@ -160,6 +160,7 @@ score.flock=flock.map((members,i)=>{
 score.titleCards = {
   piano: ["昔涟", "作曲 / 编曲", "崔瀚普 TSAR", "版本", "钢琴版", "原曲出品", "HOYO-MiX", "视觉制作", "Snowykami"],
   zh_piano: ["昔涟", "作曲 / 编曲", "崔瀚普 TSAR", "演唱", "张韶涵", "原曲出品", "HOYO-MiX", "视觉制作", "Snowykami"],
+  ja_piano: ["昔漣", "作曲・編曲", "TSAR", "歌唱", "Cassie Wei (Mili)", "音楽制作", "HOYO-MiX", "映像制作", "Snowykami"],
   en_piano: ["Ripples of Past Reverie", "Music & arrangement", "TSAR", "Vocals", "Cassie Wei (Mili)", "Original release by", "HOYO-MiX", "Visuals by", "Snowykami"]
 };
 score.sections = require("./project.json").sections;

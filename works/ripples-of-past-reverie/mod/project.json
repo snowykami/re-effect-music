@@ -17,14 +17,17 @@
     [0, "涟漪"], [7.111, "书中琴"], [31.111, "留影"], [50.667, "星愿"],
     [76, "星轨"], [111.111, "风翻页"], [130.667, "星河"], [138, "星图"], [172, "归水"]
   ],
-  "tracks": ["piano", "zh_piano", "en_piano"],
+  "tracks": ["piano", "zh_piano", "en_piano", "ja_piano"],
   "trackNames": {
     "piano": "钢琴",
     "zh_piano": "钢琴＋中文",
-    "en_piano": "钢琴＋英文"
+    "en_piano": "钢琴＋英文",
+    "ja_piano": "钢琴＋英文（日语字幕）"
   },
+  "losslessSources": ["piano"],
   "mixes": {
     "zh_piano": {"piano": 1, "zh": 0.255},
+    "ja_piano": {"piano": 1, "en": 0.285},
     "en_piano": {"piano": 1, "en": 0.285}
   }
 }

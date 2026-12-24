@@ -49,7 +49,7 @@ public final class Director {
             double t=now.seconds();
             if(effects) transitions.draw(g,show.transitions(),t);
             float scale=Captions.scale(g,show);
-            boolean swap=show.secondaryFirst(visualTrack()) && show.secondaryCaptions()!=null;
+            boolean swap=show.secondaryFirst(visualTrack()) && show.secondaryCaptions(visualTrack())!=null;
             boolean panel=panelOpen(mc);
             if(captions.title(g,show,visualTrack(),t,panel)) return;
             double shade=show.captionShade(t);
@@ -63,8 +63,8 @@ public final class Director {
                     if(bottom>y) g.fill(0,y,g.guiWidth(),bottom,(a<<24)|0x071322);
                 }
             }
-            captions.draw(g,swap?show.secondaryCaptions():show.captions(),t,panel,scale);
-            if(!show.alternateCaptions()) secondary.draw(g,swap?show.captions():show.secondaryCaptions(),t,panel,scale);
+            captions.draw(g,swap?show.secondaryCaptions(visualTrack()):show.captions(),t,panel,scale);
+            if(!show.alternateCaptions()) secondary.draw(g,swap?show.captions():show.secondaryCaptions(visualTrack()),t,panel,scale);
         }
     }
     final Minecraft mc;

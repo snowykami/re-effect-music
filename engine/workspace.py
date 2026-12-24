@@ -21,7 +21,8 @@ def load_env(path):
             raise SystemExit(f'{path} 中的配置项无效：{key}')
         if value[:1] in ('"', "'") and value.endswith(value[0]):
             value = value[1:-1]
-        if value:
+        # 平台凭据仅由素材工具按需读取，不传给游戏和构建子进程。
+        if value and key not in {"BILIBILI_COOKIE", "NCM_COOKIE"}:
             os.environ.setdefault(key, value)
 
 load_env(root / '.env')

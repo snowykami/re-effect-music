@@ -33,3 +33,11 @@
 中文 P1 和英文 P3 的 48 kHz、24 位官方混音分别放入 `music/local/official-mv/zh.flac` 和 `en.flac`。在装有 Demucs 和 PyTorch 的环境运行 [separate_words.py](music/separate_words.py) 一次，分离两版 12–35 秒的声音，生成本地 `zh-voice.wav` 和 `en-voice.wav`。缺少两份分离素材时可构建无旁白版。
 
 [narration.py](music/narration.py) 分别标注两版字头与尾音，按上表的钢琴起音放置旁白。音轨先完成伴奏混合，再压低吟唱、加入一次旁白。[字粒](mod/src/rem/cyrene/WordArt.java)在海湾中定点停留。换词前 590 毫秒，同一群字粒沿错开的弧线飞向下一处，按起音落笔。最后一个词延留至 110.18 秒。英文最后一句保留连词。重建请从仓库根目录运行 `uv run engine/build.py ripples-of-past-reverie`。
+
+## 日语字幕版
+
+用 M 选择「钢琴＋英文（日语字幕）」或导出时指定 `--track ja_piano`。英文原唱的 39 行日译按 TTML 起始毫秒匹配，见 [日译稿](music/lyrics/3316971855.ja.json)。导播间、片头和九个带振假名的粒子词同时切换。
+
+把已授权的九段日语干声按光、空、海、星、種、花、鳥、希望、愛的顺序放入 `music/local/official-mv/ja/01.wav` 至 `09.wav`。使用 48 kHz 单声道或双声道 PCM，字头前留 80 毫秒，时长不超过相邻两词起音间隔。缺少全部干声时保留音乐和文字，不压低底乐。添加或移除素材后强制重建。
+
+本地已有定稿 `music/local/cyrene.mid` 时可用 `REM_REUSE_MIDI=1 uv run engine/build.py ripples-of-past-reverie` 复用。钢琴混音读取 48 kHz、24 位 FLAC，游戏播放仍为 48 kHz、16 位 PCM。

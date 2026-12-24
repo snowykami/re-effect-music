@@ -69,9 +69,12 @@ def book_face(english, size):
     return ImageFont.truetype(str(ZH),size)
 
 
-def title_card(title, role, author, credit, performer, source=None, studio=None, visual_role=None, artist=None, *, book=False):
+def title_card(title, role, author, credit, performer, source=None, studio=None, visual_role=None, artist=None, *, book=False, japanese=False):
     """透明片头署名。分隔线末端留给落星，两列随语种分别排版。"""
     from PIL import Image, ImageDraw, ImageFilter
+    if japanese:
+        from PIL import ImageFont
+        open_fonts(True)
     english=title.isascii()
     rows=[(role,author),(credit,performer)]
     if source and studio:
@@ -116,7 +119,8 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
         # 混排署名中的拉丁字母也沿用英文歌词字形，整行等比缩放。
         runs=[(latin,''.join(chars)) for latin,chars in groupby(text,str.isascii)] if book else [(False,text)]
         while True:
-            parts=[(part,book_face(latin,pt) if book else ui_face(pt)) for latin,part in runs]
+            parts=[(part,ImageFont.truetype(str(JA),pt) if japanese and not latin else
+                    book_face(latin,pt) if book else ui_face(pt)) for latin,part in runs]
             width=sum(font.getlength(part) for part,font in parts)
             if width<=limit or pt==1:
                 break
@@ -153,7 +157,7 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
 def bake(score, public=False):
     book=score.pop('captionStyle','')=='book'
     if 'titleCards' in score:
-        score['titleCards']={key:title_card(*row,book=book) for key,row in score['titleCards'].items()}
+        score['titleCards']={key:title_card(*row,book=book,japanese=score.get("languages",{}).get(key)=="ja") for key,row in score['titleCards'].items()}
     lines=score.pop('lyrics',[])
     translations=score.pop('translations',{})
     if lines:
@@ -161,6 +165,8 @@ def bake(score, public=False):
                                  language=score.pop('lyricLanguage','en'),book=book)
     secondary=score.pop('secondaryLyrics',[])
     if secondary:
+        if ja:=score.pop('japaneseTranslations',{}):
+            score['japaneseCaptions']=render(secondary,{},public,japanese=ja,secondary=True,book=book)
         score['secondaryCaptions']=render(secondary,score.pop('secondaryTranslations',{}),public,
                                           secondary=True,book=book)
 

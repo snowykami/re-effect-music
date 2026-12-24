@@ -12,6 +12,14 @@ import workspace
 import runtime
 
 class Workspaces(unittest.TestCase):
+    def test_media_cookies_stay_local(self):
+        path=self.root/'.env'
+        path.write_text('BILIBILI_COOKIE=test\nNCM_COOKIE=test\nREM_EXAMPLE=ok\n')
+        workspace.load_env(path)
+        self.assertNotIn('BILIBILI_COOKIE',os.environ)
+        self.assertNotIn('NCM_COOKIE',os.environ)
+        self.assertEqual(os.environ['REM_EXAMPLE'],'ok')
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

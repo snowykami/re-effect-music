@@ -7,6 +7,7 @@
 | 手里有什么 | 从哪里开始 |
 | --- | --- |
 | 只有歌名 | [找谱渠道、检索词与候选版本](sources.md) |
+| 想从演唱录音扒主旋律 | [用 GAME 提取人声旋律](transcription.md#用-game-提取人声旋律) |
 | 只有音频、部分声部或扫描谱 | [分离、转录、校谱与同步](transcription.md) |
 | 想看同一首歌的不同编配（参考案例） | [挪德卡莱的钢琴、弦乐、合唱与总谱](../../works/nod-krai/README.md) |
 | 想看一个真实选曲过程（参考案例） | [Forest Mixtape 的四份 MIDI](../../works/forest-mixtape/README.md) |

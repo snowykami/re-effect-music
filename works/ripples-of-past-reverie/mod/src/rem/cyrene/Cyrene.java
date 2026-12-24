@@ -23,7 +23,7 @@ public final class Cyrene implements Project {
     record Key(double t, double[] p, Wipe wipe) {}
     record Word(double start,double end,double[][] points) {}
     record Score(double duration, Key[] keys, double[][] notes, rem.api.Morph.Key[] stars, double[] strokes, Constellations.Butterfly[] flock, String[][] sections, String[] audioTracks, Map<String,String> trackNames,
-                 Map<String,TitleCard> titleCards, Caption[] captions, Caption[] secondaryCaptions, MusicStand.Mark[] notation,
+                 Map<String,TitleCard> titleCards, Caption[] captions, Caption[] secondaryCaptions, Caption[] japaneseCaptions, MusicStand.Mark[] notation,
                  Map<String,Word[]> words, Map<String,String> languages,
                  Map<String,WordArt> lettering) implements Show {
         @Override public int modelLightFloor() { return 12; }
@@ -47,7 +47,10 @@ public final class Cyrene implements Project {
             return languages==null || track==null ? "zh" : languages.getOrDefault(track,"zh");
         }
         public boolean secondaryFirst(String track) {
-            return "en".equals(language(track));
+            return !"zh".equals(language(track));
+        }
+        public Caption[] secondaryCaptions(String track) {
+            return "ja".equals(language(track)) ? japaneseCaptions : secondaryCaptions;
         }
         public float captionScale() { return 1.12f; }
         public double captionShade(double t) {

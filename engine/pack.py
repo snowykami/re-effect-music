@@ -1,4 +1,4 @@
-"""只从作品模板和已构建的演出资源组装观众包，绝不复制开发实例。"""
+"""刷新作品演出资源并从作品模板组装观众包，绝不复制开发实例。"""
 import argparse
 import hashlib
 import io
@@ -130,14 +130,8 @@ def pack(args):
     template=out/'maps'/info.get('map',work)
     save=info.get('save',work)
     jars=[out/'rem-engine.jar',out/(info['id'].replace('_','-')+'.jar')]
-    if not (data/'show.json').exists() or any(not (data/(t+'.pcm')).exists() for t in tracks):
-        build.prepare(config)
-    sources=[config,root/'engine/stage.py',root/'engine/sprites.py',root/'engine/build.py',root/'engine/startup.png']
-    sources.extend((root/'engine/loading').glob('*'))
-    for src in (root/'engine/src',root/'core/src',config.parent/'src'):
-        sources.extend(src.rglob('*.java'))
-    if max(f.stat().st_mtime_ns for f in sources)>min(j.stat().st_mtime_ns if j.exists() else 0 for j in jars):
-        build.build([config])
+    # 与预览共用增量检查，已有文件也可能因素材、混音或模型修改而过期。
+    build.prepare(config)
     generator=config.parent.parent/'scene/world.py'
     if not (template/'level.dat').exists() and generator.is_file():
         subprocess.run([sys.executable,generator],cwd=root,check=True)

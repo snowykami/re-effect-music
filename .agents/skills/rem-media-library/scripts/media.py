@@ -10,14 +10,13 @@ import stat
 import subprocess
 import sys
 import tempfile
-from urllib.parse import urlencode
 
 SKILL = Path(__file__).resolve().parents[1]
 WORKS = SKILL.parents[2] / "works"
-ENV = SKILL / ".env"
+ENV = SKILL.parents[2] / ".env"
 PLATFORMS = {
-    "bili": ("api.bilibili.com", "BILI_SESSDATA", "SESSDATA", "/x/web-interface/nav"),
-    "ncm": ("music.163.com", "NCM_MUSIC_U", "MUSIC_U", "/api/nuser/account/get"),
+    "bili": ("BILIBILI_COOKIE", "SESSDATA", "/x/web-interface/nav"),
+    "ncm": ("NCM_COOKIE", "MUSIC_U", "/login/status"),
 }
 
 
@@ -25,7 +24,7 @@ class MediaError(Exception):
     pass
 
 
-def credential(key):
+def credential(key, cookie):
     try:
         fd = os.open(ENV, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except FileNotFoundError:
@@ -33,23 +32,35 @@ def credential(key):
     with os.fdopen(fd, encoding="utf-8") as source:
         info = os.fstat(fd)
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                or info.st_mode & 0o077 or info.st_size > 16384):
+                or info.st_mode & 0o077 or info.st_size > 131072):
             raise MediaError("请检查 .env 是否为本人专用的普通文件，建议权限 600")
         for line in source:
             name, _, value = line.strip().partition("=")
-            if name == key:
-                if not re.fullmatch(r'[!#-+\--:\x3c-\x5b\x5d-~]*', value):
-                    raise MediaError("请只填写单个 Cookie 值，不含引号、空格或分号")
-                return value
+            if name.strip() != key:
+                continue
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+                value = value[1:-1]
+            if not value:
+                return ""
+            for part in value.split(";"):
+                label, _, token = part.strip().partition("=")
+                if label == cookie and re.fullmatch(r'[!-~]+', token) and '"' not in token:
+                    return token
+            raise MediaError(f"请核对 {key} 中的 {cookie} 字段")
     return ""
 
 
 def request(platform, path, token=""):
-    host, _, cookie, _ = PLATFORMS[platform]
-    headers = {"User-Agent": "REM/1.0", "Referer": f"https://{host}/"}
+    _, cookie, _ = PLATFORMS[platform]
+    headers = {"User-Agent": "REM/1.0"}
     if token:
         headers["Cookie"] = f"{cookie}={token}"
-    conn = http.client.HTTPSConnection(host, timeout=10)
+    if platform == "ncm":
+        conn = http.client.HTTPConnection("127.0.0.1", 3000, timeout=10)
+    else:
+        headers["Referer"] = "https://www.bilibili.com/"
+        conn = http.client.HTTPSConnection("api.bilibili.com", timeout=10)
     try:
         conn.request("GET", path, headers=headers)
         response = conn.getresponse()
@@ -61,8 +72,8 @@ def request(platform, path, token=""):
 
 
 def status(platform, online=False):
-    _, key, _, path = PLATFORMS[platform]
-    token = credential(key)
+    key, cookie, path = PLATFORMS[platform]
+    token = credential(key, cookie)
     result = {"platform": platform, "configured": bool(token), "logged_in": None}
     if online and token:
         payload = request(platform, path, token)
@@ -70,8 +81,10 @@ def status(platform, online=False):
             logged = payload["data"]["isLogin"]
             if isinstance(logged, bool):
                 result["logged_in"] = logged
-        elif platform == "ncm" and payload.get("code") == 200 and "account" in payload:
-            result["logged_in"] = bool((payload["account"] or {}).get("id"))
+        elif platform == "ncm":
+            data = payload["data"]
+            if data.get("code") == 200 and "account" in data:
+                result["logged_in"] = bool((data["account"] or {}).get("id"))
         if result["logged_in"] is None:
             raise MediaError("无法确认登录状态")
     return result
@@ -88,11 +101,10 @@ def metadata(platform, identifier):
     else:
         if not re.fullmatch("[1-9][0-9]{0,17}", identifier):
             raise MediaError("请提供网易云歌曲数字 ID")
-        query = urlencode({"id": identifier, "ids": f"[{identifier}]"})
-        song = request(platform, "/api/song/detail/?" + query)["songs"][0]
-        result.update(title=song["name"], album=song["album"]["name"],
-                      artists=[a["name"] for a in song["artists"]],
-                      duration_s=song["duration"] / 1000)
+        song = request(platform, "/song/detail?ids=" + identifier)["songs"][0]
+        result.update(title=song["name"], album=song["al"]["name"],
+                      artists=[a["name"] for a in song["ar"]],
+                      duration_s=song["dt"] / 1000)
     return result
 
 
