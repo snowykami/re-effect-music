@@ -51,6 +51,8 @@ def states(values):
             return dict(pickles=name[-1],waterlogged='true')
         if name.endswith(('_coral','_coral_fan')):
             return dict(waterlogged='true')
+        if name=='light':
+            return dict(level='11',waterlogged='false')
         if name=='hanging_lantern':
             return dict(hanging='true',waterlogged='false')
         if name.endswith('_leaves'):
