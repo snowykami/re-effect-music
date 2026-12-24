@@ -82,9 +82,14 @@ def panel_text(image, colors, english):
 
     label(20,12,356,39,'天气  /  晴朗','Weather  /  Clear',31,colors[3])
     label(20,57,356,59,'夜空  →  晨曦','Night  →  Dawn',49,'#ffdf91')
-    label(427,12,336,39,'粒子编排','Particle cues',31,colors[3])
-    for i,line in enumerate(['onBeat {','stars.emit()','sky.dawn()','}']):
-        label(428+(24 if i in (1,2) else 0),64+i*39,300,37,line,line,29,colors[4 if i%2 else 6],True)
+    label(425,12,336,39,'粒子生成日志','Particle log',32,'#95b1c8')
+    draw.line((425,59,761,59),colors[1],5)
+    # 每类保留最近一次发射，时间戳由演出时钟单独选帧。
+    for i,(zh,en,count) in enumerate([('音符拖尾','Trail','+16'),('鼓点光环','Ring','+32'),('烟花','Burst','+245')]):
+        y=70+i*58
+        label(554,y,116,46,zh,en,32,colors[7])
+        font=book_face(True,31)
+        draw.text((761,y+23),count,font=font,fill=colors[4],anchor='rm')
     label(21,277,482,47,'演出时间轴  /  四重奏','Timeline  /  Quartet',32,colors[7])
     label(526,277,255,47,'01:26  →  01:31','01:26  →  01:31',32,colors[7])
     label(24,482,483,72,'LUNA  /  DevOps','LUNA  /  DevOps',55,colors[4],True)
@@ -225,6 +230,20 @@ def station():
     props.save('booth')
 
 
+def log_time():
+    # 80.0–90.9 秒，按十分之一秒索引。留出边距，避免相邻时间戳串色。
+    props.start()
+    props.root['sheet']=dict(columns=10,rows=11,fps=1)
+    props.atlas=Image.new('RGB',(1280,528),'#0d1931')
+    draw=ImageDraw.Draw(props.atlas)
+    font=book_face(True,30)
+    for i in range(110):
+        draw.text((i%10*128+6,i//10*48+24),f'1:{20+i//10}.{i%10}',font=font,fill='#92b5cd',anchor='lm')
+    w,h=124*1.02/376,46*.44/258
+    props.quad(props.root,[(0,0,0),(0,-h,0),(w,-h,0),(w,0,0)],(0,0,12.4,46*128/528))
+    props.save('log_time')
+
+
 def meters():
     # 每帧四个仪表和两条柱状图。两拍 48 帧，前后机位共用贴图。
     props.start()
@@ -295,4 +314,5 @@ def meters():
 if __name__=='__main__':
     operator()
     station()
+    log_time()
     meters()

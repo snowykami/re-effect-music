@@ -11,6 +11,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private int contacts, melody, bass, plucks;
     private int wishHead, ring, streams;
     private double diary, booth, meters;
+    private final java.util.List<Integer> logTimes=new java.util.ArrayList<>();
     private int letters;
     private long positions, face, locks;
 
@@ -60,6 +61,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         add(material.hashCode()); add(x); add(top); add(z); add(w); add(h); add(d); add(pitch);
     }
     public void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {
+        if(id.equals("rem_cyrene:log_time")) logTimes.add((int)seconds);
         if(id.equals("rem_cyrene:booth")) booth=seconds;
         if(id.equals("rem_cyrene:meters")) meters=seconds;
         if(id.equals("rem_cyrene:diary")) diary=seconds;
@@ -74,6 +76,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         letters=0; positions=face=locks=0;
         hash=show.camera(frame.seconds()).hashCode();
         count=starPlane=outlines=0;
+        logTimes.clear();
         show.models(frame,this,track);
         add(show.captionShade(frame.seconds()));
         show.draw(frame,this,track);
@@ -192,6 +195,15 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             probe.sample(show,88*60,track);
             if(probe.booth!=(track.equals("en_piano")?1:0) || probe.meters!=phase)
                 throw new AssertionError("导播间语言或仪表相位错误 "+track);
+        }
+        // 88.7 秒时旋律已起音，鼓环仍是上一拍，下一轮烟花尚未触发。
+        for(String track:new String[]{"en_piano","zh_piano"}) {
+            probe.sample(show,88*60+42,track);
+            if(!probe.logTimes.equals(java.util.List.of(87,84,70)))
+                throw new AssertionError("粒子日志时间错误 "+probe.logTimes);
+            probe.sample(show,88*60+48,track);
+            if(!probe.logTimes.equals(java.util.List.of(87,84,88)))
+                throw new AssertionError("烟花日志未更新 "+probe.logTimes);
         }
         probe.checkWords(show,"zh_piano");
         probe.checkWords(show,"en_piano");

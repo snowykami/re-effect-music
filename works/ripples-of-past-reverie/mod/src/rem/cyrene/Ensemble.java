@@ -27,11 +27,34 @@ final class Ensemble {
     private static double dawn(double t) {
         return Cyrene.Score.smooth((t-89.333)/1.111);
     }
-    static void models(Models m,double t,String language) {
+    private static boolean drum(double[] note) {
+        return note[3]==1 && abs(note[0]*2.25-rint(note[0]*2.25))<.04;
+    }
+    private static double burst(int j) { return 79.88+j*1.777778; }
+
+    // 从绝对时刻回查事件，暂停、跳转与离线导出都不依赖上一帧。
+    private static void logTime(Models m,int row,double time) {
+        m.prop("rem_cyrene:log_time",X-1.01+16*1.02/376,Y+2.135-(70+58*row)*.44/258,
+                Z+9.936,0,0,0,1,round((time-80)*10));
+    }
+    static void models(Models m,double t,String language,double[][] notes) {
         if(t>=REVEAL) {
             // 静态图集按语言选帧，仪表单独沿用演出时钟。
             m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,"en".equals(language)?1:0);
             m.prop("rem_cyrene:meters",X,Y,Z+9.5,0,0,0,1,t-REVEAL);
+            double trail=-1,ring=-1;
+            for(double[] note:notes) {
+                if(note[0]>t) break;
+                if(note[0]<80) continue;
+                trail=note[0];
+                if(drum(note)) ring=note[0];
+            }
+            if(trail>=0) logTime(m,0,trail);
+            if(ring>=0) logTime(m,1,ring);
+            for(int j=5;j>=0;j--) if(burst(j)<=t) {
+                logTime(m,2,burst(j));
+                break;
+            }
             m.prop("rem_cyrene:luna",X+.75,Y,Z+11.2,0,180,0,1,t);
             double push=dawn(t);
             commandRail(m,X-2.54,Z+10.22,1,push);
@@ -98,7 +121,7 @@ final class Ensemble {
             if(n[3]==1) {
                 double u=.64+.06*sin(n[0]*3-1);
                 voice(p,a,0,-3.73+1.22*u,1.54+.08*sin(n[0]*3-1),.35);
-                if(abs(n[0]*2.25-rint(n[0]*2.25))<.04) {
+                if(drum(n)) {
                     voice(p,a,2,.45,1.31,-1.02);
                     if(a<.38) for(int k=0;k<32;k++) {
                         double r=.12+.74*a;
@@ -111,7 +134,7 @@ final class Ensemble {
             }
         }
         for(int j=0;j<6;j++) {
-            double a=t-79.88-j*1.777778;
+            double a=t-burst(j);
             if(a<0 || a>2.42) continue;
             double x=X+(j%2==0?-1:1)*(3.4+2.5*sin(j*2.4)),y=Y+4.85+.9*sin(j*4.);
             for(int k=0;k<35;k++) {

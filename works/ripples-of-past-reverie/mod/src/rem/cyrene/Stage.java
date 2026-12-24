@@ -11,7 +11,7 @@ final class Stage {
     static final int PINK=0xff96bd, ICE=0x89efff;
 
     static void models(Models m,double t,double[][] notes,String language) {
-        if(Ensemble.active(t)) { Ensemble.models(m,t,language); return; }
+        if(Ensemble.active(t)) { Ensemble.models(m,t,language,notes); return; }
         var piano=Piano.at(t);
         if(t<50.667) Opening.models(m,t);
         if(piano!=null) piano.models(m,t,notes);
