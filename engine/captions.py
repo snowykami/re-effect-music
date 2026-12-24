@@ -2,6 +2,7 @@
 import base64
 import io
 from functools import cache
+from itertools import groupby
 from pathlib import Path
 
 from workspace import out
@@ -68,7 +69,7 @@ def book_face(english, size):
     return ImageFont.truetype(str(ZH),size)
 
 
-def title_card(title, role, author, credit, performer, source=None, studio=None, visual_role=None, artist=None):
+def title_card(title, role, author, credit, performer, source=None, studio=None, visual_role=None, artist=None, *, book=False):
     """透明片头署名。分隔线末端留给落星，两列随语种分别排版。"""
     from PIL import Image, ImageDraw, ImageFilter
     english=title.isascii()
@@ -108,11 +109,17 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
     draw.ellipse((cx-4,136,cx+4,144),fill=gold)
 
     def line(x,y,text,pt,limit,color):
-        font=ui_face(pt)
-        width=font.getlength(text)
-        if width>limit:
-            font=ui_face(int(pt*limit/width))
-        draw.text((x,y),text,font=font,anchor='lm',fill=color)
+        # 混排署名中的拉丁字母也沿用英文歌词字形，整行等比缩放。
+        runs=[(latin,''.join(chars)) for latin,chars in groupby(text,str.isascii)] if book else [(False,text)]
+        while True:
+            parts=[(part,book_face(latin,pt) if book else ui_face(pt)) for latin,part in runs]
+            width=sum(font.getlength(part) for part,font in parts)
+            if width<=limit or pt==1:
+                break
+            pt=max(1,int(pt*limit/width))
+        for part,font in parts:
+            draw.text((x,y),part,font=font,anchor='lm',fill=color)
+            x+=font.getlength(part)
 
     line(75,73,title,94 if english else 100,w-226,'#fff4de')
     column=738 if english else 410
@@ -135,9 +142,9 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
 
 
 def bake(score, public=False):
-    if 'titleCards' in score:
-        score['titleCards']={key:title_card(*row) for key,row in score['titleCards'].items()}
     book=score.pop('captionStyle','')=='book'
+    if 'titleCards' in score:
+        score['titleCards']={key:title_card(*row,book=book) for key,row in score['titleCards'].items()}
     lines=score.pop('lyrics',[])
     translations=score.pop('translations',{})
     if lines:
