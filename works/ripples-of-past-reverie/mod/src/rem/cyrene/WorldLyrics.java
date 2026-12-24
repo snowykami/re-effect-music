@@ -11,10 +11,10 @@ import static rem.cyrene.Cyrene.Score.smooth;
 final class WorldLyrics {
     private static final int GOLD=0xffdf96, IVORY=0xffefd3, ICE=0x9bf7ff;
 
-    static void draw(Cyrene.Score score,Points p,double t) {
-        for(var line:score.captions()) {
+    static void draw(Cyrene.Score score,Points p,double t,String track) {
+        for(var line:score.secondaryFirst(track)?score.secondaryCaptions(track):score.captions()) {
             var art=line.art();
-            if(art==null) continue;
+            if(art==null || !art.track().equals(track)) continue;
             var spans=line.spans();
             double end=spans[spans.length-1][1];
             if(art.style()==Project.LetterStyle.WORLD && t>=spans[0][0]-.23 && t<end+.32)
@@ -27,19 +27,19 @@ final class WorldLyrics {
     private static void fixed(Points p,Project.Caption line,double t,double end) {
         var art=line.art();
         var spans=line.spans();
-        double fade=smooth((t-spans[0][0]+.23)/.23);
+        double fade=smooth((t-spans[0][0]+.13)/.13);
         for(int i=0;i<spans.length;i++) {
             var s=spans[i];
             double age=t-s[0];
             if(age<-.64) continue;
             double attack=smooth(age/.11), hold=attack*(1-smooth((t-s[1])/.17));
             double progress=clamp(age/(s[1]-s[0]),0,1);
-            double out=smooth((t-end+.06-.05*i/spans.length)/.32);
+            double out=smooth((t-end+.06-.04*i/spans.length)/.17);
             var slot=art.layout()[i];
             double unit=slot[3]/120, x=slot[0], y=slot[1], z=slot[2];
             int j=0;
             for(int point:art.dust()[i]) {
-                double u=point%160-80, v=80-point/160;
+                double u=(point%160-80)*slot[4], v=80-point/160;
                 double phase=++j*2.39996+17*i;
                 double gather=smooth((age+.56+.08*sin(phase))/.54);
                 double drift=1-gather+out;
@@ -55,7 +55,7 @@ final class WorldLyrics {
                     p.sprite(Sprite.STAR,px,py,pz,unit*13,GOLD,alpha*drift);
             }
             if(hold>0) {
-                double tip=x+slot[3]*(.5-progress);
+                double tip=x+slot[3]*slot[4]*(.5-progress);
                 p.sprite(Sprite.STAR,tip,y-slot[3]*.61,z,unit*13,GOLD,hold);
                 p.pointLight(tip,y-slot[3]*.61,z,GOLD,.32*hold,2.2);
             }
@@ -78,7 +78,7 @@ final class WorldLyrics {
             if(dissolve>=1) continue;
             int j=0;
             for(int point:art.dust()[i]) {
-                double u=(point%160-80)*cell[2]/120, v=(80-point/160)*cell[2]/120;
+                double u=(point%160-80)*cell[3]*cell[2]/120, v=(80-point/160)*cell[2]/120;
                 double dx=(cell[0]+u-960)*scale, dy=(540-cell[1]+v)*scale;
                 double forward=cos(pitch)+dy*sin(pitch);
                 double ax=eye.x()-sin(yaw)*forward-cos(yaw)*dx;

@@ -63,9 +63,9 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
         }
         g.pose().popMatrix();
         // 译文独立留在下缘，不随主字移动。
-        float sub=min(.52f,1450f/line.width());
+        float sub=min(.76f,1450f/line.width());
         g.pose().pushMatrix();
-        g.pose().translate(960,panel?810:996).scale(sub);
+        g.pose().translate(960,art.style()==VERSE && art.layout()[0][1]<300?250:panel?810:965).scale(sub);
         strip(-line.width()/2,-48,0,160,line.width(),96,0xe5efff,.93*alpha);
         g.pose().popMatrix();
         g.pose().popMatrix();
@@ -86,13 +86,16 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
         }
         if(mode==WATER) y+=3*sin(1.6*t+i*.48);
         double a=enter*(1-vanish);
-        double size=slot[2]*(1+.076*active);
+        double ratio=slot.length>3?slot[3]:1;
+        double size=slot[2]*(1+(ratio>1?.012:.076)*active);
         g.pose().pushMatrix();
-        g.pose().translate((float)x,(float)y).scale((float)(size/120));
+        g.pose().translate((float)x,(float)y).scale((float)(ratio*size/120),(float)(size/120));
         // 先以淡墨提示下一个字。起音后沿阅读方向注入亮色，长音保持高亮。
         int cut=(int)round(160*write);
         int u=160*i;
-        double faint=(.30*ease((age+.86)/.36)+.22*approach)*a;
+        double faint=(.39*ease((age+.86)/.36)+.23*approach)*a;
+        if(mode==VERSE && faint>0 && cut<160)
+            strip(cut-80,-77,u+cut,0,160-cut,160,0x071124,min(a,1.8*faint));
         int ink=mode==WIND?GOLD:BLUE;
         if(mode==INK) {
             strip(-80,-80,u,0,160,cut,MILK,a);
@@ -102,26 +105,11 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
             strip(cut-80,-80,u+cut,0,160-cut,160,MILK,faint);
         }
         strip(-80,-80,u,0,160,160,ink,active*a);
-        if(mode==WATER && write>0) {
-            // 将倒影分成窄带，水纹沿着整行传播。
-            for(int k=0;k<12;k++) {
-                int shift=(int)round((2+k*.58)*sin(i*.78+k*.91-t*3.2));
-                strip(shift-80,76+k*5,u,266+5*k,160,5,BLUE,.56*write*a*(1-k/14.));
-            }
-        }
         g.pose().popMatrix();
-        if(mode==WATER && age>=0 && age<.88) {
-            double radius=68*(1-pow(1-age/.88,2));
-            for(int j=0;j<42;j++) {
-                double angle=j*PI/21;
-                star(x+radius*cos(angle),y+42+radius*.115*sin(angle),
-                        1.4,(1-age/.88)*a*.74,BLUE);
-            }
-        }
         if(active>0) {
             double p=clamp(age/duration,0,1);
             if(mode==INK) star(x+size*.62,y+size*(p-.5),6,active*a,GOLD);
-            else star(x+size*(p-.5),y+size*.64,6,active*a,mode==WIND?BLUE:GOLD);
+            else star(x+ratio*size*(p-.5),y+size*.64,6,active*a,mode==WIND?BLUE:GOLD);
         }
         // 笔画的落点和散开的起点相同，不在换字时重置随机数。
         if(age<-.44 || age>.42 && (exit<=0 || mode==WATER)) return;
@@ -134,7 +122,7 @@ record Lettering(GuiGraphicsExtractor g, Identifier id, Project.LetterArt art) {
             double v=exit>0?vanish:1-p;
             double light=exit>0?sin(PI*v):sin(PI*p);
             if(light<.01) continue;
-            double dx=(point%160-80)*size/120,dy=(point/160-80)*size/120;
+            double dx=(point%160-80)*ratio*size/120,dy=(point/160-80)*size/120;
             if(mode==INK) {
                 dx+=v*(art.layout()[0][0]+73-x+14*cos(seed));
                 dy+=v*(-45+22*sin(seed));

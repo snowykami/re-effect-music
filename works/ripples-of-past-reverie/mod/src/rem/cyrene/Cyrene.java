@@ -169,7 +169,7 @@ public final class Cyrene implements Project {
                 var line=lettering.get(language(track));
                 if(line!=null) line.draw(points,frame);
             }
-            if(!LAB && "zh_piano".equals(track)) WorldLyrics.draw(this,points,t);
+            if(!LAB) WorldLyrics.draw(this,points,t,track);
             draw(frame,points);
         }
     }

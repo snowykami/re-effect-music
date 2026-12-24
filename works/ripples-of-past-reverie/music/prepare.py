@@ -35,22 +35,6 @@ def syllables(token):
         i, t = j, stop
 
 
-def english_translation(zh):
-    # 按原文和出现次数匹配，防止歌词增删后整段译文错位。
-    data = json.loads((LYRICS / "3316968660.en.json").read_text(encoding="utf-8"))
-    lookup = {(row["text"], row["occurrence"]): row["translation"] for row in data["lines"]}
-    seen = defaultdict(int)
-    translated = {}
-    for line in zh:
-        text = "".join(token["text"] for token in line)
-        value = lookup.get((text, seen[text]))
-        if not value or not value.strip():
-            raise ValueError(f"博客英译缺失，请核对中文原唱 {line[0]['start']} ms")
-        translated[line[0]["start"]] = value
-        seen[text] += 1
-    return translated
-
-
 def prepare():
     folder = out / "assets" / Path(__file__).resolve().parents[1].name
     folder.mkdir(parents=True, exist_ok=True)
@@ -90,7 +74,7 @@ def prepare():
     if any(active.values()):
         raise ValueError("钢琴谱中有未结束的按键")
     score = dict(duration=duration,notes=notes,words=narration.cues(),languages=narration.TRACKS,
-                 captionStyle="book", lyrics=zh, lyricLanguage="zh", translations=english_translation(zh),
+                 captionStyle="book", lyrics=zh, lyricLanguage="zh",
                  secondaryLyrics=english, secondaryTranslations=cn_translation, japaneseTranslations=ja)
     (folder / "score.json").write_text(json.dumps(score, ensure_ascii=False), encoding="utf-8")
 
