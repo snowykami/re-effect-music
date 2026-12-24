@@ -67,8 +67,8 @@ uv run engine/preview.py ripples-of-past-reverie --background --stills 1 5 12 23
 从仓库根目录运行。将原始 MIDI 复制为 `works/ripples-of-past-reverie/music/local/source.mid`，原文件指纹由脚本检查。依赖见[导演模式](../../docs/director.md)，仅合成试听无需启动 MC。
 
 ```sh
-uv run python .agents/skills/rem-blog-audio/scripts/download.py 3316968660 --workspace works/ripples-of-past-reverie --title 昔涟
-uv run python .agents/skills/rem-blog-audio/scripts/download.py 3316971855 --workspace works/ripples-of-past-reverie --title "Ripples of Past Reverie"
+uv run python .agents/skills/rem-music-download/scripts/ncm.py download 3316968660 --work ripples-of-past-reverie --title 昔涟
+uv run python .agents/skills/rem-music-download/scripts/ncm.py download 3316971855 --work ripples-of-past-reverie --title "Ripples of Past Reverie"
 uv run engine/build.py ripples-of-past-reverie
 uv run works/ripples-of-past-reverie/scene/world.py
 uv run engine/preview.py ripples-of-past-reverie

@@ -1,4 +1,0 @@
-interface:
-  display_name: "REM 素材库"
-  short_description: "核对 B 站与网易云条目和登录状态，检查并导入授权本地音视频"
-  default_prompt: "使用 $rem-media-library 检查授权本地音频的编码和采样率。"

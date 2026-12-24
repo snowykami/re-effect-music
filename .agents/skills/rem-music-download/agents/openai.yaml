@@ -1,0 +1,4 @@
+interface:
+  display_name: "REM 音乐下载"
+  short_description: "对接 ncm-api-enhanced 搜索歌曲、查元数据与音质、下载无损/Hi-Res音源与唱片封面"
+  default_prompt: "使用 $rem-music-download 搜索并下载当前 REM 作品所需的原曲无损音频和唱片封面。"
