@@ -152,9 +152,9 @@ score.flock=flock.map((members,i)=>{
 });
 // 开场的空拍只放署名，在第一句歌词淡入前退场。
 score.titleCards = {
-  piano: ["昔涟", "作曲 / 编曲", "崔瀚普 TSAR", "版本", "钢琴版", "原曲出品", "HOYO-MiX"],
-  zh_piano: ["昔涟", "作曲 / 编曲", "崔瀚普 TSAR", "演唱", "张韶涵", "原曲出品", "HOYO-MiX"],
-  en_piano: ["Ripples of Past Reverie", "Music & arrangement", "TSAR", "Vocals", "Cassie Wei", "Original release by", "HOYO-MiX"]
+  piano: ["昔涟", "作曲 / 编曲", "崔瀚普 TSAR", "版本", "钢琴版", "原曲出品", "HOYO-MiX", "视觉制作", "Snowykami"],
+  zh_piano: ["昔涟", "作曲 / 编曲", "崔瀚普 TSAR", "演唱", "张韶涵", "原曲出品", "HOYO-MiX", "视觉制作", "Snowykami"],
+  en_piano: ["Ripples of Past Reverie", "Music & arrangement", "TSAR", "Vocals", "Cassie Wei", "Original release by", "HOYO-MiX", "Visuals by", "Snowykami"]
 };
 score.sections = require("./project.json").sections;
 process.stdout.write(JSON.stringify(score));

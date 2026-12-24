@@ -42,17 +42,18 @@ def book_face(english, size):
     return ImageFont.truetype(str(ZH),size)
 
 
-def title_card(title, role, author, credit, performer, source=None, studio=None):
-    """半透明片头卡。分隔线末端留给落星，两列随语种分别排版。"""
-    from PIL import Image, ImageDraw
+def title_card(title, role, author, credit, performer, source=None, studio=None, visual_role=None, artist=None):
+    """透明片头署名。分隔线末端留给落星，两列随语种分别排版。"""
+    from PIL import Image, ImageDraw, ImageFilter
     english=title.isascii()
     rows=[(role,author),(credit,performer)]
     if source and studio:
         rows.append((source,studio))
     w,h=(1024 if english else 784),190+62*len(rows)
+    if visual_role and artist:
+        h+=78
     image=Image.new('RGBA',(w,h))
     draw=ImageDraw.Draw(image)
-    draw.rounded_rectangle((0,0,w-1,h-1),radius=24,fill=(5,20,36,171))
     gold='#ffdda1'
     cyan='#a6efea'
 
@@ -93,6 +94,15 @@ def title_card(title, role, author, credit, performer, source=None, studio=None)
         y=193+62*index
         line(76,y,key,43,column-110,cyan)
         line(column,y,value,45 if index==2 else 48,w-column-42,gold if index==2 else '#ffffff')
+    if visual_role and artist:
+        line(76,h-59,visual_role,43,column-110,cyan)
+        line(column,h-59,artist,48,w-column-42,'#b5e4ff')
+
+    # 只在字形与线饰附近压暗亮景，保留背景细节。
+    mask=image.getchannel('A')
+    shadow=Image.new('RGBA',image.size,(4,14,26,0))
+    shadow.putalpha(mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3)))
+    image=Image.alpha_composite(shadow,image)
     png=io.BytesIO()
     image.save(png,format='PNG')
     return dict(start=.6,end=6.5,width=w,height=h,png=base64.b64encode(png.getvalue()).decode())
