@@ -1,6 +1,7 @@
 """用制作机上的字体生成透明双行字幕，运行时只更新裁切位置。"""
 import base64
 import io
+from functools import cache
 from pathlib import Path
 
 from workspace import out
@@ -10,8 +11,6 @@ ZH=out/'fonts/NotoSansCJKsc-Regular.otf'
 JA=out/'fonts/NotoSansCJKjp-Regular.otf'
 
 def open_fonts(japanese=False):
-    import hashlib, urllib.request
-    EN.parent.mkdir(parents=True,exist_ok=True)
     sources=[
         (EN,'google/fonts/main/ofl/ebgaramond/EBGaramond-Italic%5Bwght%5D.ttf',
          'bba2c4499c93c9612b90b9825d32b07da52fce2fe57562a1eb6b833553f93c4e'),
@@ -20,7 +19,13 @@ def open_fonts(japanese=False):
     if japanese:
         sources.append((JA,'notofonts/noto-cjk/main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf',
             '68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5'))
+    ensure_fonts(sources)
+
+
+def ensure_fonts(sources):
+    import hashlib, urllib.request
     for path,url,digest in sources:
+        path.parent.mkdir(parents=True,exist_ok=True)
         if path.exists():
             data=path.read_bytes()
         else:
@@ -30,6 +35,27 @@ def open_fonts(japanese=False):
             raise ValueError(f'请核对开源字体版本 {path}')
         if not path.exists():
             path.write_bytes(data)
+
+@cache
+def ui_font_path(mono):
+    if mono:
+        name='SourceCodePro-Semibold.otf'
+        url='adobe-fonts/source-code-pro/release/OTF/'
+        digest='1be15ad5855dab0017af32153342989b91fec313efcdbeda69bdeec92794da0d'
+    else:
+        name='SourceHanSansSC-Medium.otf'
+        url='adobe-fonts/source-han-sans/release/OTF/SimplifiedChinese/'
+        digest='1df61d31687d04fd2f928a3bb6ca6cd61f0e988cc267cf317f32406edbb49f70'
+    path=out/'fonts'/name
+    ensure_fonts([(path,url+name,digest)])
+    return path
+
+
+@cache
+def ui_face(size,mono=False):
+    from PIL import ImageFont
+    return ImageFont.truetype(str(ui_font_path(mono)),size)
+
 
 def book_face(english, size):
     """书卷风字幕与粒子共用字形，制作机无对应字体时使用已有正体。"""
@@ -49,9 +75,9 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
     rows=[(role,author),(credit,performer)]
     if source and studio:
         rows.append((source,studio))
-    w,h=(1024 if english else 784),190+62*len(rows)
+    w,h=(1280 if english else 952),194+78*len(rows)
     if visual_role and artist:
-        h+=78
+        h+=94
     image=Image.new('RGBA',(w,h))
     draw=ImageDraw.Draw(image)
     gold='#ffdda1'
@@ -82,21 +108,21 @@ def title_card(title, role, author, credit, performer, source=None, studio=None,
     draw.ellipse((cx-4,136,cx+4,144),fill=gold)
 
     def line(x,y,text,pt,limit,color):
-        font=book_face(text.isascii(),pt)
+        font=ui_face(pt)
         width=font.getlength(text)
         if width>limit:
-            font=book_face(text.isascii(),int(pt*limit/width))
+            font=ui_face(int(pt*limit/width))
         draw.text((x,y),text,font=font,anchor='lm',fill=color)
 
-    line(75,73,title,74 if english else 86,w-226,'#fff4de')
-    column=550 if english else 342
+    line(75,73,title,94 if english else 100,w-226,'#fff4de')
+    column=738 if english else 410
     for index,(key,value) in enumerate(rows):
-        y=193+62*index
-        line(76,y,key,43,column-110,cyan)
-        line(column,y,value,45 if index==2 else 48,w-column-42,gold if index==2 else '#ffffff')
+        y=204+78*index
+        line(76,y,key,58,column-110,cyan)
+        line(column,y,value,62,w-column-42,gold if index==2 else '#ffffff')
     if visual_role and artist:
-        line(76,h-59,visual_role,43,column-110,cyan)
-        line(column,h-59,artist,48,w-column-42,'#b5e4ff')
+        line(76,h-68,visual_role,58,column-110,cyan)
+        line(column,h-68,artist,62,w-column-42,'#b5e4ff')
 
     # 只在字形与线饰附近压暗亮景，保留背景细节。
     mask=image.getchannel('A')

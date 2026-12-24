@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]/'engine'))
-from captions import book_face
+from captions import ui_face
 
 
 def operator():
@@ -69,11 +69,11 @@ def operator():
 def panel_text(image, colors, english):
     draw=ImageDraw.Draw(image)
 
-    def label(x,y,width,height,zh,en,size,ink,latin=False):
+    def label(x,y,width,height,zh,en,size,ink):
         # 同一栏按实际字形边界对齐，留出右侧状态灯与下方波形的空间。
         text=en if english else zh
         for pt in range(size,round(size*.72)-1,-1):
-            font=book_face((english or latin) and '→' not in text,pt)
+            font=ui_face(pt,mono=all(ord(c)<128 or c in '·→' for c in text))
             left,top,right,bottom=draw.textbbox((0,0),text,font=font)
             if right-left<=width and bottom-top<=height:
                 draw.text((x-left,y-top+(height-bottom+top)//2),text,font=font,fill=ink)
@@ -81,27 +81,27 @@ def panel_text(image, colors, english):
         raise ValueError(f'导播间文字超出显示区：{text}')
 
     label(20,12,356,39,'天气  /  晴朗','Weather  /  Clear',31,colors[3])
-    label(20,57,356,59,'夜空  →  晨曦','Night  →  Dawn',49,'#ffdf91')
+    label(20,57,356,59,'夜空  →  晨曦','Night → Dawn',49,'#ffdf91')
     label(425,12,336,39,'粒子生成日志','Particle log',32,'#95b1c8')
     draw.line((425,59,761,59),colors[1],5)
     # 每类保留最近一次发射，时间戳由演出时钟单独选帧。
     for i,(zh,en,count) in enumerate([('音符拖尾','Trail','+16'),('鼓点光环','Ring','+32'),('烟花','Burst','+245')]):
         y=70+i*58
         label(554,y,116,46,zh,en,32,colors[7])
-        font=book_face(True,31)
+        font=ui_face(31,mono=True)
         draw.text((761,y+23),count,font=font,fill=colors[4],anchor='rm')
     label(21,277,482,47,'演出时间轴  /  四重奏','Timeline  /  Quartet',32,colors[7])
-    label(526,277,255,47,'01:26  →  01:31','01:26  →  01:31',32,colors[7])
-    label(24,482,483,72,'LUNA  /  DevOps','LUNA  /  DevOps',55,colors[4],True)
+    label(526,277,255,47,'01:26 → 01:31','01:26 → 01:31',32,colors[7])
+    label(24,482,483,72,'LUNA / DevOps','LUNA / DevOps',55,colors[4])
     label(24,562,483,50,'舞台控制  ·  REM','Stage Control  ·  REM',31,colors[7])
     label(12,680,116,56,'粒子负载','Load',29,colors[4])
     panels=[('樱湾','Cherry Bay'),('星夜','Starry Night'),('回放','Replay'),
             ('声场','Sound field'),('区块','Chunks'),('时钟','Clock'),('红石','Redstone')]
     for i,(zh,en) in enumerate(panels):
         v=4+i*140
-        label(821,v+3,144,23,zh,en,18,colors[7])
+        label(821,v+3,144,23,zh,en,21,colors[7])
         if i==5:
-            label(922,v+43,88,25,'20 TPS','20 TPS',18,colors[4],True)
+            label(922,v+43,88,25,'20 TPS','20 TPS',18,colors[4])
             label(922,v+75,88,25,'同步','Synced',18,colors[7])
 
 
@@ -241,7 +241,7 @@ def log_time():
     props.root['sheet']=dict(columns=10,rows=11,fps=1)
     props.atlas=Image.new('RGB',(1280,528),'#0d1931')
     draw=ImageDraw.Draw(props.atlas)
-    font=book_face(True,30)
+    font=ui_face(30,mono=True)
     for i in range(110):
         draw.text((i%10*128+6,i//10*48+24),f'1:{20+i//10}.{i%10}',font=font,fill='#92b5cd',anchor='lm')
     w,h=124*1.02/376,46*.44/258
