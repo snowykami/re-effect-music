@@ -4,6 +4,7 @@ from itertools import product
 from pathlib import Path
 import io
 from reverie import landscape
+from seabed import seabed
 import struct
 import zlib
 
@@ -44,6 +45,10 @@ def metadata():
 def states(values):
     palette = list(dict.fromkeys(values))
     def properties(name):
+        if name.startswith('pickle_'):
+            return dict(pickles=name[-1],waterlogged='true')
+        if name.endswith(('_coral','_coral_fan')):
+            return dict(waterlogged='true')
         if name=='hanging_lantern':
             return dict(hanging='true',waterlogged='false')
         if name.endswith('_leaves'):
@@ -53,7 +58,8 @@ def states(values):
         entries=[]
         for block in palette:
             props=properties(block)
-            name=String('minecraft:'+('lantern' if block=='hanging_lantern' else block))
+            actual='sea_pickle' if block.startswith('pickle_') else 'lantern' if block=='hanging_lantern' else block
+            name=String('minecraft:'+actual)
             entries.append(Compound(id=name,properties=Compound({k:String(v) for k,v in props.items()}))
                            if props else Compound({'':name}))
         result=Compound(palette=List[Compound](entries))
@@ -73,18 +79,18 @@ def states(values):
 def build():
     metadata()
     grid, names = landscape()
+    ocean = seabed(grid[0], names)
     count = 0
     regions = defaultdict(dict)
     biome = Compound(palette=List[String](["minecraft:plains"]))
-    base = ["bedrock"] + ["stone"]*52 + ["calcite"] + ["water"]*10
-    ground = {y: states([b for b in base[64+y*16:80+y*16] for _ in range(256)]) for y in range(-4, 0)}
+    base = ["bedrock"] + ["stone"]*47
+    ground = {y: states([b for b in base[64+y*16:80+y*16] for _ in range(256)]) for y in range(-4, -1)}
     sky = states([AIR])
     for cx,cz in product(range(-14,14),range(-14,22)):
         column=grid[:,224+cz*16:240+cz*16,224+cx*16:240+cx*16]
-        if not column.any():
-            continue
+        bottom=ocean[:,224+cz*16:240+cz*16,224+cx*16:240+cx*16]
         count+=1
-        sections={}
+        sections={-1:[names[i] for i in bottom.ravel().tolist()]}
         for y in range(len(grid)//16):
             part=column[y*16:y*16+16]
             if part.any():

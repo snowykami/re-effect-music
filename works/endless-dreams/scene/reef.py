@@ -1,22 +1,10 @@
 """以 MC 原版 PerlinNoise 生成海床，再沿浅滩分布珊瑚与海草。"""
 from pathlib import Path
-import subprocess
 import sys
-import tempfile
-
 import numpy as np
 
-
-def noise_fields(shape, scales):
-    here = Path(__file__).resolve().parent
-    sys.path.insert(0, str(here.parents[2]/'engine'))
-    from runtime import discover
-    cp,jdk=discover().cp,discover().jdk
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp)/'noise.bin'
-        subprocess.run([jdk/'java', '-cp', cp, here/'Seabed.java', path,
-                        str(shape[1]), str(shape[0]), *map(str, scales)], cwd=tmp, check=True)
-        return np.fromfile(path, '>f4').reshape(len(scales), *shape)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]/'engine'))
+from terrain import noise_fields
 
 
 def reefs(grid, names, end):
@@ -28,7 +16,7 @@ def reefs(grid, names, end):
     # Y=-16..-1 单独逐区块序列化，限制最大水深以免侵入下方共享岩层。
     shape = grid.shape[1:]
     z, x = np.ogrid[-128:shape[0]-128, -128:shape[1]-128]
-    shelf, ridge, detail, growth, tint = noise_fields(shape, (52, 19, 6, 10, 31))
+    shelf, ridge, detail, growth, tint = noise_fields(shape, (52, 19, 6, 10, 31), origin=(-128,-128), seed=1911225302)
     channel = np.exp(-((x-5*shelf)/10)**2)
     depth = 5.5 + 4.8*channel + 6*shelf + 3.5*ridge + 1.6*detail
     # 预制地图外仍由平坦世界续接，在边缘渐变到八格深的砂底。

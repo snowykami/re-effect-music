@@ -80,7 +80,9 @@ uv run engine/preview.py ripples-of-past-reverie
 
 ## 双语试听
 
-独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v11。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。三轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+独立地图模板为 Ripples-Reverie-Fields，首次进入会复制为 Ripples-Reverie-Fields-v12。重新造景后用 `uv run engine/preview.py ripples-of-past-reverie --isolated` 查看新模板。按 1–9 跳段。三轨 PCM 位于 `engine/out/rem/ripples-of-past-reverie/`。
+
+[海床](scene/seabed.py)在建图时调用本机 MC 的原版 PerlinNoise。水庭、樱湾和秋千栈桥使用浅滩与局部珊瑚礁，中央倒影区留白。调整后运行 `uv run works/ripples-of-past-reverie/scene/world.py` 重建模板，再用 `uv run works/ripples-of-past-reverie/test/check_seabed.py` 检查区块和含水状态。检查镜头可选 0.9、78、96.1、99.3、112.3、175.7 和 181.8 秒。
 
 按 M 切换钢琴、钢琴＋中文、钢琴＋英文及静音。两版原唱均含伴奏。[混音配置](mod/project.json)分别将中文、英文原唱按 0.255、0.285 与单位增益的钢琴混合。[念白与母带处理](music/narration.py)在加入对应语言的念白后给两版混音补偿 2.6 dB，四倍过采样限幅。纯钢琴保留独奏动态，无念白。
 

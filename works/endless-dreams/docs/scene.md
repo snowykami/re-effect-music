@@ -29,7 +29,7 @@ uv run "works/endless-dreams/scene/world.py"
 
 - [布局](../../../studio/world.js)和[存档生成器](../scene/world.py)使用整格最小角坐标。预生成范围为 X −128 到 127，Z −128 到 1727，水面 Y=0（顶层水方块为 Y=−1）。两座琴台从 Z=0 和 1552 开始。沿 +Z 看，左低右高。
 - 每座琴台有 42 个连续的石英白键，键面高 2 格。黑石半砖收边，30 个黑键用原版 `block_display` 压在键缝上，宽 0.58、高 0.45、长 3.8 格。细缝同样使用展示实体。两者都没有碰撞箱，复制地图时需保留 `entities` 目录。音域为 MIDI 24–95。
-- 地图生成器通过 [Seabed.java](../scene/Seabed.java) 调用本机 26.3 的 `PerlinNoise`。在 [reef.py](../scene/reef.py) 调整水深、浅滩与珊瑚分布，地形固定种子为 `1911225302`。改完重新运行 `world.py`，用 `uv run "engine/preview.py" endless-dreams --isolated --at 84.3` 检查新地图，或 `--at 239.81` 查看修平后的远海海面。已有存档不会自动换海床。
+- 地图生成器通过 [Seabed.java](../../../engine/Seabed.java) 调用本机 26.3 的 `PerlinNoise`。在 [reef.py](../scene/reef.py) 调整水深、浅滩与珊瑚分布，地形固定种子为 `1911225302`。改完重新运行 `world.py`，用 `uv run "engine/preview.py" endless-dreams --isolated --at 84.3` 检查新地图，或 `--at 239.81` 查看修平后的远海海面。已有存档不会自动换海床。
 
 ### 琴台试装与本地光影
 
