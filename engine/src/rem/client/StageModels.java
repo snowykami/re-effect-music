@@ -29,6 +29,13 @@ public final class StageModels implements Project.Models {
         var d=Director.active;
         return d==null ? -1 : server ? d.serverTps : d.clientTps;
     }
+    @Override public int framesPerSecond() {
+        return offline() ? Integer.getInteger("rem.fps",60) : Minecraft.getInstance().getFps();
+    }
+    @Override public int audioSampleRate() {
+        var d=Director.active;
+        return offline() || (d!=null && d.pcm!=null) ? Pcm.HZ : -1;
+    }
     @Override public boolean chunkLoaded(int x,int z) {
         var level=Minecraft.getInstance().level;
         return level!=null && level.hasChunk(x,z);

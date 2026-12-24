@@ -39,13 +39,21 @@ final class Ensemble {
                 Z+9.936,0,0,0,1,round((time-80)*10));
     }
     private static void telemetry(Models m,double t) {
-        // 离线按 20 TPS 参考线播放。31 为待采样，32 为参考，30 表示 30+。
-        for(int row=0;row<2;row++) {
-            int rate=m.ticksPerSecond(row==0);
-            int slot=m.offline()?32:rate<0?31:min(rate,30);
-            int phase=slot==31 || slot==0?0:(int)floor((t-REVEAL)*24)%8;
-            m.prop("rem_cyrene:tps",X-2.86,Y+3.53-row*.25,Z+9.736,0,0,0,1,
-                   (row*33+slot)*8+phase);
+        // S/C 共享墙钟采样窗口，R 用当前帧率，A 显示 PCM 的 kHz。
+        int hz=m.audioSampleRate();
+        int[] rates={m.ticksPerSecond(true),m.ticksPerSecond(false),m.framesPerSecond(),
+                     hz>0?hz/1000:-1};
+        for(int row=0;row<rates.length;row++) {
+            boolean ref=row<2 && m.offline();
+            int rate=ref?20:rates[row];
+            // 波形分档显示，读数单独选帧，不受图集波形档位上限影响。
+            int density=row<2?rate:(rate+7)/8;
+            int slot=ref?32:rate<0?31:min(density,30);
+            int phase=rate<=0?0:(int)floor((t-REVEAL)*24)%8;
+            double y=Y+3.5925-row*.125;
+            m.prop("rem_cyrene:tps",X-2.86,y,Z+9.736,0,0,0,1,(row*33+slot)*8+phase);
+            int value=rate<0?1000:rate>999?1001:rate;
+            m.prop("rem_cyrene:clock_value",X-2.86,y,Z+9.738,0,0,0,1,value);
         }
         // 每行七位表示乐台周围客户端已加载区块，中心格标记乐台。
         for(int row=0;row<5;row++) {

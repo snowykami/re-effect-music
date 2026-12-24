@@ -10,7 +10,7 @@ import org.lwjgl.system.MemoryStack;
 
 /** 本地预解码的 48 kHz 双声道 PCM。小块供给声卡，跳转时丢弃旧队列。 */
 final class Pcm implements AudioSource {
-    private static final int HZ = 48000;
+    static final int HZ = 48000;
     private final SourceDataLine line;
     private byte[] pcm;
     private final byte[] block = new byte[4096];

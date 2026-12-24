@@ -21,7 +21,7 @@
 
 [纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。四重奏和秋千共用 `concert_harp` 琴架，两段各按音域分配 15 根粒子弦，里拉琴用 7 根。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器，换谱还需核对 `Harp.java` 的定弦与起音测试。
 
-[Luna 导播间](scene/booth.py)参考[自设图](https://github.com/snowykami/stickers/blob/main/ref/luna_master_ref.png)。观察窗外直接渲染乐队，桌面时间轴跟随最后一小节，顶部预监复用相册截图，声场、天气与负载按节拍示意。左墙时钟用约一秒的同一窗口采样本地服务端（S）和客户端（C）游戏刻，波形按速率示意，未就绪显示 --，离线导出显示 20 REF 参考线。区块图显示乐台周围 7×5 个客户端区块，青色表示已加载，金框标记乐台。右墙显示谱面卷帘、六次烟花的生效区间和晨曦倒计时，推杆启动后切换为行程百分比。更换谱面后重新生成导播间图集。正反打两组命令方块随推杆依次点亮指示灯，仅展示模型，不执行指令。运行 `uv run works/ripples-of-past-reverie/scene/booth.py` 重建皮肤、动作和设备。推杆位移与手臂共用 89.333–90.444 秒的动作区间，调整后检查穿窗及“光”的衔接。
+[Luna 导播间](scene/booth.py)参考[自设图](https://github.com/snowykami/stickers/blob/main/ref/luna_master_ref.png)。观察窗外直接渲染乐队，桌面时间轴跟随最后一小节，顶部预监复用相册截图，声场、天气与负载按节拍示意。左墙时钟用约一秒的同一窗口采样本地服务端（S）和客户端（C）游戏刻，波形按速率示意，未就绪显示 --，离线导出用 REF 标注两条 20 TPS 参考线。R 显示客户端实际帧率或离线导出目标帧率，A 显示 REM 的 PCM 采样率（kHz），实时静音时显示 --。区块图显示乐台周围 7×5 个客户端区块，青色表示已加载，金框标记乐台。右墙显示谱面卷帘、六次烟花的生效区间和晨曦倒计时，推杆启动后切换为行程百分比。更换谱面后重新生成导播间图集。正反打两组命令方块随推杆依次点亮指示灯，仅展示模型，不执行指令。运行 `uv run works/ripples-of-past-reverie/scene/booth.py` 重建皮肤、动作和设备。推杆位移与手臂共用 89.333–90.444 秒的动作区间，调整后检查穿窗及“光”的衔接。
 
 合奏段的[山城与花台](scene/terraces.py)由存档方块搭建，台面中心为 (44.5, 9, -62)，面向北侧神殿。台口嵌纹、鼓垫、乐手和乐器由导演模式叠加。修改后运行 `uv run works/ripples-of-past-reverie/scene/world.py`，用导演模式检查 79–92 秒的进出场、屋顶和琴弦遮挡。
 

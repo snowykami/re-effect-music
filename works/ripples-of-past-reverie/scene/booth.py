@@ -106,8 +106,6 @@ def panel_text(image, colors, english):
     for i,(zh,en) in enumerate(panels):
         x,y=panel_origin(i)
         label(x+9,y+3,144,23,zh,en,21,colors[7])
-        if i==5:
-            label(x+106,y+3,48,23,'TPS','TPS',18,colors[4])
 
 
 def dim_monitors(image, bounds):
@@ -271,22 +269,50 @@ def strip(name,columns,rows,height,paint):
     props.save(name)
 
 
+def clock_values():
+    # 只烘焙一次数值，四行共用。读数占整行纹理横向的 102..150 区间。
+    props.start()
+    props.root['sheet']=dict(columns=32,rows=32,fps=1)
+    props.atlas=Image.new('RGB',(48*32,24*32),'#08142c')
+    d=ImageDraw.Draw(props.atlas)
+    for index in range(1002):
+        text={1000:'--',1001:'999+'}.get(index,str(index))
+        d.text((index%32*48+46,index//32*24+11),text,anchor='rm',
+               font=ui_face(19,True),fill='#efefff')
+    dim_monitors(props.atlas,(0,0,*props.atlas.size))
+    left,right=(x*1.23/192 for x in (6,54))
+    props.quad(props.root,[(left,.0625,0),(left,-.0625,0),(right,-.0625,0),(right,.0625,0)],
+               (0,0,4,4))
+    props.save('clock_value')
+
+
 def tick_line(d,index):
     channel,slot=divmod(index//8,33)
-    color=('#6ef6ea','#efb770')[channel]
+    color=('#6ef6ea','#efb770','#e099d5','#88c6ff')[channel]
     rate=20 if slot==32 else 0 if slot==31 else slot
-    for x in range(26,145,14):
-        d.line((x,4,x,43),'#233450')
-    for y in (12,24,36):
-        d.line((26,y,144,y),'#233450')
-    d.text((3,23),'SC'[channel],font=ui_face(23,True),fill=color,anchor='lm')
-    # 横轴为 0.3 秒，脉冲密度由每秒 tick 数决定。
-    d.line([(26+x,34-20*(rate>0 and (x*rate/400+index%8/8)%1<.42))
-            for x in range(119)],color,3)
+    phase=index%8/8
+    d.text((2,11),'SCRA'[channel],font=ui_face(20,True),fill=color,anchor='lm')
+    d.text((190,11),('TPS','TPS','FPS','kHz')[channel],font=ui_face(18,True),fill=color,anchor='rm')
+    end=77 if slot==32 else 100
     if slot==32:
-        d.text((188,39),'REF',font=ui_face(13,True),fill='#a3b9dc',anchor='rm')
-    value={30:'30+',31:'--',32:'20'}.get(slot,str(slot))
-    d.text((188,16 if slot==32 else 24),value,font=ui_face(21,True),fill=color,anchor='rm')
+        d.text((81,11),'REF',font=ui_face(13,True),fill='#abbfdd',anchor='lm')
+    for x in range(18,end,12):
+        d.line((x,1,x,22),'#233450')
+    d.line((18,12,end,12),'#233450')
+    if not rate:
+        return
+    if channel==2:
+        # 每个竖条代表一帧，密度按帧率分档。
+        for i in range(rate+1):
+            x=18+round((i+phase)*82/rate)
+            if x<end:
+                d.line((x,4,x,19),color,2)
+    else:
+        def level(x):
+            if channel==3:
+                return 12+7*sin(tau*((x-18)*rate/164-phase))
+            return 18-13*(((x-18)*rate/320+phase)%1<.42)
+        d.line([(x,level(x)) for x in range(18,end)],color,2)
 
 
 def chunk_line(d,index):
@@ -384,5 +410,6 @@ if __name__=='__main__':
     station()
     log_time()
     meters()
-    strip("tps",16,33,48,tick_line)
+    strip("tps",16,66,24,tick_line)
+    clock_values()
     strip("chunks",16,16,19,chunk_line)

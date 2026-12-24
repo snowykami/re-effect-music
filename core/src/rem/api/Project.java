@@ -59,6 +59,9 @@ public interface Project {
     interface Models {
         /** 实时采样，负值表示未就绪。离线导出没有实际时钟。 */
         default int ticksPerSecond(boolean server) { return -1; }
+        /** 实机帧率或导出目标帧率，音频采样率以 Hz 表示。 */
+        default int framesPerSecond() { return -1; }
+        default int audioSampleRate() { return -1; }
         default boolean offline() { return true; }
         default boolean chunkLoaded(int x,int z) { return false; }
         void block(String material,double x,double top,double z,double width,double height,double depth,double pitch);
