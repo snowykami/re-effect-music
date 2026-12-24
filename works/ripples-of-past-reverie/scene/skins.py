@@ -32,6 +32,11 @@ def skin(name, palette=None):
     hair,mid,shine,eye,ribbon,navy,shirt=(palette or PALETTES[name]).split()
     colors=dict(zip('hmseanW', [hair,mid,shine,eye,ribbon,navy,shirt]))
     colors.update(k='322d4c',p='ffe1d1',c='f2a69e',b='fffaff',g='ffc875',d='cecde5',l='827794')
+    # 内侧深瞳，外侧眼白带上睑阴影，避免远景看成两块白斑。
+    def tint(target,weight):
+        return bytes(round(a*(1-weight)+b*weight) for a,b in
+                     zip(bytes.fromhex(eye),bytes.fromhex(target))).hex()
+    colors.update(i=tint('19142f',.73),v=tint('fff3ed',.67),r=tint('fffaff',.85))
     img=Image.new('RGBA',(64,64))
     def face(part,side,rows,layer=0):
         x,y,w,h=rects(part,layer)[side]
@@ -44,7 +49,7 @@ def skin(name, palette=None):
             if part=='head':
                 rows=['mmmmmmmm','smmsmsmm','mmsmmmms','mmhmmhmm','hmmhmhmm','hmhmmhmh','hhmmhmhh','hhhmhhhh']
                 if side==0:
-                    rows=['mmmsmmmm','msmmmsmm','mmmmhmmm','mhmpmppm','mkkppkkm','mebppbem','ceppppec','hpppppph']
+                    rows=['mmmsmmmm','msmmmsmm','mmmmhmmm','mhmpmppm','mkkppkkm','mvippivm','crepperc','hpppppph']
                 elif side==5: rows=['hpppppph']*4+['hhmmmmhh']*4
                 elif side==4: rows=['mmmmmmmm','mmmsmmms','smmsmsmm','mmmmmmmm']*2
                 face(part,side,rows)

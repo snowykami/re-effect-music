@@ -10,6 +10,22 @@ LENGTH=5.5*UNIT
 PALM=1.8*UNIT
 
 
+def eye_details(bone):
+    # 模型图集头部未用的 8×8 区域分给双眼，原版皮肤仍按标准 UV 显示。
+    for x,u,left,right in ((10,24,-2.25,-1),(13,28,1,2.25)):
+        pupil=props.atlas.getpixel((x,13))
+        iris=props.atlas.getpixel((x,14))
+        for j,weight in enumerate((0,0,0,.12,.46,.82,1,1)):
+            color=tuple(round(a+(b-a)*weight) for a,b in zip(pupil,iris))
+            for i in range(4):
+                props.atlas.putpixel((u+i,j),color)
+        for i,j in ((1,1),(2,1),(1,2)):
+            props.atlas.putpixel((u+i,j),(239,249,255,255))
+        # 保持高光方向一致，虹膜略宽于基础像素，近景中不露出底色。
+        bone['faces'].append([[a*UNIT,b*UNIT,4.025*UNIT,c/64,d/64] for a,b,c,d in
+                              ((left,3,u,0),(left,1,u,8),(right,1,u+4,8),(right,3,u+4,0))])
+
+
 def limb(parent,offset,keys,part,start=0,end=None,center=0):
     bone=props.bone(parent,offset,keys)
     for layer in (0,1):
@@ -34,6 +50,8 @@ def limb(parent,offset,keys,part,start=0,end=None,center=0):
             ids=('0123','4567','7610','3254','7034','1652')[i]
             bone['faces'].append([[round(k*UNIT,6) for k in vertices[int(j)]]+[x/64,y/64]
                                   for j,(x,y) in zip(ids,[(u,v),(u,v+h),(u+w,v+h),(u+w,v)])])
+    if part=='head':
+        eye_details(bone)
     return len(props.bones)-1
 
 
