@@ -163,6 +163,13 @@ def bake(score, public=False):
     if lines:
         score['captions']=render(lines,translations,public,japanese=score.pop('japanese',{}),
                                  language=score.pop('lyricLanguage','en'),book=book)
+    art=score.pop('lyricArt',{})
+    if art:
+        for line,caption in zip(lines,score['captions'],strict=True):
+            if scene:=art.pop(str(line[0]['start']),None):
+                caption['art']=letter_art(line,caption,scene)
+        if art:
+            raise ValueError(f"艺术歌词首字时间与原唱不符 {list(art)}")
     secondary=score.pop('secondaryLyrics',[])
     if secondary:
         if ja:=score.pop('japaneseTranslations',{}):
@@ -223,3 +230,34 @@ def render(lines, translations, public=False, japanese=None, *, language='en', s
             spans.append([s['start']/1000,s['end']/1000,start,x+main.getlength(prefix)])
         result.append(dict(width=w,spans=spans,png=base64.b64encode(png.getvalue()).decode()))
     return result
+
+def letter_art(line, caption, scene):
+    """上排为独立字格，下排保留整行译文。粒子只取字形内部的采样点。"""
+    from PIL import Image, ImageDraw, ImageFilter
+    if len(scene['layout'])!=len(line) or scene['style'] not in ('INK','WIND','WATER'):
+        raise ValueError(f"请核对 {line[0]['start']} ms 艺术歌词的布局与逐字时间轴")
+    font=book_face(False,120)
+    width=max(160*len(line),caption['width'])
+    atlas=Image.new('RGBA',(width,336))
+    dust=[]
+    for i,token in enumerate(line):
+        text=token['text'].strip()
+        if len(text)!=1:
+            raise ValueError(f"艺术歌词需要单字时间轴 {token['start']} ms")
+        mask=Image.new('L',(160,160))
+        a,b,c,d=font.getbbox(text)
+        ImageDraw.Draw(mask).text((80-(a+c)/2,80-(b+d)/2),text,font=font,fill=255)
+        points=[y*160+x for y in range(2,160,3) for x in range(2,160,3) if mask.getpixel((x,y))>120]
+        dust.append([points[j*len(points)//24] for j in range(24)])
+        shadow=Image.new('RGBA',mask.size,(5,16,31,0))
+        shadow.putalpha(mask.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(6)))
+        atlas.paste(shadow,(160*i,0))
+        atlas.paste('white',(160*i,0,160*i+160,160),mask)
+    if scene['style']=='WATER':
+        reflected=atlas.crop((0,0,width,160)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        atlas.paste(reflected.resize((width,80),Image.Resampling.LANCZOS),(0,256))
+    original=Image.open(io.BytesIO(base64.b64decode(caption['png'])))
+    atlas.paste(original.crop((0,120,caption['width'],216)),(0,160))
+    png=io.BytesIO()
+    atlas.save(png,format='PNG')
+    return dict(**scene,width=width,dust=dust,png=base64.b64encode(png.getvalue()).decode())

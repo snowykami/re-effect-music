@@ -63,8 +63,8 @@ public final class Director {
                     if(bottom>y) g.fill(0,y,g.guiWidth(),bottom,(a<<24)|0x071322);
                 }
             }
-            captions.draw(g,swap?show.secondaryCaptions(visualTrack()):show.captions(),t,panel,scale);
-            if(!show.alternateCaptions()) secondary.draw(g,swap?show.captions():show.secondaryCaptions(visualTrack()),t,panel,scale);
+            captions.draw(g,swap?show.secondaryCaptions(visualTrack()):show.captions(),t,panel,scale,visualTrack());
+            if(!show.alternateCaptions()) secondary.draw(g,swap?show.captions():show.secondaryCaptions(visualTrack()),t,panel,scale,visualTrack());
         }
     }
     final Minecraft mc;

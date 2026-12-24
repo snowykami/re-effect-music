@@ -163,5 +163,21 @@ score.titleCards = {
   ja_piano: ["昔漣", "作曲・編曲", "TSAR", "歌唱", "Cassie Wei (Mili)", "音楽制作", "HOYO-MiX", "映像制作", "Snowykami"],
   en_piano: ["Ripples of Past Reverie", "Music & arrangement", "TSAR", "Vocals", "Cassie Wei (Mili)", "Original release by", "HOYO-MiX", "Visuals by", "Snowykami"]
 };
+// 按原唱的首字毫秒绑定分镜。位置以 1920×1080 画幅为准，字号独立于粒子运动。
+function page(split) {
+  return Array.from({length:11},(_,i)=>i<split
+    ? [302,180+82*i,i===split-1?84:66]
+    : [191,333+79*(i-split),i===10?82:64]);
+}
+score.lyricArt = {
+  7149: {track:"zh_piano",style:"INK",layout:page(5)},
+  14111: {track:"zh_piano",style:"INK",layout:page(5)},
+  50589: {track:"zh_piano",style:"WIND",layout:[
+    [1020,216,55],[1090,212,55],[1160,206,59],
+    [1140,331,84],[1230,320,84],[1338,302,68],[1420,288,68],[1522,275,88],[1618,269,88]
+  ]},
+  171884: {track:"zh_piano",style:"WATER",layout:
+    Array.from({length:12},(_,i)=>[451+86*i+(i>=5?42:0),864+12*Math.cos(i*.56),i>=10?84:66])}
+};
 score.sections = require("./project.json").sections;
 process.stdout.write(JSON.stringify(score));

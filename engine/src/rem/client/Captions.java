@@ -90,7 +90,7 @@ final class Captions {
         if(show.secondaryCaptions()!=null) for(var line:show.secondaryCaptions()) widest=Math.max(widest,line.width());
         return Math.min(scale,g.guiWidth()*.78f/widest);
     }
-    void draw(GuiGraphicsExtractor g,Caption[] lines,double t,boolean panel,float baseScale) {
+    void draw(GuiGraphicsExtractor g,Caption[] lines,double t,boolean panel,float baseScale,String track) {
         if(lines==null) return;
         for(int i=lines.length-1;i>=0;i--) {
             var line=lines[i];
@@ -106,6 +106,16 @@ final class Captions {
             if(t<start-in) continue;
             double end=spans[spans.length-1][1];
             if(i+1<lines.length) out=Math.clamp((lines[i+1].spans()[0][0]-end)*.5,0,.32);
+            var art=line.art();
+            if(art!=null && art.track().equals(track)) {
+                if(i+1==lines.length) out=1.36;
+                if(t>end+out) return;
+                if(texture(art.png())) {
+                    new Lettering(g,id,art).draw(line,t,panel,fade(1+(t-start)/Math.max(.001,in)),
+                            (t-end)/Math.max(.001,out));
+                    return;
+                }
+            }
             if(t>end+out) return;
             if(!texture(line.png())) return;
             int w=line.width();

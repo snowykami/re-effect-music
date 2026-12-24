@@ -16,7 +16,11 @@ public interface Project {
             this(start,end,width,height,png,null);
         }
     }
-    record Caption(int width,double[][] spans,String png) {}
+    enum LetterStyle { INK, WIND, WATER }
+    record LetterArt(String track,LetterStyle style,double[][] layout,String png,int width,int[][] dust) {}
+    record Caption(int width,double[][] spans,String png,LetterArt art) {
+        public Caption(int width,double[][] spans,String png) { this(width,spans,png,null); }
+    }
     enum Wipe { PAGE, RIPPLE, STAR, DUSK, FIREFLIES, STAFF, PETALS, FADE, DAWN }
     /** cut 为换机位的演出秒数，halfDuration 为切点前后各自的时长。 */
     record Transition(double cut,double halfDuration,Wipe style) {
