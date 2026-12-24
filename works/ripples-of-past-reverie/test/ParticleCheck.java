@@ -39,7 +39,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             if(rgb==0xffb8d8 || rgb==0xfff6cf) wishHead=rgb;
             if(y>90 && (rgb==0xff96bd || rgb==0x89efff)) streams++;
         }
-        if(type==Sprite.STAR && rgb==0xfff0cf && alpha>.9999) plucks++;
+        if(type==Sprite.STAR && alpha>.9999 && (rgb==0xfff0cf || (rgb==0xff96bd && z< -59))) plucks++;
         if(type==Sprite.STAR && alpha>.9999 && Math.abs(y-11.409)<1e-6) contacts++;
         if(type==Sprite.CORE && alpha>0) {
             if(rgb==0xffce80 || rgb==0xffebc9) {
@@ -103,7 +103,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             for(var row:com.google.gson.JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("notes")) {
                 var n=row.getAsJsonArray();
                 double time=n.get(0).getAsDouble();
-                if(time>=111.111 && time<130.6665 && n.get(3).getAsInt()==1)
+                if((time>=80 && time<90.667) || (time>=111.111 && time<130.6665 && n.get(3).getAsInt()==1))
                     harp.merge(time,1,Integer::sum);
                 if(time<31.111 || time>=172) notes.add(new Note(time,n.get(3).getAsInt(),n.get(4).getAsDouble()));
             }
@@ -115,7 +115,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             show.draw(new Frame(chord.getKey()),this);
             if(plucks!=chord.getValue()) throw new AssertionError("拨弦数错误 "+chord);
         }
-        System.out.println("伴奏拨弦核对通过，共 "+harp.size()+" 组");
+        System.out.println("四重奏与秋千拨弦核对通过，共 "+harp.size()+" 组");
         for(var note:notes) {
             melody=bass=count=0;
             show.draw(new Frame(note.time),this);

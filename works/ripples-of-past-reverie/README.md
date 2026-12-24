@@ -12,14 +12,14 @@
 | 31.111–50.667 | [树下相册](mod/src/rem/cyrene/Chairs.java) | 旋律花瓣从相册右页飞出，伴奏星点在椅前短落，起音时点亮座面。37 秒从奖杯跟随音符环绕至望远镜，41 秒看日记，43.472 秒从「请」字起跟随三只蝶绕树穿林，末次和弦点亮蝶翼 |
 | 50.667–76 | [午夜麦田](scene/meadow.py) | 冰蓝流星穿线或落麦，前两处落星先唤起两只小蝶，后续十六只随起音离开麦田，汇成大蝶后散入极光 |
 | 76–111.111 | [樱花水道至海湾](scene/halls.py) | 80–90.667 秒切至[露天四重奏](mod/src/rem/cyrene/Ensemble.java)，低声部拨竖琴，重拍带动打击乐，高声部交给里拉琴和双管。87.111 秒拉回 Luna 中控室，89.111 秒切到推杆。光束展开成五线谱，90.667 秒借霞光切回水道，91.111 秒起接入[九词分镜](storyboard-nine-words.md)，花瓣化鸟，托星成心 |
-| 111.111–130.667 | 秋千上的书与[粒子竖琴](mod/src/rem/cyrene/Harp.java) | 115–118 秒靠近竖琴。左手伴奏拨弦，右手旋律从书页飞出。120 秒起翻页逐渐加快，125.333 秒起纸张按起音离开书脊，书芯随之变薄 |
+| 111.111–130.667 | 秋千上的书与[光弦竖琴](mod/src/rem/cyrene/Harp.java) | 115–118 秒靠近竖琴。左手伴奏拨弦，右手旋律从书页飞出。120 秒起翻页逐渐加快，125.333 秒起纸张按起音离开书脊，书芯随之变薄 |
 | 130.667–138 | 星空琴台 | 星尘由中央向两翼聚成 88 键，镜头从斜侧回到正面，落条最多提前 1.8 秒入场，触键时两侧散出随力度变化的星点 |
 | 138–172 | 星图 | 保持钢琴演奏，七枚属性图案收笔后各自动起来，火星上卷、雷光闪动、风旋带起微尘。余光收束后直接聚成昔涟画像，仅两侧外发随风轻拂，发饰、五官和书页保持稳定，最后化蝶 |
 | 172–结尾 | 水庭 | 跟随[最后一只蝶](mod/src/rem/cyrene/Farewell.java)退回水面，182.330 秒的末音触发金色涟漪 |
 
 更换 MIDI 后，先用 [prepare.py](music/prepare.py) 更新演出数据，再从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/score.py`，同步生成开头和尾奏的谱面贴图及游标坐标。随后运行 `uv run works/ripples-of-past-reverie/scene/pianist.py`，从同一版音符和本地 cyrene.mid 的 CC64 烘焙双手与踏板。掌心跟随邻近音群，琴键仍逐音触发。换踏前后各留约 0.1 秒给脚踝旋转。
 
-[纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器。
+[纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。四重奏和秋千共用 `concert_harp` 琴架，两段各按音域分配 15 根粒子弦，里拉琴用 7 根。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器，换谱还需核对 `Harp.java` 的定弦与起音测试。
 
 [Luna 导播间](scene/booth.py)参考[自设图](https://github.com/snowykami/stickers/blob/main/ref/luna_master_ref.png)。观察窗外直接渲染乐队，桌面时间轴跟随最后一小节，顶部预监复用相册截图，声场、天气与负载按节拍示意。左墙时钟用约一秒的同一窗口采样本地服务端（S）和客户端（C）游戏刻，波形按速率示意，未就绪显示 --，离线导出显示 20 REF 参考线。区块图显示乐台周围 7×5 个客户端区块，青色表示已加载，金框标记乐台。右墙显示谱面卷帘、六次烟花的生效区间和晨曦倒计时，推杆启动后切换为行程百分比。更换谱面后重新生成导播间图集。正反打两组命令方块随推杆依次点亮指示灯，仅展示模型，不执行指令。运行 `uv run works/ripples-of-past-reverie/scene/booth.py` 重建皮肤、动作和设备。推杆位移与手臂共用 89.333–90.444 秒的动作区间，调整后检查穿窗及“光”的衔接。
 

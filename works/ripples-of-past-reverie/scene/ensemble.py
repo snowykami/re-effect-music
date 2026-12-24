@@ -1,6 +1,7 @@
 """露天乐台。皮肤按纤细版展开，乐器色板借用头部左上角空白区。"""
 from math import sin, cos, pi, atan2, hypot, degrees, exp, acos, radians
 import json
+from PIL import Image
 import pianist as player
 import props
 from skins import PALETTES, skin
@@ -31,37 +32,44 @@ def disc(x,y,z,r,d,c,parent=0,flat=False):
             box(x,y+r*t,z,w,r/5.5,d,c,props.bones[parent])
 
 
-def strings(harp):
-    if harp:
-        box(-.37,.065,.57,1.62,.13,.46,0)
-        rod((-1.02,.12,.57),(-.92,2.76,.57),.13,2)
-        for y in (.23,.34,2.5,2.62):
-            box(-1.02+.038*y,y,.57,.22,.065,.22,4)
-        rod((-.92,.16,.57),(.51,2.04,.57),.19,1)
-        rod((-.84,.15,.68),(.59,2,.68),.047,3)
-        disc(-.92,2.74,.57,.21,.19,3)
-        disc(-.92,2.74,.68,.13,.045,1)
-        disc(-.92,2.74,.71,.065,.04,4)
-        def top(u):
-            return 2.7-.68*u+.14*sin(2*pi*u)
-        for i in range(20):
-            u=i/20
-            rod((-.92+1.22*u,top(u),.57),(-.92+1.22*(u+.05),top(u+.05),.57),.095,3)
-        rod((.30,2.02,.57),(.51,2.04,.57),.10,3)
-        for i in range(15):
-            u=(i+1)/16
-            x=-.92+1.22*u
-            rod((x,.16+1.61*u,.57),(x,top(u),.57),.012,4 if i%4 else 7)
-    else:
-        disc(.05,1.23,.48,.29,.15,1)
-        disc(.05,1.23,.56,.25,.035,3)
-        disc(.05,1.23,.59,.11,.025,0)
-        for side in (-1,1):
-            rod((.05+side*.21,1.23,.49),(.17+side*.31,1.83,.49),.077,2)
-            disc(.17+side*.31,1.83,.49,.068,.09,4)
-        rod((-.14,1.77,.5),(.48,1.77,.5),.054,3)
-        for i in range(7):
-            rod((-.08+i*.043,1.12,.61),(-.02+i*.063,1.77,.55),.013,4 if i%2 else 7)
+def harp_frame():
+    props.start()
+    props.atlas=Image.new('RGBA',(64,64))
+    palette()
+    box(-.79,.044,.57,.91,.088,.49,0)
+    box(-.79,.096,.57,.84,.022,.45,3)
+    box(-.82,.132,.57,.72,.052,.40,1)
+    rod((-1.02,.12,.57),(-.92,2.76,.57),.13,2)
+    for y in (.23,.34,2.5,2.62):
+        box(-1.02+.038*y,y,.57,.22,.065,.22,4)
+    rod((-.92,.16,.57),(.34,2.04,.57),.19,1)
+    rod((-.84,.15,.68),(.42,2,.68),.047,3)
+    rod((-.99,.24,.67),(.28,2.10,.67),.025,4)
+    disc(-.92,2.74,.57,.21,.19,3)
+    disc(-.92,2.74,.68,.13,.045,1)
+    disc(-.92,2.74,.71,.065,.04,4)
+    def top(u):
+        return 2.7-.68*u+.14*sin(2*pi*u)
+    for i in range(20):
+        u=i/20
+        rod((-.92+1.22*u,top(u),.57),(-.92+1.22*(u+.05),top(u+.05),.57),.095,3)
+    rod((.30,2.02,.57),(.34,2.04,.57),.10,3)
+    # 琴弦由 Harp 按起音绘制，只保留弦钉与固定琴架。
+    for i in range(15):
+        u=(i+1)/16
+        x=-.92+1.22*u
+        box(x,top(u),.627,.033,.033,.023,4)
+    props.save('concert_harp')
+
+
+def lyre_frame():
+    disc(.05,1.23,.48,.29,.15,1)
+    disc(.05,1.23,.56,.25,.035,3)
+    disc(.05,1.23,.59,.11,.025,0)
+    for side in (-1,1):
+        rod((.05+side*.21,1.23,.49),(.17+side*.31,1.83,.49),.077,2)
+        disc(.17+side*.31,1.83,.49,.068,.09,4)
+    rod((-.14,1.77,.5),(.48,1.77,.5),.054,3)
 
 
 def percussion(times,hit):
@@ -107,12 +115,16 @@ def pipe_arm(side,nod,turn):
     return degrees(shoulder),degrees(atan2(x,z)),degrees(bend)
 
 
+def palette():
+    for i,c in enumerate(colors):
+        props.atlas.putpixel((i%8,i//8),tuple(bytes.fromhex(c))+(255,))
+
+
 def build(role,base,scheme):
     props.start()
     # 复用既有衣装，另配舞台发色与虹膜。
     props.atlas=skin(base,scheme)
-    for i,c in enumerate(colors):
-        props.atlas.putpixel((i%8,i//8),tuple(bytes.fromhex(c))+(255,))
+    palette()
     harp,drum,pipe=role=='harpist',role=='drummer',role=='pipes'
     notes=json.loads((props.folder.parents[2]/'engine/out/assets/ripples-of-past-reverie/score.json').read_text())['notes']
     attacks=sorted({t for t,p,v,h,_ in notes if 79.5<t<91 and h==int(harp or drum)
@@ -124,7 +136,7 @@ def build(role,base,scheme):
     hip=.58 if harp else 12*U
     seat=0
     if harp:
-        props.bone(0,keys=[[0,0,-52,0]])
+        props.bone(0,keys=[[0,0,-72,0]])
         seat=len(props.bones)-1
     torso=player.limb(seat,(0,hip,0),[[t,3+2*hit(t),3*sin(2*t+phase),2*sin(3.53*t+phase)] for t in times],'body',center=12)
     head_keys=[[t,3+1.6*hit(t),3*sin(t+phase),0] if pipe else
@@ -134,17 +146,6 @@ def build(role,base,scheme):
         box(0,.34,0,.19,.65,.19,0)
         box(0,.48,0,.72,.12,.57,1)
         box(0,-.31,-.24,.62,1.22,.18,6,props.bones[head])
-        start=len(props.bones)
-        root=props.bones[0]
-        first=len(root['faces'])
-        strings(True)
-        for face in root['faces'][first:]:
-            for point in face:
-                point[0]-=.76
-                point[2]-=.31
-        for bone in props.bones[start:]:
-            x,y,z=bone['offset']
-            bone['offset']=(x-.76,y,z-.31)
     elif drum:
         percussion(times,hit)
     elif pipe:
@@ -157,7 +158,7 @@ def build(role,base,scheme):
                 rod(pipe_point(side,u),pipe_point(side,u+.012),.059,3,head)
         rod((.21,.56,0),(.36,.82,0),.08,7,head)
     else:
-        strings(False)
+        lyre_frame()
         for side in (-1,1):
             for k in range(3):
                 box(side*(.42+.04*sin(k)),.33-.19*k,-.15,.19,.21,.27,10 if k<2 else 7,props.bones[head])
@@ -174,8 +175,13 @@ def build(role,base,scheme):
         for t,nod,turn,_ in head_keys:
             pulse=hit(t-(.16 if harp and side>0 else 0))
             if harp:
-                a=111+10*side+6*sin(t*3+side)+5*pulse
-                yaw=-8 if side<0 else -27
+                a=103+6*side+4*sin(t*3+side)+5*pulse
+                yaw=19 if side<0 else -27
+                # 伸臂越过共鸣箱，拨下时舒展手肘，回程略弯。
+                bend=40-12*pulse
+                upper.append([t,-(a-bend/2),yaw,0])
+                lower.append([t,-bend,0,0])
+                continue
             elif drum:
                 a=70+13*pulse if side>0 else 73-39*pulse
                 yaw=10 if side>0 else -10
@@ -196,6 +202,7 @@ def build(role,base,scheme):
 
 
 if __name__=='__main__':
+    harp_frame()
     build('harpist','rose','392d59 63548a a59bc4 977ae6 eaba68 796b99 fff7fa')
     build('lyre','rose',PALETTES['rose'])
     build('drummer','honey',PALETTES['honey'])

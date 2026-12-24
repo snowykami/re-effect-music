@@ -92,6 +92,7 @@ final class Ensemble {
             m.block(i%3==0?"waxed_oxidized_copper":"cut_sandstone",X+i*.42-w/2,Y+.005,Z+1.708+.042*j,w,.01,.042,0);
         }
         m.block("cherry_planks",X-1.53,Y+.22,Z-3.1,3.9,.22,2.72,0);
+        Harp.QUARTET.model(m);
         m.prop("rem_cyrene:harpist",X-2.05,Y,Z,0,0,0,1,t);
         m.prop("rem_cyrene:lyre",X-.49,Y,Z+.84,0,-6,0,1,t);
         m.prop("rem_cyrene:drummer",X+1.03,Y+.22,Z-1.65,0,-9,0,.94,t);
@@ -131,23 +132,22 @@ final class Ensemble {
                       .015,0xffce85,.67*sin(PI*u));
             }
         }
+        Harp.QUARTET.draw(p,t,notes);
+        Harp.LYRE.draw(p,t,notes);
         for(double[] n:notes) {
             if(n[0]>t) break;
             double a=t-n[0];
-            if(n[0]<79.99 || a>1.34) continue;
-            if(n[3]==1) {
-                double u=.64+.06*sin(n[0]*3-1);
-                voice(p,a,0,-3.73+1.22*u,1.54+.08*sin(n[0]*3-1),.35);
-                if(drum(n)) {
-                    voice(p,a,2,.45,1.31,-1.02);
-                    if(a<.38) for(int k=0;k<32;k++) {
-                        double r=.12+.74*a;
-                        p.dot(X+.45+r*cos(k*PI/16),Y+1.33+.31*a,Z-1.02+r*sin(k*PI/16),.026,INK[2],1-a/.38);
-                    }
+            if(n[0]<80 || a>1.34) continue;
+            if(drum(n)) {
+                voice(p,a,2,.436,1.30,-1.145);
+                // 金色波纹沿鼓皮向外走，抵达鼓圈前消退。
+                if(a<.38) for(int k=0;k<40;k++) {
+                    double r=.05+.31*sqrt(a/.38), dx=r*cos(k*PI/20);
+                    p.dot(X+.87+.988*dx,Y+.643+r*sin(k*PI/20),Z-.63+.156*dx,
+                          .026,INK[2],1-a/.38);
                 }
-            } else {
-                voice(p,a,1,-.52,1.48,1.52);
-                if(n[4]>.26 || n[1]>=72) voice(p,a,3,2.8,1,.96);
+            } else if(n[3]==0 && (n[4]>.26 || n[1]>=72)) {
+                breath(p,n[0],a);
             }
         }
         for(int j=0;j<6;j++) {
@@ -196,6 +196,31 @@ final class Ensemble {
                 double gain=sin(PI*u)*reach*(.44+.26*sin(PI*reach))*(line==0?1:fan);
                 p.dot(X+.32+(x-X-.32)*reach,Y+1.21+(y-Y-1.21)*reach,z0+(z-z0)*reach,
                       .043*scale*zoom*(2-reach),0xffdda2,gain);
+            }
+        }
+    }
+
+    // 按起音瞬间的头、躯干和舞台朝向求双管出口，气流离管后不随头摆动。
+    private static void breath(Points p,double t,double age) {
+        double turn=toRadians(3*sin(t+3.9)), nod=toRadians(4.6);
+        double roll=toRadians(2*sin(3.53*t+3.9)), yaw=toRadians(3*sin(2*t+3.9));
+        double pitch=toRadians(5), facing=toRadians(-18);
+        for(int side=-1;side<=1;side+=2) {
+            double y=.936-.876*cos(nod)-.862*sin(nod), z=.862*cos(nod)-.876*sin(nod);
+            double x=side*.419*cos(turn)+z*sin(turn);
+            z=z*cos(turn)-side*.419*sin(turn);
+            double up=y*cos(pitch)-z*sin(pitch), far=z*cos(pitch)+y*sin(pitch);
+            double right=x*cos(yaw)+far*sin(yaw);
+            far=far*cos(yaw)-x*sin(yaw);
+            double dx=right*cos(roll)-up*sin(roll);
+            double px=2.83+dx*cos(facing)+far*sin(facing), py=.936+up*cos(roll)+right*sin(roll);
+            double pz=.04+far*cos(facing)-dx*sin(facing);
+            if(side>0) voice(p,age,3,px,py,pz);
+            for(int j=0;j<14;j++) {
+                double u=(age-j*.012)/.37;
+                if(u<0 || u>=1) continue;
+                p.dot(X+px+side*.23*u,Y+py-.20*sin(PI*u),Z+pz+.31*u,
+                      .023,INK[3],(1-u)*(1-j/14.));
             }
         }
     }

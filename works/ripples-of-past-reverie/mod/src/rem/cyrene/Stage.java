@@ -34,6 +34,7 @@ final class Stage {
             m.prop("rem_cyrene:album",-110,11,0,0,180,0,1,t-43.333);
         }
         if(t>=111.111 && t<130.667) {
+            Harp.GARDEN.model(m);
             double swing=Pages.swing(t);
             for(double x:new double[]{109,112})
                 for(int i=0;i<40;i++)
@@ -71,7 +72,7 @@ final class Stage {
 
     static void draw(Points p,double t,double[][] notes,rem.api.Morph.Key[] stars,double[] strokes,Constellations.Butterfly[] flock) {
         if(Ensemble.active(t)) { Ensemble.draw(p,t,notes); return; }
-        if(t>=111.111 && t<130.667) Harp.draw(p,t,notes);
+        if(t>=111.111 && t<130.667) Harp.GARDEN.draw(p,t,notes);
         if(t>=117.55 && t<130.667) Pages.draw(p,t,notes);
         if(t<31.111) Opening.draw(p,t);
         if(t>=172) Farewell.draw(p,t,notes);
