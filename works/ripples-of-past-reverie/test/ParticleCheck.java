@@ -10,7 +10,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private int count, starPlane, outlines;
     private int contacts, melody, bass, plucks;
     private int wishHead, ring, streams;
-    private double diary;
+    private double diary, booth, meters;
     private int letters;
     private long positions, face, locks;
 
@@ -60,6 +60,8 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         add(material.hashCode()); add(x); add(top); add(z); add(w); add(h); add(d); add(pitch);
     }
     public void prop(String id,double x,double y,double z,double rx,double ry,double rz,double scale,double seconds) {
+        if(id.equals("rem_cyrene:booth")) booth=seconds;
+        if(id.equals("rem_cyrene:meters")) meters=seconds;
         if(id.equals("rem_cyrene:diary")) diary=seconds;
         add(id.hashCode()); add(x); add(y); add(z); add(rx); add(ry); add(rz); add(scale); add(seconds);
     }
@@ -72,7 +74,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         letters=0; positions=face=locks=0;
         hash=show.camera(frame.seconds()).hashCode();
         count=starPlane=outlines=0;
-        show.models(frame,this);
+        show.models(frame,this,track);
         add(show.captionShade(frame.seconds()));
         show.draw(frame,this,track);
         return hash;
@@ -181,6 +183,15 @@ public final class ParticleCheck implements Project.Points, Project.Models {
             long piano=probe.sample(show,i,"piano");
             if(piano!=probe.sample(show,i,"") || zh==en || zh!=piano || en==piano)
                 throw new AssertionError("旁白字幕分轨错误 "+t);
+        }
+        // 暂停切轨时仅切换文字，不能重置监看墙的动画相位。
+        probe.sample(show,88*60,"zh_piano");
+        double phase=probe.meters;
+        for(String track:new String[]{"en_piano","piano","en_piano","","zh_piano"}) {
+            probe.booth=probe.meters=Double.NaN;
+            probe.sample(show,88*60,track);
+            if(probe.booth!=(track.equals("en_piano")?1:0) || probe.meters!=phase)
+                throw new AssertionError("导播间语言或仪表相位错误 "+track);
         }
         probe.checkWords(show,"zh_piano");
         probe.checkWords(show,"en_piano");

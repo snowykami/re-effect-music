@@ -66,6 +66,40 @@ def operator():
     props.save('luna')
 
 
+def panel_text(image, colors, english):
+    draw=ImageDraw.Draw(image)
+
+    def label(x,y,width,height,zh,en,size,ink,latin=False):
+        # 同一栏按实际字形边界对齐，留出右侧状态灯与下方波形的空间。
+        text=en if english else zh
+        for pt in range(size,round(size*.72)-1,-1):
+            font=book_face((english or latin) and '→' not in text,pt)
+            left,top,right,bottom=draw.textbbox((0,0),text,font=font)
+            if right-left<=width and bottom-top<=height:
+                draw.text((x-left,y-top+(height-bottom+top)//2),text,font=font,fill=ink)
+                return
+        raise ValueError(f'导播间文字超出显示区：{text}')
+
+    label(20,12,356,39,'天气  /  晴朗','Weather  /  Clear',31,colors[3])
+    label(20,57,356,59,'夜空  →  晨曦','Night  →  Dawn',49,'#ffdf91')
+    label(427,12,336,39,'粒子编排','Particle cues',31,colors[3])
+    for i,line in enumerate(['onBeat {','stars.emit()','sky.dawn()','}']):
+        label(428+(24 if i in (1,2) else 0),64+i*39,300,37,line,line,29,colors[4 if i%2 else 6],True)
+    label(21,277,482,47,'演出时间轴  /  四重奏','Timeline  /  Quartet',32,colors[7])
+    label(526,277,255,47,'01:26  →  01:31','01:26  →  01:31',32,colors[7])
+    label(24,482,483,72,'LUNA  /  DevOps','LUNA  /  DevOps',55,colors[4],True)
+    label(24,562,483,50,'舞台控制  ·  REM','Stage Control  ·  REM',31,colors[7])
+    label(21,680,151,56,'粒子负载','Load',35,colors[4])
+    panels=[('樱湾','Cherry Bay'),('星夜','Starry Night'),('回放','Replay'),
+            ('声场','Sound field'),('区块','Chunks'),('时钟','Clock'),('红石','Redstone')]
+    for i,(zh,en) in enumerate(panels):
+        v=4+i*140
+        label(821,v+3,144,23,zh,en,18,colors[7])
+        if i==5:
+            label(922,v+43,88,25,'20 TPS','20 TPS',18,colors[4],True)
+            label(922,v+75,88,25,'同步','Synced',18,colors[7])
+
+
 def station():
     props.start()
     props.atlas=Image.new('RGB',(1024,1024),'#0d1931')
@@ -75,24 +109,14 @@ def station():
         draw.rectangle((i*16,992,i*16+15,1007),c)
     def box(x,y,z,w,h,d,c):
         props.box(x-w/2,y,z-d/2,w,h,d,(2*c+.4,124.4,2*c+1.6,125.5))
-    def label(x,y,txt,size=27,c=4):
-        draw.text((x,y),txt,font=book_face(False,size),fill=colors[c],anchor='lt')
     def screen(x,y,z,w,h,u,v,r,b):
         box(x,y,z,w+.06,h+.06,.08,0)
         props.quad(props.root,[(x-w/2,y+h+.03,z+.042),(x-w/2,y+.03,z+.042),
             (x+w/2,y+.03,z+.042),(x+w/2,y+h+.03,z+.042)],(u/8,v/8,r/8,b/8))
-    label(22,20,'天气  /  晴朗',31,3)
-    draw.text((20,68),'夜空  →  晨曦',font=book_face(False,49),fill='#ffdf91',anchor='lt')
-    label(427,20,'粒子编排',31,3)
-    for i,line in enumerate(['onBeat {','   stars.emit()','   sky.dawn()','}']):
-        draw.text((428,70+i*39),line,font=book_face(True,29),fill=colors[4 if i%2 else 6])
-    label(21,286,'演出时间轴   /   四重奏         01:26  →  01:31',30,7)
     for i in range(3):
         for j in range(16):
             x=21+j*47
             draw.rectangle((x,344+i*30,x+39,360+i*30),colors[4+(j//4+i)%3])
-    label(24,492,'LUNA   /   DevOps',56,4)
-    label(24,572,'舞台控制   ·   REM',28,7)
     box(0,-.16,1.8,9,.16,6.4,0)
     box(0,0,4.88,9,4.6,.14,1)
     box(0,4.35,1.8,9,.14,6.4,0)
@@ -122,12 +146,11 @@ def station():
     screen(-.5,1.665,.39,1.02,.44,405,0,781,258)
     screen(-1.02,1.115,.39,2.08,.48,0,266,800,453)
     screen(-1.37,2.89,.14,1.33,.36,0,474,531,634)
-    label(24,692,'实时负载    /    粒子',35,4)
     screen(1.24,1.11,.39,1.91,.62,0,663,690,966)
     box(-1.37,3.31,.137,1.35,.066,.058,2)
     # 复用相册小样做预监画面，动态曲线另由 meters 叠加。
     panels=[]
-    for i,title in enumerate(['樱湾','星夜','回放','声场','区块','时钟','红石']):
+    for i in range(7):
         v=4+i*140
         panels.append((812,v,1020,v+128))
         draw.rectangle(panels[-1],'#08142c',outline=colors[3],width=2)
@@ -136,7 +159,6 @@ def station():
                 props.atlas.paste(ImageOps.fit(image,(200,95)),(816,v+29))
             for x in (820,1000):
                 draw.line((x,v+44,x,v+35,x+(10 if x==820 else -10),v+35),colors[7],2)
-        label(821,v+6,title,17,7)
         draw.rectangle((973,v+10,1009,v+17),colors[4+i%3])
     # 两侧监看墙、中间留出观察窗，顶排为下一场预监。
     for side in (-1,1):
@@ -189,6 +211,17 @@ def station():
     box(.75,.45,1.74,.93,.13,.8,1)
     box(.75,.57,2.12,.92,.88,.12,0)
     box(.75,1.32,2.19,.85,.036,.012,4)
+    # 复用同一套几何。每行一张完整贴图，第 0 帧中文，第 1 帧英文。
+    base=props.atlas
+    props.atlas=Image.new('RGB',(1024,2048))
+    for row in range(2):
+        image=base.copy()
+        panel_text(image,colors,row==1)
+        props.atlas.paste(image,(0,row*1024))
+    props.root['sheet']=dict(columns=1,rows=2,fps=1)
+    for face in props.root['faces']:
+        for vertex in face:
+            vertex[4]/=2
     props.save('booth')
 
 
@@ -218,8 +251,6 @@ def meters():
             r=39-j*9
             a=beat*(180 if j!=1 else -180)+j*120
             d.arc((51-r,144-r,51+r,144+r),a,a+210-39*j+25*pulse,color,5)
-        for y,text,color in [(118,'20 TPS',ink[0]),(149,'同步','#e9f3fc')]:
-            d.text((104,y),text,font=book_face(False,18),fill=color,anchor='lt')
         # 亮格按列扫描，前一列留余辉。
         for j in range(12):
             for k in range(6):
@@ -241,7 +272,13 @@ def meters():
             w=-w
         # props.quad 使用 128 单位的 UV，采样首帧，播放时由引擎偏移。
         sx,sy=128/props.atlas.width,128/props.atlas.height
-        uv=(u*sx,v*sy,(u+192)*sx,(v+(96 if index<4 else 48))*sy)
+        # 时钟只覆盖左半屏，右半屏的同步状态由双语静态面板提供。
+        width=192
+        if index==2:
+            x-=w/4
+            w/=2
+            width=96
+        uv=(u*sx,v*sy,(u+width)*sx,(v+(96 if index<4 else 48))*sy)
         props.quad(props.root,[(x-w/2,y+h,z),(x-w/2,y,z),(x+w/2,y,z),(x+w/2,y+h,z)],uv)
 
     for side in (-1,1):

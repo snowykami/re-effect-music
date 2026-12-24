@@ -27,9 +27,10 @@ final class Ensemble {
     private static double dawn(double t) {
         return Cyrene.Score.smooth((t-89.333)/1.111);
     }
-    static void models(Models m,double t) {
+    static void models(Models m,double t,String language) {
         if(t>=REVEAL) {
-            m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,0);
+            // 静态图集按语言选帧，仪表单独沿用演出时钟。
+            m.prop("rem_cyrene:booth",X,Y,Z+9.5,0,0,0,1,"en".equals(language)?1:0);
             m.prop("rem_cyrene:meters",X,Y,Z+9.5,0,0,0,1,t-REVEAL);
             m.prop("rem_cyrene:luna",X+.75,Y,Z+11.2,0,180,0,1,t);
             double push=dawn(t);
@@ -37,7 +38,7 @@ final class Ensemble {
             commandRail(m,X+2.68,Z+13.41,-1,push);
             m.luminous("gold_block",X+.191,Y+1.18,Z+10.65-.39*push,.26,.075,.095,0,.5);
             // 屏幕上的游标与本小节同步。
-            m.luminous("sea_lantern",X-2.02+1.95*(t-REVEAL)/(90.667-REVEAL),Y+1.56,Z+9.94,.013,.40,.012,0,.9);
+            m.luminous("sea_lantern",X-2.02+1.95*(t-REVEAL)/(90.667-REVEAL),Y+1.445,Z+9.94,.013,.285,.012,0,.9);
         }
         // 沿台口镶两道金边，中间嵌青色菱形纹。
         for(int i=0;i<2;i++)

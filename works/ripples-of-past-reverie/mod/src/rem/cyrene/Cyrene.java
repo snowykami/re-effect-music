@@ -28,8 +28,11 @@ public final class Cyrene implements Project {
                  Map<String,WordArt> lettering) implements Show {
         Score { lettering=new java.util.HashMap<>(); }
         public boolean alternateCaptions() { return true; }
+        private String language(String track) {
+            return languages==null || track==null ? "zh" : languages.getOrDefault(track,"zh");
+        }
         public boolean secondaryFirst(String track) {
-            return languages!=null && "en".equals(languages.get(track));
+            return "en".equals(language(track));
         }
         public float captionScale() { return 1.12f; }
         public double captionShade(double t) {
@@ -97,7 +100,8 @@ public final class Cyrene implements Project {
             return new Pose(p[0],p[1],p[2],(float)Math.toDegrees(Math.atan2(dx,dz)),
                 (float)Math.toDegrees(Math.atan2(p[1]-p[4],Math.hypot(dx,dz))),0,(float)p[6]);
         }
-        public void models(Frame frame, Models m) {
+        public void models(Frame frame, Models m) { models(frame,m,""); }
+        public void models(Frame frame, Models m, String track) {
             double t=frame.seconds();
             if(LAB) {
                 m.block("dark_oak_planks",-5,80,-3,10,.3,6,0);
@@ -111,7 +115,7 @@ public final class Cyrene implements Project {
                 m.prop(t<3?"rem_cyrene:book":"rem_cyrene:album",0,80.62,1.1,0,0,0,1,t<3?t:t-3);
                 return;
             }
-            Stage.models(m,t,notes);
+            Stage.models(m,t,notes,language(track));
         }
 
         public void draw(Frame frame, Points points) {
@@ -127,7 +131,7 @@ public final class Cyrene implements Project {
             draw(frame,points);
             double t=frame.seconds();
             if(LAB || words==null || languages==null || t<90 || t>=111) return;
-            var line=lettering.get(languages.getOrDefault(track,"zh"));
+            var line=lettering.get(language(track));
             if(line!=null) line.draw(points,frame);
         }
     }

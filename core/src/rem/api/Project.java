@@ -45,6 +45,8 @@ public interface Project {
         /** 当前音轨标识，预览静音时为空串。离线画面使用封装所选的音轨。 */
         default void draw(Frame frame, Points points, String track) { draw(frame,points); }
         default void models(Frame frame, Models models) {}
+        /** 场景内文字与字幕、粒子使用相同的预览或导出音轨。 */
+        default void models(Frame frame, Models models, String track) { models(frame,models); }
     }
 
     /** 客户端方块模型，绕远端上边缘旋转，角度单位为弧度。 */

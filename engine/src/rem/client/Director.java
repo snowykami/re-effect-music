@@ -12,7 +12,7 @@ import static com.mojang.blaze3d.platform.InputConstants.*;
 public final class Director {
     public static volatile Director active;
     public void models(Project.Models models) {
-        if(effects) show.models(now,models);
+        if(effects) show.models(now,models,visualTrack());
     }
     public static final boolean EXPORTING=Integer.getInteger("rem.frames",0)>0;
     // 导出器关闭声卡后仍需按目标音轨绘制粒子字幕。
