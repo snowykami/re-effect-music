@@ -36,11 +36,13 @@ parser.add_argument(
 )
 parser.add_argument("--stage", type=Path, help="在独立预览中使用指定的候选存档")
 quality = parser.add_mutually_exclusive_group()
-quality.add_argument("--uhd", action="store_true", help="3840×2160 120 帧，HEVC Main 10，硬编目标 150 Mbps")
-quality.add_argument("--qhd", action="store_true", help="2560×1440 60 帧，H.264 目标 50 Mbps")
+quality.add_argument("--uhd", action="store_true", help="4K 120 帧（宽度固定 3840，高度随 --aspect 自动匹配），HEVC Main 10")
+quality.add_argument("--qhd", action="store_true", help="2K 60 帧（高度固定 1440，宽度随 --aspect 自动匹配），H.264")
 quality.add_argument(
-    "--master", action="store_true", help="2560×1440 120 帧，RGB 无损母版"
+    "--master", action="store_true", help="2K 120 帧 RGB 无损母版"
 )
+parser.add_argument("--aspect", choices=("16:9", "1.85:1", "2:1", "2.35:1", "21:9"), default="16:9",
+                    help="画面宽高比：默认 16:9，可选 1.85:1、2:1、2.35:1 或 21:9")
 parser.add_argument("--stills", type=float, nargs="+", metavar="SEC", help="按指定秒数依次截取游戏画面 PNG")
 parser.add_argument("-o", "--output", type=Path, help="直接将导出的预览画面或截图保存到目标路径（自动带 preview- 前缀）并立即回收临时实例")
 parser.add_argument("--morph", type=Path, help="临时使用指定的粒子变形 JSON")
@@ -101,14 +103,15 @@ except ValueError:
     parser.error('REM_WINDOW_SCALE 必须是正数')
 if args.dream:
     args.isolated = True
-width, height, fps = (
-    (3840, 2160, 120) if args.uhd
-    else (2560, 1440, 120)
-    if args.master
-    else (2560, 1440, 60)
-    if args.qhd
-    else (1920, 1080, 60)
-)
+resolutions = {
+    "16:9":   {"fhd": (1920, 1080, 60), "qhd": (2560, 1440, 60), "master": (2560, 1440, 120), "uhd": (3840, 2160, 120)},
+    "1.85:1": {"fhd": (2000, 1080, 60), "qhd": (2664, 1440, 60), "master": (2664, 1440, 120), "uhd": (3840, 2076, 120)},
+    "2:1":    {"fhd": (2160, 1080, 60), "qhd": (2880, 1440, 60), "master": (2880, 1440, 120), "uhd": (3840, 1920, 120)},
+    "2.35:1": {"fhd": (2540, 1080, 60), "qhd": (3384, 1440, 60), "master": (3384, 1440, 120), "uhd": (3840, 1632, 120)},
+    "21:9":   {"fhd": (2560, 1080, 60), "qhd": (3440, 1440, 60), "master": (3440, 1440, 120), "uhd": (3840, 1620, 120)},
+}
+tier = "uhd" if args.uhd else ("master" if args.master else ("qhd" if args.qhd else "fhd"))
+width, height, fps = resolutions[args.aspect][tier]
 if (args.master or args.qhd or args.uhd) and not args.render:
     parser.error("所选画质需要指定 --render 帧数")
 if args.stage:
@@ -176,7 +179,7 @@ if args.render:
     if args.stills:
         extra.append("-Drem.stills="+",".join(map(str,args.stills)))
         encoder="cpu"
-    codec="png -pix_fmt rgb24" if args.stills else encoding.options(encoder,width,fps,args.master)
+    codec="png -pix_fmt rgb24" if args.stills else encoding.options(encoder,width,fps,args.master,height=height)
     if encoder!="cpu":
         test_cmd=[ffmpeg,"-v","error","-f","lavfi","-i",f"color=s={width}x{height}:r={fps},format=rgba",
                   "-frames:v","3","-c:v",*codec.split(),"-f","null","-"]
@@ -184,7 +187,7 @@ if args.render:
             if args.encoder!="auto":
                 parser.error(f"当前设备或 FFmpeg 不支持 {encoder} 的所选画质")
             print("硬件编码不可用，使用软件编码")
-            codec=encoding.options("cpu",width,fps)
+            codec=encoding.options("cpu",width,fps,height=height)
     print("视频编码",codec.split()[0],flush=True)
     sources = list((root / "engine/render").rglob("*.java"))
     visual_track=args.track or info["tracks"][0]
@@ -195,6 +198,7 @@ if args.render:
                 workspace=name,
                 mode="stills" if args.stills else "render",
                 draft=bool(args.draft),
+                aspect=args.aspect,
                 start=args.at,
                 frames=args.render,
                 fps=fps,

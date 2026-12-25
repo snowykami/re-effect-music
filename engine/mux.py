@@ -60,7 +60,11 @@ video = json.loads(subprocess.check_output([
     'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_streams', '-of', 'json', args.picture
 ]))['streams'][0]
 
-allowed_fps = {(1920, 1080): (60,), (2560, 1440): (60, 120), (3840, 2160): (120,)}.get((video['width'], video['height']), ())
+allowed_fps = {
+    (1920, 1080): (60,), (2000, 1080): (60,), (2160, 1080): (60,), (2540, 1080): (60,), (2560, 1080): (60,),
+    (2560, 1440): (60, 120), (2664, 1440): (60, 120), (2880, 1440): (60, 120), (3384, 1440): (60, 120), (3440, 1440): (60, 120),
+    (3840, 2160): (120,), (3840, 2076): (120,), (3840, 1920): (120,), (3840, 1632): (120,), (3840, 1620): (120,),
+}.get((video['width'], video['height']), ())
 rate_num, _, rate_den = video['avg_frame_rate'].partition('/')
 fps = int(rate_num) if rate_den == '1' and rate_num.isdigit() else 0
 nb_frames = int(video['nb_frames'])
@@ -80,7 +84,8 @@ else:
     prefix = 'release-' if is_release else 'preview-'
     track_tag = f'-{tracks[0]}' if len(tracks) == 1 else ''
     seg_tag = '' if is_full else f'-{start:g}s-{nb_frames}f'
-    stem = f"{prefix}{work_slug}-{video['height']}p{fps}{track_tag}{seg_tag}"
+    res_tag = f"{video['height']}p{fps}" if video['width'] * 9 == video['height'] * 16 else f"{video['width']}x{video['height']}p{fps}"
+    stem = f"{prefix}{work_slug}-{res_tag}{track_tag}{seg_tag}"
     output = out / f'{stem}.mp4'
     if not is_release and output.exists():
         idx = 2
