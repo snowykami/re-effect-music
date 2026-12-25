@@ -18,7 +18,9 @@ final class Crossing {
         double phase=2.68*(t+.26*max(0,50.667-t))+2.094*i;
         double depth=10+1.35*i+free*10;
         double yaw=toRadians(eye.yaw()),pitch=toRadians(eye.pitch());
-        double spread=(1.4+free*4)*sin(phase)+.7*(i-1);
+        // 穿过倒木旁的林窗时收拢队形，出林后再展开。
+        double window=smooth((t-45.68)/.48)*smooth((47.1-t)/.48);
+        double spread=((1.4+free*4)*sin(phase)+.7*(i-1))*(1-.43*window);
         double x=eye.x()-depth*sin(yaw)*cos(pitch)+spread;
         double y=eye.y()-depth*sin(pitch)+.81*cos(phase*1.5+i)+free*(i-1)*1.6;
         double z=eye.z()+depth*cos(yaw)*cos(pitch);

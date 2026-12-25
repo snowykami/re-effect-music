@@ -16,7 +16,7 @@ final class Farewell {
         // 接住星空右上方的出画点，从琴手外侧掠过，回到原有落水曲线。
         double entry=1-smooth((t-172)/2.75);
         return new Position(x+(.44+.61*left)*sin(phase)+1.04*entry+.25*entry*entry,
-                .045+3.28*left+.16*sin(phase*2)*smooth(left*5)-.42*entry,
+                .045+3.28*left+.46*smooth((t-173.4)/1.2)*smooth((176.7-t)/1.2)+.16*sin(phase*2)*smooth(left*5)-.42*entry,
                 -154+4.56*left-.72*entry-.15*entry*entry);
     }
 

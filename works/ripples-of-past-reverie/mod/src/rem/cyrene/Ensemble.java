@@ -101,7 +101,7 @@ final class Ensemble {
         }
         m.block("cherry_planks",X-1.53,Y+.22,Z-3.1,3.9,.22,2.72,0);
         Harp.QUARTET.model(m);
-        m.prop("rem_cyrene:harpist",X-2.05,Y,Z,0,0,0,1,t);
+        m.prop("rem_cyrene:harpist",X-2.12,Y,Z+.36,0,0,0,1,t);
         m.prop("rem_cyrene:lyre",X-.49,Y,Z+.84,0,-6,0,1,t);
         m.prop("rem_cyrene:drummer",X+1.03,Y+.22,Z-1.65,0,-9,0,.94,t);
         m.prop("rem_cyrene:pipes",X+2.83,Y,Z+.04,0,-18,0,1,t);

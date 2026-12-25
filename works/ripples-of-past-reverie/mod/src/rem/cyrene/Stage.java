@@ -35,6 +35,13 @@ final class Stage {
         }
         if(t>=111.111 && t<130.667) {
             Harp.GARDEN.model(m);
+            // 在树根与琴座之间留出草地，低矮花丛避开琴弦轮廓。
+            for(int i=0;i<7;i++) {
+                double x=112.6+i*.39,z=270.25+.32*cos(i*1.8);
+                double h=.28+.17*sin(i*1.6);
+                m.block("azalea_leaves",x,3+h,z,.52,h,.51,0);
+                if(i%2==0) m.block("flowering_azalea_leaves",x+.04,3+h+.19,z,.41,.20,.43,0);
+            }
             double swing=Pages.swing(t);
             for(double x:new double[]{109,112})
                 for(int i=0;i<40;i++)

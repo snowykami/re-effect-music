@@ -198,6 +198,7 @@ def bouquet():
     save('bouquet')
 
 def keepsakes():
+    global atlas,draw
     # 所有道具以椅面中心为原点，前缘留给击键粒子。
     start()
     box(-.224,0,-.29,.448,.018,.56,11)
@@ -210,11 +211,27 @@ def keepsakes():
     draw.rectangle((24,82,56,85),fill=palette[2])
     quad(cover,[(.004,.024,-.29),(.004,.024,.27),(.444,.024,.27),(.444,.024,-.29)],(0,0,80,100))
     # 第一拍打开封面，其余十次命中依次翻过带有金边和墨迹的内页。
+    # 提高纸面纹理密度，保留原模型的 128 单位 UV。
+    atlas=atlas.resize((512,512),Image.Resampling.NEAREST)
+    draw=ImageDraw.Draw(atlas)
     for i in range(2):
-        u=80+i*24
-        draw.rectangle((u,0,u+23,39),fill='#cfb696',outline='#b78048')
-        for row in range(7):
-            draw.line((u+4,6+row*4,u+19-(row*7+i*4)%6,6+row*4),fill='#754651')
+        u=320+i*96
+        draw.rectangle((u,0,u+95,159),fill='#fff2da',outline='#b78048',width=3)
+        draw.line((u+10,10,u+10,150),fill='#d99996')
+        for row in range(10):
+            y=20+13*row
+            draw.line((u+11,y,u+88,y),fill='#d5c7ab')
+            if i and row<5: continue
+            for x in range(15,81-(row*11+i*7)%22,3):
+                dy=round(2*sin(x*.3+row))
+                draw.line((u+x,y-3+dy,u+x+2,y-5-(x*row)%5,u+x+3,y-3+dy),
+                          fill='#69445b',width=2)
+        if i:
+            with Image.open(photos_dir/'chairs.jpg') as photo:
+                atlas.paste(photo.resize((68,40),Image.Resampling.LANCZOS),(u+15,15))
+            for x,y in ((12,12),(71,50)):
+                draw.rectangle((u+x,y,u+x+15,y+6),fill='#e1ac65')
+        draw.polygon([(u+76,0),(u+85,0),(u+85,23),(u+81,18),(u+76,23)],fill='#ab4456')
     for leaf in range(10):
         parent=-1
         for j in range(6):

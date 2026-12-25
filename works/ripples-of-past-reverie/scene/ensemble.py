@@ -1,6 +1,8 @@
 """露天乐台。皮肤按纤细版展开，乐器色板借用头部左上角空白区。"""
 from math import sin, cos, pi, atan2, hypot, degrees, exp, acos, radians
 import json
+import numpy as np
+from scipy.spatial.transform import Rotation
 from PIL import Image
 import pianist as player
 import props
@@ -87,10 +89,10 @@ def percussion(times,hit):
         rod((x,0,.63),(x,1.12,.63),.034,6)
         for k in (-1,1):
             rod((x,.25,.63),(x+k*.19,.02,.65),.029,3)
-        props.bone(0,(x,1.12,.63),[[t,5,0,side*(7+hit(t)*18)] for t in times])
+        props.bone(0,(x,1.12,.63),[[t,5,0,side*(5+12*hit(t)*sin(9*pi*t))] for t in times])
         disc(0,0,0,.305,.032,3,len(props.bones)-1,True)
         disc(0,.03,0,.085,.048,4,len(props.bones)-1,True)
-    props.bone(0,(.54,1.54,.46),[[t,8,14,15-25*hit(t)] for t in times])
+    props.bone(0,(.797,1.55,.55),[[t,8,14,15-25*hit(t)] for t in times])
     frame=len(props.bones)-1
     disc(0,0,0,.22,.076,1,frame)
     disc(0,0,.044,.18,.022,5,frame)
@@ -120,6 +122,27 @@ def pipe_arm(side,nod,turn):
     return degrees(shoulder),degrees(atan2(x,z)),degrees(bend)
 
 
+def reach_arm(side,point,body,hip,plucking):
+    # 将乐器上的握点逆变换到肩关节空间，肘部向下、向外弯曲。
+    shoulder=np.array([side*5.5*U,.78,0])
+    delta=body.inv().apply(np.array(point)-[0,hip,0])-shoulder
+    length=player.LENGTH
+    palm=length-player.PALM/2
+    distance=min(np.linalg.norm(delta),length+palm-.001)
+    axis=delta/np.linalg.norm(delta)
+    pole=np.array([-1.,.06,.85] if plucking else [.62*side,-1.,-.18])
+    normal=pole-axis*(pole@axis)
+    normal/=np.linalg.norm(normal)
+    along=(length**2+distance**2-palm**2)/(2*distance)
+    y=-(axis*along+normal*(length**2-along**2)**.5)/length
+    x=np.cross(y,axis)
+    x/=np.linalg.norm(x)
+    upper=Rotation.from_matrix(np.column_stack((x,y,np.cross(x,y))))
+    bend=acos((distance**2-length**2-palm**2)/(2*length*palm))
+    wrist=body*upper*Rotation.from_euler('x',-bend)
+    return upper.as_euler('xyz',degrees=True),-degrees(bend),wrist
+
+
 def palette():
     for i,c in enumerate(colors):
         props.atlas.putpixel((i%8,i//8),tuple(bytes.fromhex(c))+(255,))
@@ -138,18 +161,25 @@ def build(role,base,scheme):
     def hit(t):
         return max(exp(-((t-a)/(.086 if t<a else .145))**2) for a in attacks)
     phase=(harp+2*drum+3*pipe)*1.3
-    hip=.58 if harp else 12*U
+    hip=.63 if harp else 12*U
     seat=0
     if harp:
-        props.bone(0,keys=[[0,0,-72,0]])
+        props.bone(0,keys=[[0,0,-90,0]])
         seat=len(props.bones)-1
-    torso=player.limb(seat,(0,hip,0),[[t,3+2*hit(t),3*sin(2*t+phase),2*sin(3.53*t+phase)] for t in times],'body',center=12)
+    sway=[[t,(-5 if harp else 3)+2*hit(t),3*sin(2*t+phase),2*sin(3.53*t+phase)] for t in times]
+    torso=player.limb(seat,(0,hip,0),sway,'body',center=12)
     head_keys=[[t,3+1.6*hit(t),3*sin(t+phase),0] if pipe else
-               [t,6+4*hit(t),(22 if harp else 0)+6*sin(t+phase),2*cos(3*t)] for t in times]
+               [t,6+4*hit(t),(10 if harp else 0)+6*sin(t+phase),2*cos(3*t)] for t in times]
     head=player.limb(torso,(0,12*U,0),head_keys,'head',center=8)
     if harp:
-        box(0,.34,0,.19,.65,.19,0)
-        box(0,.48,0,.72,.12,.57,1)
+        pins=json.loads((props.folder.parent/'mod/harp-pins.json').read_text())
+        for sx in (-.24,.24):
+            for sz in (-.22,.22):
+                box(sx,.255,sz,.071,.51,.071,0)
+                box(sx,.039,sz,.083,.078,.083,3)
+            box(sx,.19,0,.045,.046,.46,1)
+        box(0,.503,0,.67,.072,.62,0)
+        box(0,.581,0,.64,.087,.59,1)
         box(0,-.31,-.24,.62,1.22,.18,6,props.bones[head])
     elif drum:
         percussion(times,hit)
@@ -176,33 +206,46 @@ def build(role,base,scheme):
             player.limb(knee,(0,-6*U,0),[[0,78,0,0]],leg,6,12)
         else:
             player.limb(0,(side*2*U,hip,0),None,leg)
-        upper,lower=[],[]
-        for t,nod,turn,_ in head_keys:
-            pulse=hit(t-(.16 if harp and side>0 else 0))
-            if harp:
-                a=103+6*side+4*sin(t*3+side)+5*pulse
-                yaw=19 if side<0 else -27
-                # 伸臂越过共鸣箱，拨下时舒展手肘，回程略弯。
-                bend=40-12*pulse
-                upper.append([t,-(a-bend/2),yaw,0])
-                lower.append([t,-bend,0,0])
-                continue
-            elif drum:
-                a=70+13*pulse if side>0 else 73-39*pulse
-                yaw=10 if side>0 else -10
-            elif pipe:
+        upper,lower,stick=[],[],[]
+        for (t,nod,turn,_),(_,lean,twist,roll) in zip(head_keys,sway):
+            pulse=hit(t)
+            if pipe:
                 shoulder,yaw,bend=pipe_arm(side,nod,turn)
                 upper.append([t,-shoulder,yaw,0])
                 lower.append([t,-bend,0,0])
                 continue
+            if harp:
+                # 琴手面向 -X，双手从弦面两侧交替靠近。以相邻弦作为指尖可达范围。
+                attack=hit(t-.12) if side>0 else pulse
+                x,base,top,z1,z0=pins[10 if side<0 else 11]
+                v=.43+.08*sin(t*3+side)
+                target=(z0+(z1-z0)*v-.67+side*(.092+.095*(1-attack)),
+                        base+(top-base)*v,.57-x-.095+.04*sin(4*t+side))
+            elif drum and side<0:
+                # 以镲帽为支点反推固定长度鼓槌的握点，起音时槌尖触镲。
+                angle=radians(4+42*pulse)
+                direction=np.array([0,-sin(angle),cos(angle)])
+                target=np.array([-.54,1.19+.30*(1-pulse),.63])-.42*direction
+            elif drum:
+                target=(.47,1.49,.50)
+            elif side>0:
+                target=(.405,1.53,.51)
             else:
-                a=56+side*6+(-4 if side>0 else 12)*pulse
-                yaw=-8 if side>0 else 35
-            upper.append([t,-round(a-32,2),yaw,0])
-            lower.append([t,-64-5*pulse,0,0])
+                target=(-.115+.066*pulse,1.60+.016*sin(4*t),.795-.042*pulse)
+            body=Rotation.from_euler('xyz',[lean,twist,roll],degrees=True)
+            angles,elbow,wrist=reach_arm(side,target,body,hip,role=="lyre" and side<0)
+            upper.append([t,*angles])
+            lower.append([t,elbow,0,0])
+            if drum and side<0:
+                x,y,z=wrist.inv().apply(direction)
+                stick.append([t,-degrees(atan2(y,hypot(x,z))),degrees(atan2(x,z)),0])
         part='right' if side<0 else 'left'
         elbow=player.limb(torso,(side*5.5*U,.78,0),upper,part,0,6,1.7)
-        player.limb(elbow,(0,-player.LENGTH,0),lower,part,6,12)
+        hand=player.limb(elbow,(0,-player.LENGTH,0),lower,part,6,12)
+        if stick:
+            shaft=props.bone(hand,(0,-player.LENGTH+player.PALM/2,0),stick)
+            box(0,0,.15,.029,.029,.52,3,shaft)
+            box(0,0,.42,.052,.052,.052,4,shaft)
     props.save(role)
 
 
