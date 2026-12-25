@@ -46,3 +46,9 @@
 [首次构建](docs/director.md#构建和验证) · [打包整合包](docs/modpack.md) · [AI 知识库](docs/README.md)
 
 启动加 `--watch`，保存作品代码、模型、歌词或光影后自动构建，导演面板显示结果。试改地图用 `--isolated --watch`，只在临时副本更新方块。AI 修改作品后须同轮完成生成和构建。手动命令及限制见 [运行中更新](docs/director.md#运行中更新)。
+
+## 开源协议与版权说明
+
+- **引擎与工具代码**（`core/`、`engine/`、`tools/`、`studio/` 等）：采用 [GNU GPL-3.0](LICENSE) 协议开源。
+- **原创作品编排与自设素材**（`works/` 下的原创分镜脚本、粒子编排及 SnowyKami 自设皮肤）：采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)（署名-非商业性使用-相同方式共享）。
+- **第三方版权声明**：作品涉及的原曲、歌词时间轴（如 AMLL TTML DB）、游戏角色设定及第三方字体（见 [engine/licenses/](engine/licenses)）版权均归原权利人所有，本仓库仅作非商业技术学习与粉丝二创用途，不包含任何私有版权音频或视频文件。
