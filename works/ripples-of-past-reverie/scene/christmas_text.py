@@ -34,9 +34,8 @@ def sample_text(text: str = "Merry Christmas"):
     W, H = img.size
     px = img.load()
 
-    # 网格均匀采样 + 边缘/细笔划保护：保证每 3x3 像素块内只要有笔划就保留最亮中心点，
-    # 这样细连笔不会断开，粗笔划也不会过度拥挤导致泛光糊成一片。
-    step = 4
+    # 高分辨率精细采样：3x3 像素块取亮重心，让花体连笔如金丝般丝滑不断裂。
+    step = 3
     pts = []
     cx = (W - 1) / 2.0
     cy = (H - 1) / 2.0

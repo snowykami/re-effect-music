@@ -1,0 +1,46 @@
+{
+  "crs": "EPSG:2326 (Hong Kong 1980 Grid)",
+  "source": "Hong Kong Lands Department 5m DTM (Whole_HK_DTM_5m)",
+  "vertical_scale": "1:2 (1m real = 0.5 MC block, sea level Y=0, sea floor Y=-12)",
+  "worldpainter_import": {
+    "heightmap_bit_depth": "16-bit grayscale PNG",
+    "mc_world_min_y": -64,
+    "mc_world_max_y": 319,
+    "image_low_value": 0,
+    "world_low_level": -64,
+    "image_high_value": 65535,
+    "world_high_level": 319,
+    "water_level": 0
+  },
+  "core_1to1": {
+    "file": "hk_victoria_1to1_4096x3072_16bit.png",
+    "blocks": [
+      4096,
+      3072
+    ],
+    "chunks": [
+      256,
+      192
+    ],
+    "easting_range": [
+      832800,
+      836896
+    ],
+    "northing_range": [
+      814500,
+      817572
+    ],
+    "max_elevation_m": 552.2030639648438,
+    "max_mc_y": 277.1015319824219
+  },
+  "full_bbox_5m": {
+    "file": "hk_full_bbox_5m_4200x3200_16bit.png",
+    "pixels": [
+      4200,
+      3200
+    ],
+    "note": "WorldPainter 导入 Scale=100% 为 1:5 鸟瞰预览；Scale=250% 为 1:2；Scale=500% 为全图 1:1",
+    "max_elevation_m": 600.0,
+    "max_mc_y": 301.0
+  }
+}

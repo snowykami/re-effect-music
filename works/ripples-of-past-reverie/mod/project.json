@@ -1,7 +1,7 @@
 {
   "id": "rem_cyrene",
   "moonFade": [65.5, 71.5],
-  "moonMask": "assets/cyrene-portrait/points/00-ink.png",
+  "moonMask": "assets/christmas/moon-santa-hat.png",
   "title": "昔涟 · 一页涟漪",
   "name": "REM Ripples of Past Reverie",
   "version": "0.1.0",
