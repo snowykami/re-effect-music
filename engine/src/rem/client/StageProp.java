@@ -25,9 +25,19 @@ final class StageProp {
         resources=next;
     }
     /** 切换前先解析作品模型和纹理，损坏资源不会清掉正在使用的缓存。 */
+    static void validatePlan(ProjectLoader loader,rem.api.Project.Preload plan) throws IOException {
+        if(plan==null) return;
+        for(var id:plan.props()) {
+            var key=Identifier.parse(id);
+            String file="assets/"+key.getNamespace()+"/rem_models/"+key.getPath()+".json";
+            if(!loader.resourceNames().contains(file)) throw new IOException("缺少预热道具 "+id);
+        }
+    }
     static void validate(ProjectLoader loader) throws IOException {
         for(String name:loader.resourceNames()) {
             if(name.startsWith("assets/") && name.contains("/rem_models/") && name.endsWith(".json")) {
+                String png=name.replace("/rem_models/","/textures/rem_models/").replaceFirst("[.]json$",".png");
+                if(!loader.resourceNames().contains(png)) throw new IOException("缺少道具贴图 "+png);
                 try(var reader=new java.io.InputStreamReader(loader.getResourceAsStream(name),java.nio.charset.StandardCharsets.UTF_8)) {
                     var bones=new Gson().fromJson(reader,Bone[].class);
                     if(bones==null || bones.length==0) throw new IOException("道具缺少骨骼");
@@ -35,6 +45,9 @@ final class StageProp {
                         var b=bones[i];
                         if(b.parent< -1 || b.parent>=i || b.offset==null || b.offset.length!=3
                             || b.keys==null || b.keys.length==0 || b.faces==null) throw new IOException("道具骨骼无效");
+                        var sheet=b.sheet;
+                        if(sheet!=null && (sheet.columns<1 || sheet.columns>4096 || sheet.rows<1 || sheet.rows>4096
+                            || !(sheet.fps>0 && sheet.fps<=1000))) throw new IOException("道具图集无效");
                         for(var key:b.keys) if(key.length!=4) throw new IOException("道具动作无效");
                         for(var face:b.faces) {
                             if(face.length!=4) throw new IOException("道具面无效");

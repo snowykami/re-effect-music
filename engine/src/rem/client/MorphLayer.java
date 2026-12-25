@@ -20,7 +20,10 @@ final class MorphLayer {
 
     static MorphLayer load(Project project) throws Exception {
         String path=System.getProperty("rem.morph");
-        try(var stream=path==null ? project.getClass().getResourceAsStream("/assets/"+project.id()+"/morph.json")
+        String resource="assets/"+project.id()+"/morph.json";
+        var loader=project.getClass().getClassLoader();
+        if(path==null && loader instanceof ProjectLoader snapshot && !snapshot.resourceNames().contains(resource)) return null;
+        try(var stream=path==null ? loader.getResourceAsStream(resource)
                                   : Files.newInputStream(Path.of(path))) {
             if(stream==null) return null;
             return new MorphLayer(new Gson().fromJson(new InputStreamReader(stream,StandardCharsets.UTF_8),Data.class));

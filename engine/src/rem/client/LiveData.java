@@ -51,6 +51,7 @@ final class LiveData {
         audio=path;
         if(current!=null) current=new Revision(current.json,stamp(path),current.jar,current.morph);
         failed=null;
+        if(current.equals(revision())) error="";
     }
     void tick() {
         if(loading || ++ticks<10) return;
@@ -75,10 +76,21 @@ final class LiveData {
                 Project.Show show=jarChanged || !Objects.equals(previous.json,nextRevision.json)?project.load(d.folder):oldShow;
                 if(!Double.isFinite(show.duration()) || show.duration()<=0) throw new IllegalArgumentException("无效演出时长");
                 var chapters=show.chapters();
+                if(chapters.length==0) throw new IllegalArgumentException("演出缺少章节");
+                for(int i=0;i<chapters.length;i++) Objects.requireNonNull(show.chapterName(i));
+                if(project.getClass().getClassLoader() instanceof ProjectLoader snapshot)
+                    StageProp.validatePlan(snapshot,show.preload());
                 for(double t:chapters) if(!Double.isFinite(t) || t<0 || t>show.duration())
                     throw new IllegalArgumentException("无效章节时间");
                 var layer=MorphLayer.load(project);
-                String[] tracks=AudioSource.available(d.folder,show.audioTracks());
+                var declared=show.audioTracks();
+                for(int i=0;i<declared.length;i++) {
+                    String name=declared[i];
+                    if(!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException("无效的音轨标识");
+                    // 提前求值，避免损坏的名称表在面板绘制时才抛错。
+                    if(!name.equals("note") && !name.equals("midi")) show.trackName(i);
+                }
+                String[] tracks=AudioSource.available(d.folder,declared);
                 int selected=oldTrack.isEmpty()?-1:Arrays.asList(tracks).indexOf(oldTrack);
                 if(selected<0 && !oldTrack.isEmpty() && tracks.length>0) selected=0;
                 int index=selected;
@@ -109,15 +121,15 @@ final class LiveData {
                         if(samples!=null && d.pcm!=null) d.pcm.replace(samples);
                     }
                     d.now=d.clock.sample();
-                    if(playing && d.now.seconds()<show.duration()) d.clock.play();
-                    audio=nextAudio;
-                    current=nextRevision;
-                    current=new Revision(current.json,selectedStamp,current.jar,current.morph);
+                    if(d.now.seconds()>=show.duration()) d.resume=false;
+                    else if(playing) d.clock.play();
+                    audio=d.pcm==null?null:nextAudio;
+                    current=new Revision(nextRevision.json,audio==null?null:selectedStamp,nextRevision.jar,nextRevision.morph);
                     failed=null;
                     error="";
                     System.out.println("REM 热重载完成");
                 });
-            } catch(Throwable failure) {
+            } catch(Exception | LinkageError | AssertionError failure) {
                 d.mc.execute(()->{
                     loading=false;
                     if(Director.active!=d || !Objects.equals(oldAudio,audio) || !nextRevision.equals(revision())) return;

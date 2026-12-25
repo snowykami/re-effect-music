@@ -180,7 +180,7 @@ public final class Director {
             c.speed(RATES[i%RATES.length]);
         } else if(k==KEY_O || k==KEY_L) {
             if(k==KEY_O && t-a>=.05) b=t;
-            c.region(a,b,k==KEY_L?!c.looping():c.looping());
+            if(b-a>=.05) c.region(a,b,k==KEY_L?!c.looping():c.looping());
         } else return false;
         return true;
     }
@@ -338,7 +338,10 @@ public final class Director {
         if(name.equals("note")) return "音符盒";
         if(name.equals("midi")) return "MIDI 合成";
         var all=show.audioTracks();
-        for(int i=0;i<all.length;i++) if(all[i].equals(name)) return show.trackName(i);
+        for(int i=0;i<all.length;i++) if(all[i].equals(name)) {
+            String label=show.trackName(i);
+            return label==null || label.isBlank()?name:label;
+        }
         return "原唱";
     }
     void audio(int index) { audio(index,null); }

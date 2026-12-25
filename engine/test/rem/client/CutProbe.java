@@ -31,8 +31,15 @@ public final class CutProbe implements ClientModInitializer {
     }
     private void checkReload(Director d) throws Exception {
         String out=System.getProperty("rem.outDir");
-        if(out==null) return;
-        Thread.sleep(1500);
+        if(out==null || !java.nio.file.Path.of(out).toRealPath().equals(mc.gameDirectory.toPath().resolve("reload").toRealPath()))
+            throw new AssertionError("缺少独立测试目录");
+        long initialDeadline=System.nanoTime()+15_000_000_000L;
+        boolean[] ready={false};
+        do {
+            Thread.sleep(100);
+            run(()->ready[0]=d.project.getClass().getClassLoader() instanceof ProjectLoader && !d.waiting);
+        } while(!ready[0] && System.nanoTime()<initialDeadline);
+        if(!ready[0]) throw new AssertionError("初次作品加载超时");
         final rem.api.Project[] before={null};
         final double[] position={0};
         run(()->{ d.clock.pause(); before[0]=d.project; position[0]=d.clock.sample().seconds(); });

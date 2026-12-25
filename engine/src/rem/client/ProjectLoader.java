@@ -24,7 +24,9 @@ final class ProjectLoader extends ClassLoader {
     Project project() throws Exception {
         var meta=JsonParser.parseString(new String(entries.get("fabric.mod.json"),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
         String name=meta.getAsJsonObject("entrypoints").getAsJsonArray("rem:project").get(0).getAsString();
-        return loadClass(name).asSubclass(Project.class).getDeclaredConstructor().newInstance();
+        var entry=loadClass(name);
+        if(entry.getClassLoader()!=this) throw new IOException("作品 JAR 缺少入口类");
+        return entry.asSubclass(Project.class).getDeclaredConstructor().newInstance();
     }
     @Override protected synchronized Class<?> loadClass(String name,boolean resolve) throws ClassNotFoundException {
         Class<?> type=findLoadedClass(name);

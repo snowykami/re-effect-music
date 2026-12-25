@@ -59,9 +59,14 @@ def build(configs, force=False):
                 (classes/'rem-loading'/asset).write_bytes((root/'engine/loading'/asset).read_bytes())
             sprites.generate(classes)
             stage.sounds(classes)
-            (out/'THIRD_PARTY_LICENSES.txt').write_text(stage.licenses(),encoding='utf-8')
-            stage.shader(out/"REM-Stage.zip")
             atomic_jar(jdk,engine,classes)
+        here=root/'engine'
+        notices=out/'THIRD_PARTY_LICENSES.txt'
+        if force or stale([notices],[here/'stage.py',here/'licenses',*(here/'licenses').glob('*.txt')]):
+            notices.write_text(stage.licenses(),encoding='utf-8')
+        shader=out/'REM-Stage.zip'
+        if force or stale([shader],[here/'stage.py',*here.glob('*.glsl'),*(here/'shaders/rem-stage').rglob('*')]):
+            stage.shader(shader)
         for config in configs:
             project=json.loads(config.read_text(encoding='utf-8'))
             jar=out/(project['id'].replace('_','-')+'.jar')
@@ -239,6 +244,7 @@ def prepare(config, force=False, data_only=False, mod_only=False):
         marker.write_text(signature,encoding='utf-8')
     files=[folder/'show.json',*(folder/(t+'.pcm') for t in info['tracks'])]
     deps=common+list(config.parent.glob('*.json'))+list(source.glob('*'))+list(config.parent.rglob('*.cjs'))+list(config.parent.rglob('*.js'))
+    deps.extend((work/'assets').rglob('*.json'))
     deps+=list((root/'studio').glob('*.js'))+[root/'engine/captions.py']
     if data_only or not all(f.is_file() for f in files) or stale(files[:1],deps):
         print('更新演出数据',name,flush=True)

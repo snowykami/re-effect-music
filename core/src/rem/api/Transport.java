@@ -25,12 +25,15 @@ public final class Transport implements AutoCloseable {
     /** 更新演出长度，保留播放位置和仍有效的循环范围。调用前暂停。 */
     public void duration(double next) {
         if(!Double.isFinite(next) || next<=0) throw new IllegalArgumentException("无效演出时长");
-        boolean full=out==duration;
+        boolean full=in==0 && out==duration && !loop;
         duration=next;
         anchor=Math.min(anchor,next);
         out=full?next:Math.min(out,next);
-        in=Math.min(in,Math.max(0,out-.05));
-        if(out-in<.05) loop=false;
+        if(out-in<.05) {
+            in=0;
+            out=duration;
+            loop=false;
+        }
     }
     public boolean playing() { return playing; }
     public double speed() { return speed; }

@@ -117,7 +117,7 @@ uv run "engine/preview.py" --test
 
 1. 参考 [project.json](../works/endless-dreams/mod/project.json)，建立 `works/<作品目录>/mod/project.json`。指定唯一的模组 ID、入口类、轨道名和章节时间。构建器会自动发现各个项目。
 2. 在对应的 `mod/src` 实现 [Project](../core/src/rem/api/Project.java)，返回与作品目录相同的 id、匹配的世界名称和 Show。模组由 Fabric 的 `rem:project` 入口发现。不同作品使用不同世界名。可选的 stopTourCommand 用于停止旧版数据包巡游。
-3. 提供 `mod/export.cjs`，把需要的工程数据以 JSON 写入标准输出。构建器写入 `engine/out/rem/<作品目录>/show.json`，并从 `engine/out/assets/<作品目录>/` 读取同名 MP3 转为 PCM。本地素材单独保存，不打包进 JAR。修改导出的 JSON 和当前音轨 PCM 后自动重读。修改 Java 后需重建并重启。
+3. 提供 `mod/export.cjs`，把需要的工程数据以 JSON 写入标准输出。构建器写入 `engine/out/rem/<作品目录>/show.json`，并从 `engine/out/assets/<作品目录>/` 读取同名 MP3 转为 PCM。本地素材单独保存，不打包进 JAR。修改导出的 JSON 和当前音轨 PCM 后自动重读。修改作品 Java 后构建即可热更新。
 4. 镜头使用世界坐标，角度使用度。特效从 Frame.seconds() 求值，通过 Points.dot 提交。需要固定步模拟时调用 Frame.step(tps) 获取步号及步内比例，状态缓存、回溯和随机种子由该特效负责。导出采样可用 Frame.at(index,fps)。当前 REM 粒子池按需增长到 65,536，导演模式下 MC 每组从 77,824 开始概率限流，上限为 81,920。退出导演模式恢复原版阈值。逐帧导出见下节。
 5. 在 project.json 配置 `map` 和 `save`，分别对应 `engine/out/maps/` 下的地图模板和实例 saves 下的存档目录，默认都取作品目录名。可选 `prepare` 用数组指定仓库相对 Python 脚本和参数，`assetEnv` 列出素材路径变量。只运行可信作品的构建脚本。准备好预生成 MP3 时可省略脚本。可选 `testProbe` 用于注册作品专属实机探测，`legacyDirector` 仅用于兼容早期 `engine/out/director` 实例目录。
 6. 预览按时间戳更新源码、素材和演出数据。用 `--rebuild` 强制运行构建流程，或执行 `uv run engine/build.py --all` 构建全部已配置作品。地图仍按作品单独生成。
@@ -194,12 +194,12 @@ uv run "engine/preview.py" endless-dreams --background --uhd --at 139 --render 1
 | --- | --- | --- |
 | 作品 Java 粒子、灯光、演出 | `uv run "engine/build.py" <作品目录> --mod-only` | 内存 Child-First 加载新作品，免重启 |
 | 道具、动作和贴图 | 先运行受影响的 `scene/*.py`，再运行上述 `--mod-only` | 清除模型缓存、释放旧动态纹理并重新预热 |
-| 内置 morph.json、静态点云 | `--mod-only`；点云生成脚本先运行 | 随新 JAR 更新变形层 |
+| 内置 `mod/morph.json` | 先运行生成脚本，再用 `--mod-only` | 随新 JAR 更新变形层 |
 | `-Drem.morph` 指定的外部 JSON | 保存该文件 | 自动重载；更换启动参数需要重启 |
-| 分镜、歌词字幕、show.json、音轨混音及 PCM | `uv run "engine/build.py" <作品目录> --data-only` | 保留播放位置和暂停状态，更新时长、章节、同名音轨 |
+| 分镜、导出脚本读取的点云（如昔涟肖像）、已准备的字幕、混音及 PCM | `uv run "engine/build.py" <作品目录> --data-only` | 保留播放位置和暂停状态，更新时长、章节、同名音轨 |
 | 引擎/core/Mixin、启动参数、地图区块重置 | 默认构建并重启；地图先运行生成脚本 | 需要重启客户端 |
 
-默认构建自动增量更新模组与演出数据；`--mod-only` 跳过素材及 show.json；`--data-only` 使用已有素材导出演出数据和音轨。原始 MIDI、音频或模型生成脚本变化时，先重新生成相应素材。AI 每次修改作品必须同轮自动完成生成和构建，不得只保存源码或要求常驻客户端重启。
+默认构建自动增量更新模组与演出数据；`--mod-only` 跳过素材及 show.json；`--data-only` 使用已有素材导出演出数据和音轨。原始 TTML、MIDI、音频或模型生成脚本变化时，先重新生成相应素材。AI 每次修改作品必须同轮自动完成生成和构建，不得只保存源码或要求常驻客户端重启。
 
 热切换保留自由机位、当前秒数、播放/暂停与有效循环范围；时长缩短时位置和循环范围收敛到新末尾。同名音轨优先保留，删除时回退首轨或静音。JAR 或 JSON 无效时显示“热重载失败，已保留上一版演出”，修复保存后自动恢复。作品仍只依赖 rem.api、JDK 和 Gson；引擎接口保持父加载器共享。道具像素贴图使用 NEAREST 动态纹理并在替换/退出时释放。
 

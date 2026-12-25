@@ -235,7 +235,13 @@ if test and info["testProbe"]=="Probe":
 else:
     # 直接指定数据目录，Windows 无需创建符号链接也能热加载。
     extra.append(f"-Drem.dataRoot={data.parent}")
-    extra.append(f"-Drem.outDir={out}")
+    reload_dir=out
+    if test:
+        reload_dir=game/"reload"
+        reload_dir.mkdir()
+        jar=info["id"].replace("_","-")+".jar"
+        shutil.copyfile(game/"mods"/jar,reload_dir/jar)
+    extra.append(f"-Drem.outDir={reload_dir}")
     if args.render:
         score=json.loads((data/'show.json').read_text(encoding='utf-8'))
         if (max(args.stills) if args.stills else args.at+(args.render-1)/fps)>score['keys'][-1]['t']:
