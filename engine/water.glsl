@@ -20,6 +20,7 @@ vec3 remGlint(vec3 surface, vec3 ray, vec4 light, vec4 sourceColor) {
     if (light.w == 0.0) return vec3(0.0);
     // Surface impacts catch light on moving crests, even across the ray origin.
     if (sourceColor.w > 1.0) {
+        if (dot(delta.xz, delta.xz) > 9.0 || abs(delta.y) >= 0.8) return vec3(0.0);
         vec2 slope = remWave(surface, light, sourceColor.w);
         float crest = abs(dot(slope, normalize(ray.xz + vec2(0.00001))));
         float flash = exp2(-dot(delta,delta)*32.0) * (1.0-smoothstep(1.0,1.26,sourceColor.w));

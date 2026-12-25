@@ -11,6 +11,7 @@ import static com.mojang.blaze3d.platform.InputConstants.*;
 
 public final class Director {
     public static volatile Director active;
+    public static int keepStageFrames;
     public void models(Project.Models models) {
         if(effects) show.models(now,models,visualTrack());
     }
@@ -392,6 +393,7 @@ public final class Director {
         if(!waiting && resume) clock.play();
     }
     public void frame() {
+        if(keepStageFrames>0) keepStageFrames--;
         if(mc.level!=level) { close(); return; }
         if(mc.isPaused() && clock.playing()) clock.pause();
         now=clock.sample();
@@ -491,6 +493,7 @@ public final class Director {
         if(active!=this) return;
         boolean wasFree=free;
         if(wasFree) { recordSpectator(true); releaseCamera(); }
+        keepStageFrames=0;
         StageProp.reload(null);
         transitions.close();
         captions.close();

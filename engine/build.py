@@ -52,7 +52,7 @@ def build(configs, force=False):
                       depends={'minecraft':'26.3','java':'>=25','fabric-command-api-v2':'*'},mixins=['rem.mixins.json'])
             (classes/'fabric.mod.json').write_text(json.dumps(data))
             (classes/'rem.mixins.json').write_text(json.dumps(dict(required=True,package='rem.client.mixin',
-                client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin','StartupMixin','LevelLoadingMixin'],injectors=dict(defaultRequire=1))))
+                client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','StageReloadMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin','StartupMixin','LevelLoadingMixin'],injectors=dict(defaultRequire=1))))
             (classes/'rem-startup.png').write_bytes((root/'engine/startup.png').read_bytes())
             (classes/'rem-loading').mkdir()
             for asset in ('sky.png','piano.json'):

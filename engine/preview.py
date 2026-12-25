@@ -24,8 +24,9 @@ parser.add_argument("--test", action="store_true", help="在临时存档实测")
 parser.add_argument(
     "--isolated", action="store_true", help="在独立临时目录启动带音频的预览副本"
 )
-parser.add_argument("--warmup", type=float, default=2.0, help="分段导出前预跑的秒数，默认 2 秒")
-parser.add_argument("--backend", choices=("opengl", "vulkan"), help="为独立导出实例指定图形后端，省略时由游戏选择")
+parser.add_argument("--warmup", type=float, default=None, help="分段导出前预跑的秒数，正式默认 2 秒，--draft 默认 0.5 秒")
+parser.add_argument("--draft", action="store_true", help="快速审片导出：默认使用 fast 光影、12 区块视距与 0.5 秒预热（仅用于预览）")
+parser.add_argument("--backend", choices=("opengl", "vulkan"), help="为独立导出实例指定图形后端，macOS 导出默认优先 vulkan")
 parser.add_argument("--at", type=float, default=0, help="打开时定位到指定秒数")
 parser.add_argument("--track", help="逐帧导出或截图时用于绘制特效的音轨标识")
 parser.add_argument("--encoder", choices=["auto","cpu","videotoolbox","nvenc"],default="auto",help="自动探测 macOS VideoToolbox 或其他平台 NVENC，失败时使用软件编码")
@@ -52,12 +53,16 @@ if args.stills:
         parser.error("截图需指定有效秒数，不与 --render 或 --at 并用")
     args.at=args.stills[0]
     args.render=len(args.stills)
-    args.warmup=0
-if args.effects is not None and (args.render is not None or args.test):
-    parser.error("--effects 仅用于开发预览，测试和导出始终使用完整光影")
+    args.warmup=0.0
+if args.draft and not args.render:
+    parser.error("--draft 仅用于 --render 或 --stills")
+if args.draft and args.master:
+    parser.error("--draft 不可与 --master 无损母版并用")
+if args.effects is not None and (args.test or (args.render is not None and not args.draft)):
+    parser.error("--effects 仅用于开发预览或 --draft 快速导出，测试和正式导出始终使用完整光影")
 disabled = set()
-if args.render is None and not args.test:
-    default = "full" if args.dream else os.getenv("REM_PREVIEW_EFFECTS")
+if (args.render is None and not args.test) or args.draft:
+    default = "fast" if args.draft else ("full" if args.dream else os.getenv("REM_PREVIEW_EFFECTS"))
     try:
         disabled = shaderpack.preview_disabled(args.effects if args.effects is not None else default)
     except ValueError as error:
@@ -156,9 +161,10 @@ if args.morph:
     extra.append(f"-Drem.morph={args.morph.resolve()}")
 sources = []
 if args.render:
-    if not math.isfinite(args.warmup) or args.warmup < 0:
+    warmup_sec = (0.5 if args.draft else 2.0) if args.warmup is None else args.warmup
+    if not math.isfinite(warmup_sec) or warmup_sec < 0:
         parser.error("预热秒数必须是非负有限数")
-    warmup = math.floor(min(args.warmup, args.at) * fps + 1e-8)
+    warmup = math.floor(min(warmup_sec, args.at) * fps + 1e-8)
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         parser.error("导出需要 FFmpeg")
@@ -170,7 +176,7 @@ if args.render:
     if args.stills:
         extra.append("-Drem.stills="+",".join(map(str,args.stills)))
         encoder="cpu"
-    codec="png -pix_fmt rgb24 -vf vflip" if args.stills else encoding.options(encoder,width,fps,args.master)
+    codec="png -pix_fmt rgb24" if args.stills else encoding.options(encoder,width,fps,args.master)
     if encoder!="cpu":
         test_cmd=[ffmpeg,"-v","error","-f","lavfi","-i",f"color=s={width}x{height}:r={fps},format=rgba",
                   "-frames:v","3","-c:v",*codec.split(),"-f","null","-"]
@@ -188,6 +194,7 @@ if args.render:
                 kind="preview",
                 workspace=name,
                 mode="stills" if args.stills else "render",
+                draft=bool(args.draft),
                 start=args.at,
                 frames=args.render,
                 fps=fps,
@@ -234,14 +241,16 @@ if not args.render and not test:
     (hot/'options.json').write_text(json.dumps(dict(disabled=sorted(disabled),dream=args.dream,stage=args.stage_shader)))
 opts = game / "options.txt"
 if not opts.exists():
-    extra.append("-Drem.initialView=32")
+    initial_view = 12 if args.draft else (int(info.get("exportViewDistance", 32)) if args.render else 32)
+    extra.append(f"-Drem.initialView={initial_view}")
     opts.write_text(
         "version:5023\nlang:zh_cn\nonboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nsoundCategory_master:0.0\n"
     )
 if args.render:
+    selected_backend = args.backend or ("vulkan" if sys.platform == "darwin" else None)
     with opts.open("a") as f:
-        if args.backend:
-            f.write(f'preferredGraphicsBackend:"{args.backend}"\n')
+        if selected_backend:
+            f.write(f'preferredGraphicsBackend:"{selected_backend}"\n')
         f.write("chatVisibility:2\nenableVsync:false\nmaxFps:260\n")
 if test and info["testProbe"]=="Probe":
     folder=game/'rem'/name

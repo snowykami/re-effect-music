@@ -8,6 +8,7 @@
   "class": "rem.cyrene.Cyrene",
   "map": "Ripples-Reverie-Fields",
   "save": "Ripples-Reverie-Fields-v12",
+  "exportViewDistance": 18,
   "testProbe": "CutProbe",
   "prepare": ["works/ripples-of-past-reverie/music/prepare.py"],
   "postAudio": "works/ripples-of-past-reverie/music/narration.py",

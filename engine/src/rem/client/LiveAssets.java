@@ -139,17 +139,11 @@ final class LiveAssets {
             images.forEach((icon,image)->encoder.writeToTexture(atlas.getTexture(),image,0,0,icon.getX(),icon.getY()));
         } finally { images.values().forEach(NativeImage::close); }
     }
-    private static void detachBuffers() {
-        // macOS OpenGL 会在 Sodium 重建缓冲时访问已删除的旧绑定。
-        if(!System.getProperty("os.name").startsWith("Mac")) return;
-        org.lwjgl.opengl.GL30.glBindVertexArray(0);
-        int slots=org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL31.GL_MAX_UNIFORM_BUFFER_BINDINGS);
-        for(int i=0;i<slots;i++) org.lwjgl.opengl.GL30.glBindBufferBase(org.lwjgl.opengl.GL31.GL_UNIFORM_BUFFER,i,0);
-    }
     private static void reloadIris() throws Exception {
-        detachBuffers();
+        // REM-Stage 使用固定的方块编号和顶点格式。仅更新着色器时沿用区块网格。
+        boolean reuse=Boolean.getBoolean("rem.stageShader") && System.getProperty("os.name").startsWith("Mac");
         Iris.reload();
-        detachBuffers();
+        if(reuse) Director.keepStageFrames=3;
     }
     private void shader(byte[] data) throws Exception {
         var target=d.mc.gameDirectory.toPath().resolve("shaderpacks").resolve(PACK);

@@ -43,6 +43,7 @@ final class Harp {
         double pluck=lyre?.50:.36;
         int color=lyre?Stage.PINK:Stage.ICE;
         double size=garden?1:lyre?.53:.78;
+        int firstNote=Cyrene.Score.firstNoteAt(notes,max(start,t-1.66));
         for(int i=0;i<pitches.length;i++) {
             // 坐标与 ensemble.py 的琴颈、斜共鸣箱和里拉横梁对齐。
             double u=(i+1.)/(pitches.length+1);
@@ -60,7 +61,8 @@ final class Harp {
             }
             if(reach==0) continue;
             double a=0,b=0,c=0,lit=0,front=-1;
-            for(var n:notes) {
+            for(int idx=firstNote;idx<notes.length;idx++) {
+                var n=notes[idx];
                 if(n[0]>t) break;
                 double dt=t-n[0];
                 if(n[0]<start || dt>1.65 || n[3]!=(lyre?0:1) || n[1]!=pitches[i]) continue;

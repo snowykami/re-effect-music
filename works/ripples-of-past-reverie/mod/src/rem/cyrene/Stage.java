@@ -119,7 +119,8 @@ final class Stage {
                     p.dot(x,9.5+lift+line*.29+.46*wave,rail+10+3*wave,.043,0xffdda2,(.44-.3*story)*sin(PI*u)*(1-.32*quiet*Cyrene.Score.smooth((5-abs(x-115.5))/2)));
             }
         }
-        for(var n:notes) {
+        for(int idx=Cyrene.Score.firstNoteAt(notes,t-2.61);idx<notes.length;idx++) {
+            var n=notes[idx];
             double age=t-n[0],pitch=n[1],power=n[2]/90.;
             if(age>2.6) continue;
             if(age< -1.8) break;

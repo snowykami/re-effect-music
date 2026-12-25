@@ -51,6 +51,8 @@ if not math.isfinite(start) or start < 0:
     parser.error('起始秒数必须是非负有限数')
 
 is_release = args.release or (args.output is not None and has_export_prefix(args.output, 'release-'))
+if is_release and meta_info.get('draft'):
+    raise ValueError('草稿模式（--draft）导出的画面仅用于快速预览，不能封装为 release- 正式成片')
 
 folder = out / 'rem' / work_slug
 score = json.loads((folder / 'show.json').read_text(encoding='utf-8'))

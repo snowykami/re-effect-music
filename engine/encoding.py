@@ -3,12 +3,12 @@
 
 def options(encoder, width, fps, lossless=False):
     if lossless:
-        return "libx264rgb -preset veryfast -qp 0 -pix_fmt rgb24 -vf vflip"
+        return "libx264rgb -preset veryfast -qp 0 -pix_fmt rgb24"
     uhd = width == 3840
     codec = "hevc" if uhd else "h264"
     if encoder == "cpu":
         if width == 1920:
-            return "libx264 -preset veryfast -crf 15 -pix_fmt yuv420p -vf vflip"
+            return "libx264 -preset veryfast -crf 15 -pix_fmt yuv420p"
         config = ("libx265 -preset slow -crf 16 -x265-params aq-mode=3"
                   if uhd else "libx264 -preset medium")
     elif encoder == "nvenc":
@@ -24,5 +24,5 @@ def options(encoder, width, fps, lossless=False):
         config += " -tag:v hvc1 -profile:v main10 -pix_fmt " + ("yuv420p10le" if encoder == "cpu" else "p010le")
     else:
         config += " -pix_fmt yuv420p"
-    return (config + " -vf vflip,scale=out_color_matrix=bt709"
+    return (config + " -vf scale=out_color_matrix=bt709"
             " -colorspace bt709 -color_primaries bt709 -color_trc bt709")

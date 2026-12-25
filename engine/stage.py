@@ -32,10 +32,17 @@ def sounds(classes):
 PACK='REM-Stage.zip'
 WATER_LIGHTS=''.join(f'uniform vec4 remLight{i};\nuniform vec4 remLightColor{i};\n' for i in range(16))
 def water_glints(glow,pos,ray):
-    return ''.join(f'{glow} += remGlint({pos},{ray},remLight{i},remLightColor{i});\n' for i in range(16))
+    terms=''
+    for i in reversed(range(16)):
+        call=f'{glow} += remGlint({pos},{ray},remLight{i},remLightColor{i});\n'
+        terms=f'if (remLight{i}.w != 0.0) {{\n{call}{terms}}}\n'
+    return terms
 
 def water_waves(pos):
-    terms=''.join(f'remSlope += remWave({pos},remLight{i},remLightColor{i}.w);\n' for i in range(16))
+    terms=''
+    for i in reversed(range(16)):
+        call=f'remSlope += remWave({pos},remLight{i},remLightColor{i}.w);\n'
+        terms=f'if (remLight{i}.w != 0.0) {{\n{call}{terms}}}\n'
     return 'vec2 remSlope = vec2(0.0);\n'+terms+'remSlope *= inversesqrt(1.0 + 120.0 * dot(remSlope,remSlope));\n'
 
 def iris_config(name=PACK):
@@ -64,7 +71,11 @@ def sky_assets(z, moon):
 def scene_lights():
     lights = range(16)
     uniforms = "".join(f"uniform vec4 remLamp{i}, remTint{i}, remCone{i};\n" for i in lights)
-    terms = "".join(f"remSum += remDiffuse(remPos, remN, remLamp{i}, remTint{i}, remCone{i});\n" for i in lights)
+    terms = ""
+    for i in reversed(range(1, 16)):
+        call = f"remSum += remDiffuse(remPos, remN, remLamp{i}, remTint{i}, remCone{i});\n"
+        terms = f"if (remLamp{i}.w > 0.0) {{\n{call}{terms}}}\n"
+    terms = "remSum += remDiffuse(remPos, remN, remLamp0, remTint0, remCone0);\n" + terms
     return uniforms + (here/'lighting.glsl').read_text(encoding='utf-8').replace('// LAMPS',terms)
 
 def shader(dest, moon=None):

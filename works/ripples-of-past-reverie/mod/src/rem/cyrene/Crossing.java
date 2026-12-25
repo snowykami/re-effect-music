@@ -33,7 +33,9 @@ final class Crossing {
     private static void strikes(Points p,double t,Cyrene.Score score,int hand) {
         double last=-1;
         int color=COLORS[hand];
-        for(var n:score.notes()) {
+        var notes=score.notes();
+        for(int idx=Cyrene.Score.firstNoteAt(notes,max(44.2,t-.32));idx<notes.length;idx++) {
+            var n=notes[idx];
             double age=t-n[0];
             if(age<-.46) break;
             if(age>.31 || n[0]<44.2 || n[0]>=50.667 || n[3]!=hand || n[0]==last) continue;
@@ -62,7 +64,9 @@ final class Crossing {
 
     static void draw(Points p,double t,Cyrene.Score score) {
         double pulse=0;
-        for(var n:score.notes()) {
+        var notes=score.notes();
+        for(int idx=Cyrene.Score.firstNoteAt(notes,max(START,t-.41));idx<notes.length;idx++) {
+            var n=notes[idx];
             if(n[0]>t) break;
             if(n[0]>=START && n[0]<50.667 && t-n[0]<.4)
                 pulse=max(pulse,n[2]/90.*exp(-10*(t-n[0])));

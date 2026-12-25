@@ -90,7 +90,8 @@ record Piano(double x,double y,double z,double unit) {
 
     void models(Models m,double t,double[][] notes) {
         double[] pulse=new double[109];
-        for(var n:notes) {
+        for(int idx=Cyrene.Score.firstNoteAt(notes,t-.36);idx<notes.length;idx++) {
+            var n=notes[idx];
             double age=t-n[0];
             if(age<0) break;
             if(age<.35) pulse[(int)n[1]]=(1-age/.35)*n[2]/90;

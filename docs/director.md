@@ -145,7 +145,7 @@ uv run "engine/preview.py" <作品目录> --render <帧数>
 uv run "engine/mux.py" --workspace <作品目录> --clean-source "上一步临时目录/picture.mp4" "engine/out/preview-1080p60.mp4"
 ```
 
-所有写入 `engine/out/` 的预览文件与审片目录统一使用 `preview-` 前缀，正式全曲成片与母带目录统一使用 `release-` 前缀（传入无前缀路径时会自动补齐对应前缀）。`preview.py` 支持加 `-o engine/out/preview-<批次>` 直接落盘画面或 `--stills` 截图并立即回收临时实例；`mux.py` 支持分段或全曲预览音画封装，省略输出路径时自动按前缀命名，加 `--clean-source` 可在封装后立即清理源临时目录。
+所有写入 `engine/out/` 的预览文件与审片目录统一使用 `preview-` 前缀，正式全曲成片与母带目录统一使用 `release-` 前缀（传入无前缀路径时会自动补齐对应前缀）。`preview.py` 支持加 `-o engine/out/preview-<批次>` 直接落盘画面或 `--stills` 截图并立即回收临时实例；日常核对分镜、歌词与动作时可加 `--draft` 启用快速审片档（`fast` 光影、12 区块视距、0.5 秒预热，禁止封装为 `release-`）。作品可在 `project.json` 通过 `exportViewDistance` 指定正式导出视距（默认 32）。`mux.py` 支持分段或全曲预览音画封装，省略输出路径时自动按前缀命名，加 `--clean-source` 可在封装后立即清理源临时目录。
 
 导出实例不接管鼠标。加 `--background` 后，MC 启动并进入演出时隐藏窗口，终端每秒显示画面进度、处理速度和预计剩余时间。前台导出也显示在窗口标题栏。帧数按已交给编码器的画面统计，收尾后再封装音轨和章节。进度不进入成片。后台导出仍需要图形桌面，保持电脑唤醒。
 
@@ -167,7 +167,7 @@ uv run "engine/mux.py" --workspace <作品目录> --track mix --release --clean-
 
 ### 粒子演出的压制与测速
 
-独立导出支持 `--backend opengl` 和 `--backend vulkan`，省略时保留 MC 默认选择。`--encoder` 单独选择视频编码器。启动器会核对客户端日志，如果无法确认请求的后端已启用，会报错。分段时所有片段使用同一后端，切换前先检查水反、阴影、字幕和接缝。可用下面两条命令在同一台机器上依次测试。
+独立导出支持 `--backend opengl` 和 `--backend vulkan`（macOS 导出默认优先启用 `vulkan`）。`--encoder` 单独选择视频编码器。显式指定 `--backend` 时启动器会核对客户端日志，如果无法确认请求的后端已启用，会报错。分段时所有片段使用同一后端，切换前先检查水反、阴影、字幕和接缝。可用下面两条命令在同一台机器上依次测试。
 
 ```sh
 uv run "engine/preview.py" endless-dreams --background --uhd --at 139 --render 1440 --backend opengl
@@ -201,7 +201,7 @@ uv run "engine/preview.py" ripples-of-past-reverie --stage-shader --watch
 
 同一作品只运行一个监控器。内置监控随客户端退出。监控器每 250 毫秒扫描一次，连续保存稳定 200 毫秒后执行生成脚本和构建。修改昔涟的 booth、ensemble、pianist、skins、score、loose、props 或 star_art 脚本会自动调用相应生成步骤。新增生成器需在 `engine/watch.py` 登记或手动运行。终端报告构建耗时，导演面板和收起的底栏显示加载结果及客户端耗时。编译失败后修正并保存，监控器会重试。
 
-默认 REM-Midnight 由本机 BSL 派生，预览光影配置沿用最近一次该作品的交互启动选项。用 `uv run "engine/build.py" <作品目录> --shader-only --effects full` 可在运行中切换 BSL 效果，也支持 fast 或逗号分隔的选项。REM-Stage 使用独立源码，不接受 BSL 选项。切换光影系列需要重新启动。Iris 重建渲染管线时画面可能短暂停顿。导出、截图及离线包不监控外部开发光影。
+默认 REM-Midnight 由本机 BSL 派生，预览光影配置沿用最近一次该作品的交互启动选项。用 `uv run "engine/build.py" <作品目录> --shader-only --effects full` 可在运行中切换 BSL 效果，也支持 fast 或逗号分隔的选项。REM-Stage 使用独立源码，不接受 BSL 选项。切换光影系列需要重新启动。Iris 重建渲染管线时画面可能短暂停顿。macOS 下 REM-Stage 在重载后的短暂窗口复用旧区块网格，避免驱动在重建缓冲时崩溃。改变方块材质编号或顶点格式后需重新启动预览。导出、截图及离线包不监控外部开发光影。
 
 隔离地图预览会重新运行作品的 `scene/world.py`，比较两版生成模板的主世界区块，向临时副本每批提交最多 512 个方块。只更新已加载、与旧模板状态相符且不含方块实体的位置。未加载、手改冲突、容器等位置会跳过，稍后进入该区块不会补写。单次最多 32,768 个差异，区块范围和高度范围必须保持一致。超过限制、更新实体、数据包、世界设置或需要完整同步时，重新启动隔离预览。常驻游玩存档不接收方块写入。
 

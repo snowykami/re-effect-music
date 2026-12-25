@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 final class Dots implements Project.Points {
     private final Minecraft mc;
     private final ArrayList<Dot> pool = new ArrayList<>();
-    private int used,visible,reused;
+    private int used,visible,reused,windowPeak,idleFrames;
     private final org.joml.Vector4f[] lights=new org.joml.Vector4f[16];
     private final org.joml.Vector4f[] colors=new org.joml.Vector4f[lights.length];
     final SceneLights scene=new SceneLights();
@@ -115,6 +115,15 @@ final class Dots implements Project.Points {
         for(int i=used;i<visible;i++) pool.get(i).update(0,0,0,0,0,0,0);
         visible=count;
         used=0;
+        if(count>windowPeak) windowPeak=count;
+        if(++idleFrames>=120) {
+            int keep=Math.max(count+256,windowPeak+(windowPeak>>3));
+            if(pool.size()>keep+512) {
+                for(int i=pool.size()-1;i>=keep;i--) pool.remove(i).remove();
+            }
+            windowPeak=count;
+            idleFrames=0;
+        }
         return count;
     }
     void clear() {
@@ -122,5 +131,7 @@ final class Dots implements Project.Points {
         pool.clear();
         visible=0;
         used=0;
+        windowPeak=0;
+        idleFrames=0;
     }
 }

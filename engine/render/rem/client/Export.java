@@ -146,8 +146,11 @@ public final class Export {
                     long before=System.nanoTime();
                     byte[] pixels=writer.acquire();
                     long acquired=System.nanoTime();
+                    int stride=width*4;
                     try(var view=buffer.map(true,false)) {
-                        view.data().get(pixels);
+                        var data=view.data();
+                        for(int row=0,dst=0,src=(height-1)*stride;row<height;row++,dst+=stride,src-=stride)
+                            data.get(src,pixels,dst,stride);
                     }
                     pool.addLast(buffer);
                     copyNs+=System.nanoTime()-acquired;

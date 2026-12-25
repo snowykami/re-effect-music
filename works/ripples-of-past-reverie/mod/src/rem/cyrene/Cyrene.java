@@ -73,6 +73,15 @@ public final class Cyrene implements Project {
             u=Math.clamp(u,0,1);
             return u*u*(3-2*u);
         }
+        static int firstNoteAt(double[][] notes, double minTime) {
+            int lo=0, hi=notes.length;
+            while(lo<hi) {
+                int mid=(lo+hi)>>>1;
+                if(notes[mid][0]<minTime) lo=mid+1;
+                else hi=mid;
+            }
+            return lo;
+        }
         public double cloudSeconds(double t) {
             // 累加延时摄影的风程，跨午夜和镜头边界都不倒退。
             return 2.2*t+29*smooth((t-Crossing.START)/7.195)
@@ -120,8 +129,13 @@ public final class Cyrene implements Project {
         public Pose camera(double t) {
             if(LAB) return t<3 ? new Pose(0,83.4,5,180,23,0,41)
                 : new Pose(0,83.1,3.1,180,47,0,44);
-            int i=0;
-            while(i+2<keys.length && keys[i+2].t<=t) i+=2;
+            int lo=0, hi=keys.length/2-1;
+            while(lo<hi) {
+                int mid=(lo+hi+1)>>>1;
+                if(keys[mid*2].t<=t) lo=mid;
+                else hi=mid-1;
+            }
+            int i=lo*2;
             Key a=keys[i], b=keys[i+1];
             double dt=b.t-a.t;
             double u=Math.clamp((t-a.t)/dt,0,1), f=smooth(u);

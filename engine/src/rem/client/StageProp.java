@@ -105,6 +105,10 @@ final class StageProp {
     }
     private final Identifier texture;
     private final Bone[] bones;
+    private final boolean[] bakedStatic;
+    private final boolean allStatic;
+    private final float[] staticQuads;
+    private final float[][] localNormals;
 
     static StageProp get(String id) {
         return CACHE.computeIfAbsent(id,StageProp::new);
@@ -131,6 +135,70 @@ final class StageProp {
         } catch(IOException e) {
             throw new UncheckedIOException("无法加载道具 "+id,e);
         }
+        bakedStatic=new boolean[bones.length];
+        localNormals=new float[bones.length][];
+        var staticPoses=new org.joml.Matrix4f[bones.length];
+        int staticFaceCount=0;
+        boolean everyStatic=true;
+        var a=new Vector3f();
+        var n=new Vector3f();
+        var pt=new Vector3f();
+        for(int i=0;i<bones.length;i++) {
+            var bone=bones[i];
+            boolean isStatic=bone.keys.length==1 && bone.sheet==null && (bone.parent<0 || bakedStatic[bone.parent]);
+            bakedStatic[i]=isStatic;
+            if(!isStatic) everyStatic=false;
+            if(isStatic) {
+                var transform=new org.joml.Matrix4f();
+                if(bone.parent>=0) transform.set(staticPoses[bone.parent]);
+                float[] p=bone.offset;
+                float[] k=bone.keys[0];
+                staticPoses[i]=transform.translate(p[0],p[1],p[2]).rotate(rotation(k[1],k[2],k[3]));
+                for(var face:bone.faces) {
+                    a.set(face[0]);
+                    n.set(face[1]).sub(a).cross(pt.set(face[2]).sub(a));
+                    if(n.lengthSquared()!=0) staticFaceCount++;
+                }
+            } else {
+                float[] norms=new float[bone.faces.length*3];
+                for(int f=0;f<bone.faces.length;f++) {
+                    var face=bone.faces[f];
+                    a.set(face[0]);
+                    n.set(face[1]).sub(a).cross(pt.set(face[2]).sub(a));
+                    if(n.lengthSquared()!=0) {
+                        n.normalize();
+                        norms[f*3]=n.x;
+                        norms[f*3+1]=n.y;
+                        norms[f*3+2]=n.z;
+                    }
+                }
+                localNormals[i]=norms;
+            }
+        }
+        allStatic=everyStatic;
+        staticQuads=new float[staticFaceCount*23];
+        int cursor=0;
+        for(int i=0;i<bones.length;i++) {
+            if(!bakedStatic[i]) continue;
+            var mat=staticPoses[i];
+            for(var face:bones[i].faces) {
+                a.set(face[0]);
+                n.set(face[1]).sub(a).cross(pt.set(face[2]).sub(a));
+                if(n.lengthSquared()==0) continue;
+                mat.transformDirection(n.normalize());
+                staticQuads[cursor++]=n.x;
+                staticQuads[cursor++]=n.y;
+                staticQuads[cursor++]=n.z;
+                for(var v:face) {
+                    mat.transformPosition(pt.set(v));
+                    staticQuads[cursor++]=pt.x;
+                    staticQuads[cursor++]=pt.y;
+                    staticQuads[cursor++]=pt.z;
+                    staticQuads[cursor++]=v[3];
+                    staticQuads[cursor++]=v[4];
+                }
+            }
+        }
     }
     private static Quaternionf rotation(double x,double y,double z) {
         return new Quaternionf().rotationZYX((float)Math.toRadians(z),(float)Math.toRadians(y),(float)Math.toRadians(x));
@@ -139,12 +207,23 @@ final class StageProp {
     record Sheet(int columns,int rows,double fps) {}
     record Bone(int parent,float[] offset,float[][] keys,float[][][] faces,Sheet sheet) {
         Quaternionf pose(double t) {
-            int i=0;
-            while(i+1<keys.length && keys[i+1][0]<=t) i++;
-            float[] a=keys[i], b=keys[Math.min(i+1,keys.length-1)];
-            var q=rotation(a[1],a[2],a[3]);
-            if(t<=a[0] || a==b) return q;
-            return q.slerp(rotation(b[1],b[2],b[3]),(float)((t-a[0])/(b[0]-a[0])));
+            int last=keys.length-1;
+            if(last==0 || t<=keys[0][0]) {
+                float[] a=keys[0];
+                return rotation(a[1],a[2],a[3]);
+            }
+            if(t>=keys[last][0]) {
+                float[] a=keys[last];
+                return rotation(a[1],a[2],a[3]);
+            }
+            int lo=0, hi=last;
+            while(lo+1<hi) {
+                int mid=(lo+hi)>>>1;
+                if(keys[mid][0]<=t) lo=mid;
+                else hi=mid;
+            }
+            float[] a=keys[lo], b=keys[hi];
+            return rotation(a[1],a[2],a[3]).slerp(rotation(b[1],b[2],b[3]),(float)((t-a[0])/(b[0]-a[0])));
         }
     }
     void submit(PoseStack stack,SubmitNodeCollector nodes,double x,double y,double z,
@@ -153,20 +232,33 @@ final class StageProp {
         stack.translate(x,y,z);
         stack.rotate(rotation(rx,ry,rz));
         stack.scale(scale,scale,scale);
-        var poses=new org.joml.Matrix4f[bones.length];
-        for(int i=0;i<bones.length;i++) {
-            var bone=bones[i];
-            var transform=new org.joml.Matrix4f();
-            if(bone.parent>=0) transform.set(poses[bone.parent]);
-            float[] p=bone.offset;
-            poses[i]=transform.translate(p[0],p[1],p[2]).rotate(bone.pose(seconds));
+        org.joml.Matrix4f[] poses=null;
+        if(!allStatic) {
+            poses=new org.joml.Matrix4f[bones.length];
+            for(int i=0;i<bones.length;i++) {
+                var bone=bones[i];
+                var transform=new org.joml.Matrix4f();
+                if(bone.parent>=0) transform.set(poses[bone.parent]);
+                float[] p=bone.offset;
+                poses[i]=transform.translate(p[0],p[1],p[2]).rotate(bone.pose(seconds));
+            }
         }
+        final var activePoses=poses;
         nodes.submitCustomGeometry(stack,RenderTypes.entityCutout(texture),(pose,out)->{
-            var a=new Vector3f();
             var normal=new Vector3f();
             var point=new Vector3f();
+            for(int q=0;q<staticQuads.length;q+=23) {
+                normal.set(staticQuads[q],staticQuads[q+1],staticQuads[q+2]);
+                for(int v=q+3;v<q+23;v+=5) {
+                    point.set(staticQuads[v],staticQuads[v+1],staticQuads[v+2]);
+                    out.addVertex(pose,point).setColor(-1).setUv(staticQuads[v+3],staticQuads[v+4])
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,normal);
+                }
+            }
+            if(activePoses==null) return;
             for(int i=0;i<bones.length;i++) {
-                var mat=poses[i];
+                if(bakedStatic[i]) continue;
+                var mat=activePoses[i];
                 var sheet=bones[i].sheet;
                 float du=0,dv=0;
                 if(sheet!=null) {
@@ -174,12 +266,13 @@ final class StageProp {
                     du=(float)(frame%sheet.columns)/sheet.columns;
                     dv=(float)(frame/sheet.columns)/sheet.rows;
                 }
-                for(var face:bones[i].faces) {
-                    a.set(face[0]);
-                    normal.set(face[1]).sub(a).cross(point.set(face[2]).sub(a));
-                    if(normal.lengthSquared()==0) continue;
-                    mat.transformDirection(normal.normalize());
-                    for(var v:face) {
+                var faces=bones[i].faces;
+                float[] norms=localNormals[i];
+                for(int f=0;f<faces.length;f++) {
+                    float nx=norms[f*3], ny=norms[f*3+1], nz=norms[f*3+2];
+                    if(nx==0 && ny==0 && nz==0) continue;
+                    mat.transformDirection(normal.set(nx,ny,nz));
+                    for(var v:faces[f]) {
                         mat.transformPosition(point.set(v));
                         out.addVertex(pose,point).setColor(-1).setUv(v[3]+du,v[4]+dv)
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,normal);
