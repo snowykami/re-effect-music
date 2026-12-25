@@ -47,6 +47,11 @@
 
 启动加 `--watch`，保存作品代码、模型、歌词或光影后自动构建，导演面板显示结果。试改地图用 `--isolated --watch`，只在临时副本更新方块。AI 修改作品后须同轮完成生成和构建。手动命令及限制见 [运行中更新](docs/director.md#运行中更新)。
 
+## 作品演示
+
+- **《昔涟》（Ripples of Past Reverie）**（`works/ripples-of-past-reverie`）：[Bilibili 4K 120帧 HDR / Hi-Res 成品](https://www.bilibili.com/video/BV1bKShzVEQi/)
+- **《Endless Dreams》**（`works/endless-dreams`）：[Bilibili 成品](https://www.bilibili.com/video/BV1tnSAzFEhX/)
+
 ## 开源协议与版权说明
 
 - **引擎与工具代码**（`core/`、`engine/`、`tools/`、`studio/` 等）：采用 [GNU GPL-3.0](LICENSE) 协议开源。
