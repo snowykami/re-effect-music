@@ -11,14 +11,16 @@ final class Encoder {
     private static final byte[] END=new byte[0];
 
     Encoder(int width,int height,int fps,String codec) throws IOException {
-        int bytes=Math.multiplyExact(width*height,4);
+        boolean hdr=Boolean.getBoolean("rem.hdr");
+        int pixelBytes=hdr?8:4;
+        int bytes=Math.multiplyExact(width*height,pixelBytes);
         int count=Math.clamp(Runtime.getRuntime().maxMemory()/8/bytes,3,12);
         free=new ArrayBlockingQueue<>(count);
         pending=new ArrayBlockingQueue<>(count+1);
         for(int i=0;i<count;i++) free.add(new byte[bytes]);
-        System.out.println("REM encoder "+codec+" buffers="+count);
+        System.out.println("REM encoder "+codec+" buffers="+count+" hdr="+hdr);
         var args=new java.util.ArrayList<>(java.util.List.of(System.getProperty("rem.ffmpeg"),"-n","-f","rawvideo",
-            "-pix_fmt","rgba","-s",width+"x"+height,"-r",""+fps,"-i","-","-an",
+            "-pix_fmt",hdr?"rgba64le":"rgba","-s",width+"x"+height,"-r",""+fps,"-i","-","-an",
             "-c:v"));
         args.addAll(java.util.List.of(codec.split(" ")));
         args.add(Export.stills==null?"picture.mp4":"shot-%03d.png");

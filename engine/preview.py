@@ -43,6 +43,8 @@ quality.add_argument(
 )
 parser.add_argument("--aspect", choices=("16:9", "1.85:1", "2:1", "2.35:1", "21:9"), default="16:9",
                     help="画面宽高比：默认 16:9，可选 1.85:1、2:1、2.35:1 或 21:9")
+parser.add_argument("--hdr", nargs="?", const="hlg", choices=("hlg", "pq"),
+                    help="导出 16-bit 源缓冲真 10-bit HDR 视频（默认推荐 hlg 激发 XDR 1000nits 且兼容多平台，可选 pq 即 HDR10）")
 parser.add_argument("--stills", type=float, nargs="+", metavar="SEC", help="按指定秒数依次截取游戏画面 PNG")
 parser.add_argument("-o", "--output", type=Path, help="直接将导出的预览画面或截图保存到目标路径（自动带 preview- 前缀）并立即回收临时实例")
 parser.add_argument("--morph", type=Path, help="临时使用指定的粒子变形 JSON")
@@ -60,6 +62,8 @@ if args.draft and not args.render:
     parser.error("--draft 仅用于 --render 或 --stills")
 if args.draft and args.master:
     parser.error("--draft 不可与 --master 无损母版并用")
+if args.hdr and (not args.render or args.stills or args.master or args.stage_shader):
+    parser.error("--hdr 仅用于本地 BSL 光影的视频逐帧导出，不与 --stills、--master 或 --stage-shader 并用")
 if args.effects is not None and (args.test or (args.render is not None and not args.draft)):
     parser.error("--effects 仅用于开发预览或 --draft 快速导出，测试和正式导出始终使用完整光影")
 disabled = set()
@@ -179,16 +183,17 @@ if args.render:
     if args.stills:
         extra.append("-Drem.stills="+",".join(map(str,args.stills)))
         encoder="cpu"
-    codec="png -pix_fmt rgb24" if args.stills else encoding.options(encoder,width,fps,args.master,height=height)
+    codec="png -pix_fmt rgb24" if args.stills else encoding.options(encoder,width,fps,args.master,height=height,hdr=args.hdr)
     if encoder!="cpu":
-        test_cmd=[ffmpeg,"-v","error","-f","lavfi","-i",f"color=s={width}x{height}:r={fps},format=rgba",
+        in_fmt = "rgba64le" if args.hdr else "rgba"
+        test_cmd=[ffmpeg,"-v","error","-f","lavfi","-i",f"color=s={width}x{height}:r={fps},format={in_fmt}",
                   "-frames:v","3","-c:v",*codec.split(),"-f","null","-"]
         if subprocess.run(test_cmd,capture_output=True).returncode:
             if args.encoder!="auto":
                 parser.error(f"当前设备或 FFmpeg 不支持 {encoder} 的所选画质")
             print("硬件编码不可用，使用软件编码")
-            codec=encoding.options("cpu",width,fps,height=height)
-    print("视频编码",codec.split()[0],flush=True)
+            codec=encoding.options("cpu",width,fps,height=height,hdr=args.hdr)
+    print("视频编码",codec.split()[0],*(["HDR-" + args.hdr.upper()] if args.hdr else []),flush=True)
     sources = list((root / "engine/render").rglob("*.java"))
     visual_track=args.track or info["tracks"][0]
     (game / "picture.meta.json").write_text(
@@ -199,6 +204,7 @@ if args.render:
                 mode="stills" if args.stills else "render",
                 draft=bool(args.draft),
                 aspect=args.aspect,
+                hdr=args.hdr,
                 start=args.at,
                 frames=args.render,
                 fps=fps,
@@ -210,6 +216,8 @@ if args.render:
         ),
         encoding="utf-8",
     )
+    if args.hdr:
+        extra += ["-Drem.hdr=true", f"-Drem.hdrMode={args.hdr}"]
     extra += [
         f"-Drem.exportTrack={visual_track}",
         f"-Drem.frames={args.render}",
@@ -234,11 +242,11 @@ if args.stage_shader:
     stage.select_shader(game,pack_name)
     extra.append("-Drem.stageShader=true")
 else:
-    print("本地光影", "已关闭 " + "、".join(v[0] for k,v in shaderpack.FEATURES.items() if k in disabled)
-          if disabled else "完整效果", flush=True)
+    print("本地光影", ("已关闭 " + "、".join(v[0] for k,v in shaderpack.FEATURES.items() if k in disabled)
+          if disabled else "完整效果") + (f" · HDR ({args.hdr.upper()} 1000nits)" if args.hdr else ""), flush=True)
     shaderpack.prepare(game, dream=args.dream, exporting=bool(args.render),
                        moon=stage.moon_config(config, info),
-                       source=version/'shaderpacks'/shaderpack.BASE, disabled=disabled)
+                       source=version/'shaderpacks'/shaderpack.BASE, disabled=disabled, hdr=args.hdr)
 if not args.render and not test:
     hot=data/'hot'
     hot.mkdir(exist_ok=True)
@@ -293,7 +301,7 @@ with tempfile.TemporaryDirectory() as temp:
                 dict(
                     required=True,
                     package="rem.export",
-                    client=["RenderHook", "HiddenSurface", "ExportMouse", "StageAtlas", "StageSprite", "StageAmbience"],
+                    client=["RenderHook", "HiddenSurface", "ExportMouse", "StageAtlas", "StageSprite", "StageAmbience", "HdrTarget", "HdrColorState", "HdrPipelines", "HdrGui"],
                     injectors=dict(defaultRequire=1),
                 )
             )

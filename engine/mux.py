@@ -78,14 +78,19 @@ if not fps or nb_frames < 1 or (not is_release and fps not in allowed_fps):
 
 duration = nb_frames / fps
 
+hdr_mode = meta_info.get('hdr')
+if not hdr_mode and video.get('color_transfer') in ('arib-std-b67', 'smpte2084'):
+    hdr_mode = 'hlg' if video['color_transfer'] == 'arib-std-b67' else 'pq'
+
 if args.output is not None:
     output = tagged_out_path(args.output, release=is_release)
 else:
     prefix = 'release-' if is_release else 'preview-'
     track_tag = f'-{tracks[0]}' if len(tracks) == 1 else ''
+    hdr_tag = f'-hdr-{hdr_mode}' if hdr_mode else ''
     seg_tag = '' if is_full else f'-{start:g}s-{nb_frames}f'
     res_tag = f"{video['height']}p{fps}" if video['width'] * 9 == video['height'] * 16 else f"{video['width']}x{video['height']}p{fps}"
-    stem = f"{prefix}{work_slug}-{res_tag}{track_tag}{seg_tag}"
+    stem = f"{prefix}{work_slug}-{res_tag}{hdr_tag}{track_tag}{seg_tag}"
     output = out / f'{stem}.mp4'
     if not is_release and output.exists():
         idx = 2
@@ -121,7 +126,11 @@ with tempfile.TemporaryDirectory() as tmp:
         cmd += ['-map', f'{i + 1}:a', f'-metadata:s:a:{i}', f'handler_name={label}',
                 f'-disposition:a:{i}', 'default' if i == 0 else '0']
     index = str(len(tracks) + 1)
-    cmd += ['-map_metadata', index, '-map_chapters', index, '-c:v', 'copy', '-c:a', 'aac',
+    v_tags = ['-tag:v', 'hvc1'] if video.get('codec_name') == 'hevc' else []
+    if hdr_mode:
+        trc = 'arib-std-b67' if hdr_mode == 'hlg' else 'smpte2084'
+        v_tags += ['-colorspace', 'bt2020nc', '-color_primaries', 'bt2020', '-color_trc', trc]
+    cmd += ['-map_metadata', index, '-map_chapters', index, '-c:v', 'copy', *v_tags, '-c:a', 'aac',
             '-b:a', '320k' if fps == 120 else '256k', '-af', 'apad', '-t', str(duration),
             '-movflags', '+faststart', '-progress', 'pipe:1', '-nostats', output]
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as proc:

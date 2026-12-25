@@ -11,6 +11,8 @@ public final class Export {
     static final double start=Double.parseDouble(System.getProperty("rem.outputStart","0"));
     static final int width=Integer.getInteger("rem.width",1920),height=Integer.getInteger("rem.height",1080);
     static final int fps=Integer.getInteger("rem.fps",60);
+    static final boolean hdr=Boolean.getBoolean("rem.hdr");
+    static final int pixelBytes=hdr?8:4;
     static final double[] stills=System.getProperty("rem.stills")==null?null:
         java.util.Arrays.stream(System.getProperty("rem.stills").split(",")).mapToDouble(Double::parseDouble).toArray();
     static int issued,written;
@@ -133,11 +135,11 @@ public final class Export {
             if(Math.abs(d.now.seconds()-time)>.000001) return;
             var target=mc.gameRenderer.mainRenderTarget();
             var texture=target.getColorTexture();
-            if(target.width!=width || target.height!=height || texture.getFormat().blockSize()!=4)
-                throw new IllegalStateException("导出画面尺寸或颜色格式错误 "+target.width+"x"+target.height);
+            if(target.width!=width || target.height!=height || texture.getFormat().blockSize()!=pixelBytes)
+                throw new IllegalStateException("导出画面尺寸或颜色格式错误 "+target.width+"x"+target.height+" bytes="+texture.getFormat().blockSize());
             var device=RenderSystem.getDevice();
             var buffer=pool.isEmpty()?device.createBuffer(()->"REM readback",
-                GpuBuffer.USAGE_COPY_DST|GpuBuffer.USAGE_MAP_READ,4L*width*height):pool.removeFirst();
+                GpuBuffer.USAGE_COPY_DST|GpuBuffer.USAGE_MAP_READ,(long)pixelBytes*width*height):pool.removeFirst();
             int number=issued++;
             device.createCommandEncoder().copyTextureToBuffer(texture,buffer,0L,()->{
                 if(done) return;
@@ -146,7 +148,7 @@ public final class Export {
                     long before=System.nanoTime();
                     byte[] pixels=writer.acquire();
                     long acquired=System.nanoTime();
-                    int stride=width*4;
+                    int stride=width*pixelBytes;
                     try(var view=buffer.map(true,false)) {
                         var data=view.data();
                         for(int row=0,dst=0,src=(height-1)*stride;row<height;row++,dst+=stride,src-=stride)

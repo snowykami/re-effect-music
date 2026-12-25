@@ -73,7 +73,33 @@ def scene_lighting(data):
         """ + data[end:])
 
 
-def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moon=None):
+def hdr_transform(name, data, hdr):
+    if not hdr:
+        return data
+    if hdr not in ("hlg", "pq"):
+        raise ValueError("HDR 模式仅支持 hlg 或 pq")
+    if name == "shaders/program/final.glsl":
+        old = b"const int colortex1Format = RGB8;"
+        if data.count(old) != 1:
+            raise ValueError("无法定位 BSL 后处理缓冲格式 colortex1Format")
+        return data.replace(old, b"const int colortex1Format = RGBA16;")
+    if name == "shaders/program/composite5.glsl":
+        tonemap = b"void BSLTonemap(inout vec3 color) {"
+        gamma = b"color = pow(color, vec3(1.0 / 2.2));"
+        if data.count(tonemap) != 1 or data.count(gamma) != 1:
+            raise ValueError("无法定位 BSL 色调映射或伽马阶段")
+        helper = Path(__file__).with_name("hdr.glsl").read_bytes() + b"\n"
+        encoder = b"remEncodeHLG" if hdr == "hlg" else b"remEncodePQ"
+        data = data.replace(
+            tonemap,
+            helper + tonemap + b"\n\tcolor = remHdrTonemap2020(color);\n\treturn;",
+        )
+        data = data.replace(gamma, b"color = " + encoder + b"(color);")
+        data = data.replace(b"(filmGrain - 0.5) / 256.0", b"(filmGrain - 0.5) / 2048.0")
+    return data
+
+
+def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moon=None, hdr=None):
     folder = game / "shaderpacks"
     base = source or folder / BASE
     if not base.is_file():
@@ -195,6 +221,8 @@ def prepare(game, dream=False, *, source=None, exporting=False, disabled=(), moo
                 data = data[:pos] + light + data[pos:]
             if name in ("shaders/lib/atmospherics/clouds.glsl", "shaders/lib/lighting/shadows.glsl"):
                 data = cloud_clock(data)
+            if hdr and name in ("shaders/program/composite5.glsl", "shaders/program/final.glsl"):
+                data = hdr_transform(name, data, hdr)
             if name == "shaders/shaders.properties":
                 data += props + b"\nalphaTest.gbuffers_particles=GREATER 0.01\n"
             dst.writestr(name, data)

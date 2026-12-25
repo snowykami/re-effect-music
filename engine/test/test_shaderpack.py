@@ -39,3 +39,19 @@ class PreviewEffects(unittest.TestCase):
         for settings in (b"", self.settings * 2):
             with self.assertRaises(ValueError):
                 shaderpack.preview_settings(settings, {"clouds"})
+
+    def test_hdr_transform(self):
+        final_src = b"/*\nconst int colortex1Format = RGB8;\n*/\nvoid main(){}"
+        comp5_src = (b"void BSLTonemap(inout vec3 color) {\n\tcolor = clamp(color, 0.0, 1.0);\n}\n"
+                     b"void main(){\n\tBSLTonemap(color);\n\tcolor = pow(color, vec3(1.0 / 2.2));\n"
+                     b"\tcolor += (filmGrain - 0.5) / 256.0;\n}")
+        final_out = shaderpack.hdr_transform("shaders/program/final.glsl", final_src, "hlg")
+        self.assertIn(b"colortex1Format = RGBA16;", final_out)
+        comp5_hlg = shaderpack.hdr_transform("shaders/program/composite5.glsl", comp5_src, "hlg")
+        self.assertIn(b"remHdrTonemap2020(color);", comp5_hlg)
+        self.assertIn(b"remEncodeHLG(color);", comp5_hlg)
+        self.assertIn(b"/ 2048.0", comp5_hlg)
+        comp5_pq = shaderpack.hdr_transform("shaders/program/composite5.glsl", comp5_src, "pq")
+        self.assertIn(b"remEncodePQ(color);", comp5_pq)
+        with self.assertRaises(ValueError):
+            shaderpack.hdr_transform("shaders/program/final.glsl", b"void main(){}", "hlg")
