@@ -103,8 +103,11 @@ p.spotLight(48, 14, -59, 0xc3e4ff, .78, 9, 44, 10, -62, 39);
 uv run "engine/build.py" <作品目录>
 uv run "works/<作品目录>/scene/world.py"
 uv run "engine/check.py"
+uv run "engine/test_reload.py"
 uv run "engine/preview.py" --test
 ```
+
+`test_reload.py` 验证父加载器已有同名作品类时的内存替换、资源更新、共享接口、文件释放与时长收敛。配置 CutProbe 的作品还在 `preview.py --test` 中验证 JAR 原子替换后的实际热重载及暂停位置保持。
 
 `check.py` 以 MC 分镜脚本为参照，逐帧检查位置、朝向、横滚和视场角，同时检查时钟、插值及特效数值。`--test` 用临时世界和静音 PCM 实测按键、鼠标拖动定位及松手恢复播放、声卡时钟、跨段定位、循环和退出，成功后将实机截图保存到 `engine/out/preview-shots/` 并自动回收临时实例。脚本的离线测试账号无法登录 Realms。
 
@@ -185,13 +188,20 @@ uv run "engine/preview.py" endless-dreams --background --uhd --at 139 --render 1
 
 ## 运行中更新
 
-独立预览通过 rem.dataRoot 直接读取 `engine/out/rem/<作品目录>/`。每 10 个客户端 tick 检查一次文件状态，发现变化后后台等待 200 ms，读取并校验，再由主线程切换。演出暂停时也可更新。更新失败保留旧版，修正文件再保存即可。切换音轨时重新读取对应 PCM。总时长、音轨列表变化需按 X 后按 I，Java 代码和 JAR 变化需重启。
+独立预览通过 `rem.dataRoot` 读取演出数据，通过 `rem.outDir`（未指定时从 dataRoot 上级推导）监控作品 JAR。JAR 默认按 Project.id 推导；既有作品目录 ID 与模组 ID 不同时，采用 Fabric 入口提供者的实际模组 ID（如 `rem-cyrene.jar`）。每 10 tick 检查修改时间、大小和文件标识，后台等待 200 ms 稳定后读取，在主线程切换。通常约 0.5–0.7 秒加加载耗时更新，并非固定 0.5 秒上限。离线包无开发属性时不监控外部 JAR。
 
-修改分镜源文件后，在仓库根目录执行以下命令单独导出演出数据和已有的预览音轨。原始 MIDI 或音频素材变化需先重新运行作品的素材准备步骤。地图方块不会随演出文件变动。
+| 修改内容 | 触发命令 | 客户端行为 |
+| --- | --- | --- |
+| 作品 Java 粒子、灯光、演出 | `uv run "engine/build.py" <作品目录> --mod-only` | 内存 Child-First 加载新作品，免重启 |
+| 道具、动作和贴图 | 先运行受影响的 `scene/*.py`，再运行上述 `--mod-only` | 清除模型缓存、释放旧动态纹理并重新预热 |
+| 内置 morph.json、静态点云 | `--mod-only`；点云生成脚本先运行 | 随新 JAR 更新变形层 |
+| `-Drem.morph` 指定的外部 JSON | 保存该文件 | 自动重载；更换启动参数需要重启 |
+| 分镜、歌词字幕、show.json、音轨混音及 PCM | `uv run "engine/build.py" <作品目录> --data-only` | 保留播放位置和暂停状态，更新时长、章节、同名音轨 |
+| 引擎/core/Mixin、启动参数、地图区块重置 | 默认构建并重启；地图先运行生成脚本 | 需要重启客户端 |
 
-```sh
-uv run "engine/build.py" --data-only
-```
+默认构建自动增量更新模组与演出数据；`--mod-only` 跳过素材及 show.json；`--data-only` 使用已有素材导出演出数据和音轨。原始 MIDI、音频或模型生成脚本变化时，先重新生成相应素材。AI 每次修改作品必须同轮自动完成生成和构建，不得只保存源码或要求常驻客户端重启。
+
+热切换保留自由机位、当前秒数、播放/暂停与有效循环范围；时长缩短时位置和循环范围收敛到新末尾。同名音轨优先保留，删除时回退首轨或静音。JAR 或 JSON 无效时显示“热重载失败，已保留上一版演出”，修复保存后自动恢复。作品仍只依赖 rem.api、JDK 和 Gson；引擎接口保持父加载器共享。道具像素贴图使用 NEAREST 动态纹理并在替换/退出时释放。
 
 ## AI 编辑地图
 

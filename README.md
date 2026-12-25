@@ -44,3 +44,5 @@
 换设备请先按[另一台 Mac 的导出测试](docs/director.md#另一台-mac-的导出测试)准备客户端和本地素材。运行 `uv run engine/preview.py endless-dreams --doctor` 核对路径，找不到时复制 [.env.example](.env.example) 为 `.env` 填写本机配置。
 
 [首次构建](docs/director.md#构建和验证) · [打包整合包](docs/modpack.md) · [AI 知识库](docs/README.md)
+
+作品 Java、道具/贴图与变形粒子支持免重启更新：修改后运行 `uv run "engine/build.py" <作品目录>`；仅模组用 `--mod-only`，仅演出数据用 `--data-only`。AI 修改作品后须同轮自动生成素材并构建。引擎、启动参数或地图区块重置需要重启，详见 [运行中更新](docs/director.md#运行中更新)。

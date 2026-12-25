@@ -71,7 +71,7 @@ public final class Director {
     final ClientLevel level;
     public final net.minecraft.world.clock.ClockInstance skyClock;
     public long skyTicks() { return show.skyTicks(now.seconds()); }
-    final Project project;
+    Project project;
     Project.Show show;
     final LiveData live;
     Pcm pcm;
@@ -82,9 +82,9 @@ public final class Director {
     public void particleAdded() {
         if(clock.playing()) stats.added();
     }
-    private final MorphLayer morph;
+    MorphLayer morph;
     final Path folder;
-    final String[] tracks;
+    String[] tracks;
     double[] chapters;
     Frame now=new Frame(0);
     public Project.Pose pose;
@@ -96,7 +96,7 @@ public final class Director {
     private volatile int teleportId;
     boolean waiting, resume, effects=true;
     int track=-1, count, cooldown;
-    private Project.Show plannedShow;
+    Project.Show plannedShow;
     private Project.Preload preload;
     private int plannedDistance;
     private long preloadDeadline;
@@ -329,7 +329,7 @@ public final class Director {
             spectator=savedSpectator!=null ? savedSpectator : initialSpectator(m);
         }
     }
-    private String visualTrack() {
+    String visualTrack() {
         return EXPORTING ? EXPORT_TRACK : (track<0 ? "" : tracks[track]);
     }
     String trackName() {
@@ -341,7 +341,8 @@ public final class Director {
         for(int i=0;i<all.length;i++) if(all[i].equals(name)) return show.trackName(i);
         return "原唱";
     }
-    void audio(int index) {
+    void audio(int index) { audio(index,null); }
+    void audio(int index,byte[] samples) {
         boolean play=clock.playing();
         clock.pause();
         clock.output(null);
@@ -356,7 +357,7 @@ public final class Director {
                     clock.output(new NoteAudio(folder,name.equals("midi")));
                 } else {
                     var path=AudioSource.file(folder,name);
-                    pcm=new Pcm(path);
+                    pcm=samples==null?new Pcm(path):new Pcm(samples);
                     live.audio(path);
                     clock.output(pcm);
                 }
@@ -487,6 +488,7 @@ public final class Director {
         if(active!=this) return;
         boolean wasFree=free;
         if(wasFree) { recordSpectator(true); releaseCamera(); }
+        StageProp.reload(null);
         transitions.close();
         captions.close();
         secondary.close();

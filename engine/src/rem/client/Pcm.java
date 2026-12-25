@@ -57,7 +57,10 @@ final class Pcm implements AudioSource {
         } finally { MemoryUtil.memFree(src); }
     }
     Pcm(Path path) throws Exception {
-        pcm = decode(path);
+        this(decode(path));
+    }
+    Pcm(byte[] samples) throws Exception {
+        pcm = samples;
         if(pcm.length==0 || pcm.length%4!=0) throw new IOException("无效音频");
         AudioFormat format = new AudioFormat(HZ,16,2,true,false);
         line = AudioSystem.getSourceDataLine(format);

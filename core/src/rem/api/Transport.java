@@ -11,7 +11,7 @@ public final class Transport implements AutoCloseable {
         void close();
     }
     private final LongSupplier nanos;
-    private final double duration;
+    private double duration;
     private Output output;
     private double anchor, speed = 1, in, out;
     private long started;
@@ -21,6 +21,16 @@ public final class Transport implements AutoCloseable {
         if (!Double.isFinite(duration) || duration <= 0) throw new IllegalArgumentException("duration");
         this.duration = this.out = duration;
         this.nanos = nanos;
+    }
+    /** 更新演出长度，保留播放位置和仍有效的循环范围。调用前暂停。 */
+    public void duration(double next) {
+        if(!Double.isFinite(next) || next<=0) throw new IllegalArgumentException("无效演出时长");
+        boolean full=out==duration;
+        duration=next;
+        anchor=Math.min(anchor,next);
+        out=full?next:Math.min(out,next);
+        in=Math.min(in,Math.max(0,out-.05));
+        if(out-in<.05) loop=false;
     }
     public boolean playing() { return playing; }
     public double speed() { return speed; }

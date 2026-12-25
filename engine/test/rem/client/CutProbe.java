@@ -29,6 +29,33 @@ public final class CutProbe implements ClientModInitializer {
             || !panel.mouseReleased(hit) || Math.abs(d.now.seconds()-59.861)>.001 || d.resume)
             throw new AssertionError("底栏拖动定位失败");
     }
+    private void checkReload(Director d) throws Exception {
+        String out=System.getProperty("rem.outDir");
+        if(out==null) return;
+        Thread.sleep(1500);
+        final rem.api.Project[] before={null};
+        final double[] position={0};
+        run(()->{ d.clock.pause(); before[0]=d.project; position[0]=d.clock.sample().seconds(); });
+        var jar=d.live.jar;
+        var temp=java.nio.file.Files.createTempFile(jar.getParent(),"reload-test-",".jar.part");
+        try {
+            java.nio.file.Files.copy(jar,temp,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            java.nio.file.Files.move(temp,jar,java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally { java.nio.file.Files.deleteIfExists(temp); }
+        long deadline=System.nanoTime()+10_000_000_000L;
+        boolean[] changed={false};
+        do {
+            Thread.sleep(100);
+            run(()->changed[0]=d.project!=before[0]);
+        } while(!changed[0] && System.nanoTime()<deadline);
+        run(()->{
+            if(!changed[0] || d.project.getClass()==before[0].getClass() || d.clock.playing()
+                || Math.abs(d.clock.sample().seconds()-position[0])>.001 || !d.live.error.isEmpty())
+                throw new AssertionError("作品热重载或暂停位置保持失败");
+            System.out.println("REM 实机作品 JAR 热重载验证通过");
+        });
+    }
     private int waits;
     private boolean finished;
     private double last,maxGap;
@@ -52,6 +79,7 @@ public final class CutProbe implements ClientModInitializer {
                     Director.active.audio(-1);
                 });
                 var d=Director.active;
+                checkReload(d);
                 if(d.show.transitions()==null || d.show.transitions().length==0)
                     throw new AssertionError("no cuts");
                 run(()->{

@@ -11,7 +11,22 @@ def compile_to(target, sources, extra=''):
     target.mkdir(parents=True,exist_ok=True)
     subprocess.run([jdk/'javac','-encoding','UTF-8','--release','25','-proc:none','-cp',cp+extra,'-d',target,*sources],check=True)
 
-def build(configs):
+def stale(outputs, inputs):
+    if not all(p.is_file() for p in outputs):
+        return True
+    limit=min(p.stat().st_mtime_ns for p in outputs)
+    return any(p.exists() and p.stat().st_mtime_ns>limit for p in inputs)
+
+def atomic_jar(jdk, target, classes):
+    with tempfile.NamedTemporaryFile(dir=target.parent,suffix='.jar.part',delete=False) as f:
+        temp=Path(f.name)
+    try:
+        subprocess.run([jdk/'jar','cf',temp,'-C',classes,'.'],check=True)
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+
+def build(configs, force=False):
     out.mkdir(exist_ok=True,parents=True)
     jdk,version=discover().jdk,discover().version
     iris=next((version/'mods').glob('iris-fabric-*.jar'),None)
@@ -19,33 +34,42 @@ def build(configs):
         raise SystemExit(f'未找到 Iris，请检查 {version / "mods"}')
     with tempfile.TemporaryDirectory() as tmp:
         classes=Path(tmp)/'engine'
-        # Fabric API 在运行时由加载器展开，编译期仅取命令及事件接口。
-        api=next((version/'mods').glob('fabric-api-*.jar'),None)
-        if not api:
-            raise SystemExit('未找到 Fabric API，请检查客户端模组目录')
-        with zipfile.ZipFile(api) as archive:
-            deps=[archive.extract(name,tmp) for name in archive.namelist()
-                  if name.startswith(('META-INF/jars/fabric-command-api-v2-', 'META-INF/jars/fabric-api-base-'))]
-        compile_to(classes,[*(root/'core/src').rglob('*.java'),*(root/'engine/src').rglob('*.java')],
-                   os.pathsep+os.pathsep.join([str(iris),*deps]))
-        data=dict(schemaVersion=1,id='rem_engine',version='0.1.0',name='REM Engine',environment='client',
-                  entrypoints={'client':['rem.client.ViewCommands']},
-                  depends={'minecraft':'26.3','java':'>=25','fabric-command-api-v2':'*'},mixins=['rem.mixins.json'])
-        (classes/'fabric.mod.json').write_text(json.dumps(data))
-        (classes/'rem.mixins.json').write_text(json.dumps(dict(required=True,package='rem.client.mixin',
-            client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin','StartupMixin','LevelLoadingMixin'],injectors=dict(defaultRequire=1))))
-        (classes/'rem-startup.png').write_bytes((root/'engine/startup.png').read_bytes())
-        (classes/'rem-loading').mkdir()
-        for asset in ('sky.png','piano.json'):
-            (classes/'rem-loading'/asset).write_bytes((root/'engine/loading'/asset).read_bytes())
-        sprites.generate(classes)
-        stage.sounds(classes)
-        (out/'THIRD_PARTY_LICENSES.txt').write_text(stage.licenses(),encoding='utf-8')
-        stage.shader(out/"REM-Stage.zip")
         engine=out/'rem-engine.jar'
-        subprocess.run([jdk/'jar','cf',engine,'-C',classes,'.'],check=True)
+        engine_inputs=[root/'core/src',root/'engine/src',root/'engine/loading',Path(__file__),root/'engine/runtime.py',root/'engine/sprites.py',root/'engine/stage.py',root/'engine/startup.png',
+                       *(root/'engine/loading').rglob('*'),*(root/'core/src').rglob('*'),*(root/'engine/src').rglob('*')]
+        if force or stale([engine],engine_inputs):
+            # Fabric API 在运行时由加载器展开，编译期仅取命令及事件接口。
+            api=next((version/'mods').glob('fabric-api-*.jar'),None)
+            if not api:
+                raise SystemExit('未找到 Fabric API，请检查客户端模组目录')
+            with zipfile.ZipFile(api) as archive:
+                deps=[archive.extract(name,tmp) for name in archive.namelist()
+                      if name.startswith(('META-INF/jars/fabric-command-api-v2-', 'META-INF/jars/fabric-api-base-'))]
+            compile_to(classes,[*(root/'core/src').rglob('*.java'),*(root/'engine/src').rglob('*.java')],
+                       os.pathsep+os.pathsep.join([str(iris),*deps]))
+            data=dict(schemaVersion=1,id='rem_engine',version='0.1.0',name='REM Engine',environment='client',
+                      entrypoints={'client':['rem.client.ViewCommands']},
+                      depends={'minecraft':'26.3','java':'>=25','fabric-command-api-v2':'*'},mixins=['rem.mixins.json'])
+            (classes/'fabric.mod.json').write_text(json.dumps(data))
+            (classes/'rem.mixins.json').write_text(json.dumps(dict(required=True,package='rem.client.mixin',
+                client=['CameraMixin','InputMixin','LifecycleMixin','ModelMixin','ParticleGroupMixin','IrisMixin','CaptionMixin','LeavesMixin','SkyClockMixin','DirectorPlayerMixin','StartupMixin','LevelLoadingMixin'],injectors=dict(defaultRequire=1))))
+            (classes/'rem-startup.png').write_bytes((root/'engine/startup.png').read_bytes())
+            (classes/'rem-loading').mkdir()
+            for asset in ('sky.png','piano.json'):
+                (classes/'rem-loading'/asset).write_bytes((root/'engine/loading'/asset).read_bytes())
+            sprites.generate(classes)
+            stage.sounds(classes)
+            (out/'THIRD_PARTY_LICENSES.txt').write_text(stage.licenses(),encoding='utf-8')
+            stage.shader(out/"REM-Stage.zip")
+            atomic_jar(jdk,engine,classes)
         for config in configs:
             project=json.loads(config.read_text(encoding='utf-8'))
+            jar=out/(project['id'].replace('_','-')+'.jar')
+            inputs=[engine,config,Path(__file__),root/'engine/props.py',config.parent/'src',
+                    *(config.parent/'src').rglob('*'),config.parent/'morph.json',config.parent,
+                    config.parent.parent/'models',*(config.parent.parent/'models').rglob('*')]
+            if not force and not stale([jar],inputs):
+                continue
             song=Path(tmp)/project['id']
             compile_to(song,list((config.parent/'src').rglob('*.java')),os.pathsep+str(engine))
             (song/'fabric.mod.json').write_text(json.dumps(dict(schemaVersion=1,id=project['id'],
@@ -58,7 +82,7 @@ def build(configs):
                 dest.parent.mkdir(parents=True,exist_ok=True)
                 dest.write_bytes(morph.read_bytes())
             jar=out/(project['id'].replace('_','-')+'.jar')
-            subprocess.run([jdk/'jar','cf',jar,'-C',song,'.'],check=True)
+            atomic_jar(jdk,jar,song)
 
 def assets(config):
     work=config.parent
@@ -168,7 +192,7 @@ def sync_ide():
     settings_path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + '\n',encoding='utf-8')
 
 
-def prepare(config, force=False, data_only=False):
+def prepare(config, force=False, data_only=False, mod_only=False):
     info=project(config)
     name=slug(config)
     work=config.parent.parent
@@ -181,15 +205,10 @@ def prepare(config, force=False, data_only=False):
         return any(p.exists() and p.stat().st_mtime_ns>limit for p in inputs)
 
     common=[config,Path(__file__),root/'.env',root/'engine/workspace.py']
-    jars=[out/'rem-engine.jar',out/(info['id'].replace('_','-')+'.jar')]
-    java=[p for directory in (root/'engine/src',root/'core/src',config.parent/'src')
-          for p in directory.rglob('*.java')]
-    java.extend((work/"models").glob("*"))
-    java.extend([work/"models",root/"engine/props.py",root/"engine/startup.png",*(root/"engine/loading").glob("*")])
-    java.extend([config.parent, config.parent/'morph.json'])
-    if not data_only and stale(jars,common+java+[root/'engine/sprites.py',root/'engine/stage.py',root/'engine/runtime.py']):
-        print('编译模组',name,flush=True)
-        build([config])
+    if not data_only:
+        build([config],force=force)
+    if mod_only:
+        return
     inputs=common+list((work/'music').glob('*.py'))+list((work/'music/local').glob('*.mid'))
     inputs.extend((work/'music/lyrics').glob('*.ttml'))
     inputs.extend((work/'music/lyrics').glob('*.json'))
@@ -231,8 +250,11 @@ if __name__=='__main__':
     parser.add_argument('--list',action='store_true',help='列出作品')
     parser.add_argument('--all',action='store_true',help='构建全部已配置的作品')
     parser.add_argument('--data-only',action='store_true',help='使用现有素材，仅导出演出数据和更新过的音轨')
+    parser.add_argument('--mod-only',action='store_true',help='仅增量构建作品模组，跳过素材和演出数据')
     parser.add_argument('--ide',action='store_true',help='更新 IDE 配置')
     args=parser.parse_args()
+    if args.mod_only and args.data_only:
+        parser.error('--mod-only 与 --data-only 不能并用')
     if args.list:
         list_projects()
     elif args.ide:
@@ -241,4 +263,4 @@ if __name__=='__main__':
         if args.all and args.workspace:
             parser.error('不能同时选择单个作品和全部作品')
         for config in projects() if args.all else [select(args.workspace,interactive=True)]:
-            prepare(config,force=True,data_only=args.data_only)
+            prepare(config,data_only=args.data_only,mod_only=args.mod_only)

@@ -16,6 +16,48 @@ import org.joml.Vector3f;
 /** 道具资源按标识共享。每个实例的姿态只取决于传入的局部时间。 */
 final class StageProp {
     private static final ConcurrentHashMap<String,StageProp> CACHE=new ConcurrentHashMap<>();
+    private static ProjectLoader resources;
+    private static final java.util.Set<Identifier> dynamic=new java.util.HashSet<>();
+    static void reload(ProjectLoader next) {
+        CACHE.clear();
+        for(var id:dynamic) Minecraft.getInstance().getTextureManager().release(id);
+        dynamic.clear();
+        resources=next;
+    }
+    /** 切换前先解析作品模型和纹理，损坏资源不会清掉正在使用的缓存。 */
+    static void validate(ProjectLoader loader) throws IOException {
+        for(String name:loader.resourceNames()) {
+            if(name.startsWith("assets/") && name.contains("/rem_models/") && name.endsWith(".json")) {
+                try(var reader=new java.io.InputStreamReader(loader.getResourceAsStream(name),java.nio.charset.StandardCharsets.UTF_8)) {
+                    var bones=new Gson().fromJson(reader,Bone[].class);
+                    if(bones==null || bones.length==0) throw new IOException("道具缺少骨骼");
+                    for(int i=0;i<bones.length;i++) {
+                        var b=bones[i];
+                        if(b.parent< -1 || b.parent>=i || b.offset==null || b.offset.length!=3
+                            || b.keys==null || b.keys.length==0 || b.faces==null) throw new IOException("道具骨骼无效");
+                        for(var key:b.keys) if(key.length!=4) throw new IOException("道具动作无效");
+                        for(var face:b.faces) {
+                            if(face.length!=4) throw new IOException("道具面无效");
+                            for(var vertex:face) if(vertex.length!=5) throw new IOException("道具顶点无效");
+                        }
+                    }
+                }
+            }
+            if(name.startsWith("assets/") && name.contains("/textures/rem_models/") && name.endsWith(".png")) {
+                try(var stream=loader.getResourceAsStream(name);
+                    var pixels=com.mojang.blaze3d.platform.NativeImage.read(stream)) {
+                    if(pixels.getWidth()<1 || pixels.getHeight()<1) throw new IOException("道具贴图无效");
+                }
+            }
+        }
+    }
+    private static java.io.InputStream open(Identifier id) throws IOException {
+        if(resources!=null) {
+            var stream=resources.getResourceAsStream("assets/"+id.getNamespace()+"/"+id.getPath());
+            if(stream!=null) return stream;
+        }
+        return Minecraft.getInstance().getResourceManager().open(id);
+    }
     private final Identifier texture;
     private final Bone[] bones;
 
@@ -26,8 +68,19 @@ final class StageProp {
         var key=Identifier.parse(id);
         texture=Identifier.parse(key.getNamespace()+":textures/rem_models/"+key.getPath()+".png");
         var path=Identifier.parse(key.getNamespace()+":rem_models/"+key.getPath()+".json");
-        try(var reader=Minecraft.getInstance().getResourceManager().openAsReader(path)) {
+        try(var reader=new java.io.InputStreamReader(open(path),java.nio.charset.StandardCharsets.UTF_8)) {
             bones=new Gson().fromJson(reader,Bone[].class);
+            if(resources!=null) {
+                try(var stream=open(texture)) {
+                    var pixels=com.mojang.blaze3d.platform.NativeImage.read(stream);
+                    Minecraft.getInstance().getTextureManager().register(texture,
+                        new net.minecraft.client.renderer.texture.DynamicTexture(()->"REM 道具",pixels) {
+                            { sampler=com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
+                                .getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST); }
+                        });
+                    dynamic.add(texture);
+                }
+            }
         } catch(IOException e) {
             throw new UncheckedIOException("无法加载道具 "+id,e);
         }
