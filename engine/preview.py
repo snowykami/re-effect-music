@@ -130,9 +130,9 @@ if args.draft and not args.render:
     parser.error("--draft 仅用于 --render 或 --stills")
 if args.draft and args.master:
     parser.error("--draft 不可与 --master 无损母版并用")
-if args.hdr and (not args.render or args.stills or args.master or args.stage_shader):
+if args.hdr and (args.stills or args.master or args.stage_shader or args.test):
     parser.error(
-        "--hdr 仅用于本地 BSL 光影的视频逐帧导出，不与 --stills、--master 或 --stage-shader 并用"
+        "--hdr 仅用于本地 BSL 光影的实时预览或视频逐帧导出，不与 --stills、--master、--stage-shader 或 --test 并用"
     )
 if args.effects is not None and (
     args.test or (args.render is not None and not args.draft)
@@ -417,9 +417,11 @@ if not args.render and not test:
     hot.mkdir(exist_ok=True)
     (hot / "options.json").write_text(
         json.dumps(
-            dict(disabled=sorted(disabled), dream=args.dream, stage=args.stage_shader)
+            dict(disabled=sorted(disabled), dream=args.dream, stage=args.stage_shader, hdr=args.hdr)
         )
     )
+    if args.hdr:
+        extra += ["-Drem.hdr=true", "-Drem.liveHdr=true", f"-Drem.hdrMode={args.hdr}"]
 opts = game / "options.txt"
 if not opts.exists():
     initial_view = (
@@ -437,6 +439,14 @@ if args.render:
         if selected_backend:
             f.write(f'preferredGraphicsBackend:"{selected_backend}"\n')
         f.write("chatVisibility:2\nenableVsync:false\nmaxFps:260\n")
+elif args.hdr:
+    # 实时窗口 HDR 依赖 Vulkan Swapchain 色彩空间扩展，自动切至 vulkan 后端。
+    lines = [
+        line for line in opts.read_text(encoding="utf-8").splitlines()
+        if not line.startswith("preferredGraphicsBackend:")
+    ]
+    lines.append('preferredGraphicsBackend:"vulkan"')
+    opts.write_text("\n".join(lines) + "\n", encoding="utf-8")
 if test and info["testProbe"] == "Probe":
     folder = game / "rem" / name
     folder.mkdir()
@@ -483,10 +493,6 @@ with tempfile.TemporaryDirectory() as temp:
                         "StageAtlas",
                         "StageSprite",
                         "StageAmbience",
-                        "HdrTarget",
-                        "HdrColorState",
-                        "HdrPipelines",
-                        "HdrGui",
                     ],
                     injectors=dict(defaultRequire=1),
                 )

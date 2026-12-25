@@ -1,4 +1,4 @@
-package rem.export;
+package rem.client.mixin;
 
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;

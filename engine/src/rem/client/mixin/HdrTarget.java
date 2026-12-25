@@ -1,12 +1,13 @@
-package rem.export;
+package rem.client.mixin;
 
 import com.mojang.blaze3d.pipeline.MainTarget;
 import com.mojang.renderpearl.api.GpuFormat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import rem.client.HdrState;
 
-/** HDR 导出时仅将主帧缓冲升级为 16 位无符号归一化纹理（RGBA16_UNORM），保留动态图集等内部 8 位目标不变。 */
+/** HDR 模式下仅将主帧缓冲升级为 16 位无符号归一化纹理（RGBA16_UNORM），保留动态图集等内部 8 位目标不变。 */
 @Mixin(MainTarget.class)
 abstract class HdrTarget {
     @Redirect(
@@ -17,6 +18,6 @@ abstract class HdrTarget {
         )
     )
     private static GpuFormat remHdrColorFormat() {
-        return Boolean.getBoolean("rem.hdr") ? GpuFormat.RGBA16_UNORM : GpuFormat.RGBA8_UNORM;
+        return HdrState.active ? GpuFormat.RGBA16_UNORM : GpuFormat.RGBA8_UNORM;
     }
 }

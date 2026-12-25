@@ -1,17 +1,15 @@
-package rem.export;
+package rem.client.mixin;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import rem.client.HdrState;
 
-/** 将 2D 字幕、片头书签与转场的 sRGB 颜色转换至 Rec.2020 203-nit 参考纸白（HLG / PQ），防止纯白字幕过亮刺眼或色域偏移。 */
+/** 将 2D 字幕、片头书签与转场的 sRGB 颜色转换至 Rec.2020 参考纸白（HLG / PQ），防止纯白界面过亮刺眼或色域偏移。 */
 @Mixin(GuiGraphicsExtractor.class)
 abstract class HdrGui {
-    @Unique private static final boolean HDR = Boolean.getBoolean("rem.hdr");
-    @Unique private static final boolean PQ = "pq".equalsIgnoreCase(System.getProperty("rem.hdrMode", "hlg"));
-
     @Unique
     private static double srgbToLinear(int channel) {
         double c = (channel & 255) / 255.0;
@@ -34,18 +32,17 @@ abstract class HdrGui {
 
     @Unique
     private static int mapToHdrReferenceWhite(int argb) {
-        if (!HDR) return argb;
+        if (!HdrState.active) return argb;
         int a = argb & 0xff000000;
         double r709 = srgbToLinear(argb >> 16);
         double g709 = srgbToLinear(argb >> 8);
         double b709 = srgbToLinear(argb);
-        // Rec.709 -> Rec.2020 (ITU-R BT.2087), anchored at 190 nits comfortable subtitle white (0.19 of 1000 nits)
         final double refNitsNorm = 0.190;
         double r = Math.max(0.0, 0.6274040 * r709 + 0.3292820 * g709 + 0.0433136 * b709) * refNitsNorm;
         double g = Math.max(0.0, 0.0690970 * r709 + 0.9195400 * g709 + 0.0113612 * b709) * refNitsNorm;
         double b = Math.max(0.0, 0.0163916 * r709 + 0.0880132 * g709 + 0.8955950 * b709) * refNitsNorm;
         double er, eg, eb;
-        if (PQ) {
+        if (HdrState.activePq) {
             er = encodePq(r);
             eg = encodePq(g);
             eb = encodePq(b);

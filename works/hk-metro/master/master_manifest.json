@@ -1,0 +1,40 @@
+{
+  "description": "Whole Hong Kong 5m Master Heightmap Atlas (Single Source of Truth)",
+  "source": "Hong Kong Lands Department Whole_HK_DTM_5m (EPSG:2326)",
+  "image_size_px": [
+    12751,
+    9601
+  ],
+  "cellsize_m": 5.0,
+  "bounds_epsg2326": {
+    "e_min": 799997.5,
+    "e_max": 863752.5,
+    "n_min": 799997.5,
+    "n_max": 848002.5
+  },
+  "elevation_encoding_16bit": {
+    "format": "uint16 grayscale PNG (0..65535)",
+    "min_meters": -20.0,
+    "max_meters": 1000.0,
+    "sea_encoded_meters": -12.0,
+    "decode_formula": "meters = pixel / 65535.0 * 1020.0 - 20.0"
+  },
+  "global_mc_grid_1to1": {
+    "origin_epsg2326": [
+      800000,
+      848000
+    ],
+    "formula": {
+      "mc_x": "round(E - 800000)",
+      "mc_z": "round(848000 - N)",
+      "region_rx": "floor(mc_x / 512)",
+      "region_rz": "floor(mc_z / 512)"
+    },
+    "note": "任何后续裁切/扩张均按此全局 r.rx.rz 编号生成，可直接丢入同一 saves/region/ 无缝拼接"
+  },
+  "files": {
+    "raw_heightmap": "hk_master_5m_raw_12751x9601_16bit.png",
+    "clean_heightmap": "hk_master_5m_clean_12751x9601_16bit.png",
+    "grid_reference": "hk_master_grid_reference.png"
+  }
+}

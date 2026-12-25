@@ -1,4 +1,4 @@
-package rem.export;
+package rem.client.mixin;
 
 import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;

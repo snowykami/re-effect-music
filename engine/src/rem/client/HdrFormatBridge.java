@@ -25,7 +25,6 @@ import org.joml.Vector4fc;
 
 /** 按当前 RenderPass 绑定的颜色附件实际位深，按需将绘制到 16-bit MainTarget 的原版 2D 管线克隆编译为 RGBA16_UNORM 变体。 */
 public final class HdrFormatBridge {
-    private static final boolean HDR = Boolean.getBoolean("rem.hdr");
     private static final Map<CompiledRenderPipeline, RenderPipeline> SOURCES =
         Collections.synchronizedMap(new IdentityHashMap<>());
     private static final Map<CompiledRenderPipeline, CompiledRenderPipeline> ADAPTED =
@@ -34,7 +33,7 @@ public final class HdrFormatBridge {
     private HdrFormatBridge() {}
 
     public static void record(RenderPipeline rp, CompiledRenderPipeline cp) {
-        if (HDR && rp != null && cp != null) {
+        if (HdrState.REQUESTED && rp != null && cp != null) {
             SOURCES.put(cp, rp);
         }
     }
@@ -43,7 +42,7 @@ public final class HdrFormatBridge {
         CompiledRenderPipeline cp,
         List<RenderPassDescriptor.Attachment<Optional<Vector4fc>>> attachments
     ) {
-        if (!HDR || cp == null || attachments == null || attachments.size() != 1) {
+        if (!HdrState.active || cp == null || attachments == null || attachments.size() != 1) {
             return cp;
         }
         var att = attachments.get(0);

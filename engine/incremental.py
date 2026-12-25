@@ -94,7 +94,8 @@ def shader(config,effects=None):
             (game/stage.PACK).replace(folder/stage.PACK)
         else:
             shaderpack.prepare(game,dream=profile.get('dream',False),disabled=disabled,
-                moon=moon,source=discover().version/'shaderpacks'/shaderpack.BASE)
+                moon=moon,source=discover().version/'shaderpacks'/shaderpack.BASE,
+                hdr=profile.get('hdr'))
             (game/'shaderpacks'/shaderpack.PACK).replace(folder/shaderpack.PACK)
     if effects:
         options.write_text(json.dumps(dict(profile,disabled=sorted(disabled))))
