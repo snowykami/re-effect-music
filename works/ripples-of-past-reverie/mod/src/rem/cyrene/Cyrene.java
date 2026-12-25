@@ -100,6 +100,7 @@ public final class Cyrene implements Project {
             return 23100+Math.round(1700*smooth((t-154)/30));
         }
         private static final boolean LAB=Boolean.getBoolean("rem.props");
+        private static final boolean TREE_PREVIEW=Boolean.getBoolean("rem.christmas");
         public Preload preload() {
             if(LAB) return null;
             // 以区块 (2,3) 为中心，16 区块可容纳全部机位和相邻一圈。
@@ -127,6 +128,11 @@ public final class Cyrene implements Project {
             return u*v<=0 ? 0 : 2*u*v/(u+v);
         }
         public Pose camera(double t) {
+            if(TREE_PREVIEW) {
+                if(t<65) return new Pose(12.0, 10.2, 11.0, 0f, -2.2f, 0f, 52f);
+                if(t<67) return new Pose(12.0, 6.2, 24.5, 0f, -1.5f, 0f, 52f);
+                return new Pose(26.5, 11.5, 22.0, 29f, -4.5f, 0f, 52f);
+            }
             if(LAB) return t<3 ? new Pose(0,83.4,5,180,23,0,41)
                 : new Pose(0,83.1,3.1,180,47,0,44);
             int lo=0, hi=keys.length/2-1;
@@ -175,6 +181,7 @@ public final class Cyrene implements Project {
             if(t>=89.78 && t<90.667) Ensemble.unfold(points,t,camera(t),camera(90.667));
             if(t>=Crossing.START && t<52.444) Crossing.draw(points,t,this);
             if(t<31.111 || t>=172) MusicStand.draw(points,t,notation,notes);
+            ChristmasTree.draw(points,t);
         }
 
         public void draw(Frame frame, Points points, String track) {
