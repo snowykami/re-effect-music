@@ -36,7 +36,7 @@ final class Harp {
         return Math.clamp(value,-limit,limit);
     }
 
-    void draw(Points p,double t,double[][] notes) {
+    void draw(Points p,double t,double[][] notes,double[][] pins) {
         boolean garden=this==GARDEN, lyre=this==LYRE;
         double start=garden?111.111:80, age=t-start;
         double fade=garden?smooth(age/.17)*smooth((130.6665-t)/.38):1;
@@ -46,11 +46,11 @@ final class Harp {
         for(int i=0;i<pitches.length;i++) {
             // 坐标与 ensemble.py 的琴颈、斜共鸣箱和里拉横梁对齐。
             double u=(i+1.)/(pitches.length+1);
-            double x0=lyre?-.08+i*.043:-.92+1.22*u;
+            double x0=lyre?-.08+i*.043:pins[i][0];
             double x1=lyre?-.02+i*.063:x0;
-            double z0=lyre?.61:.57, z1=lyre?.55:.57;
-            double base=lyre?1.12:.16+1.88*1.22*u/1.26;
-            double top=lyre?1.77:2.7-.68*u+.14*sin(2*PI*u);
+            double z0=lyre?.61:pins[i][4], z1=lyre?.55:pins[i][3];
+            double base=lyre?1.12:pins[i][1];
+            double top=lyre?1.77:pins[i][2];
             double length=(top-base)*scale;
             double reach=garden?smooth((age-.48-.09*u)/.27):1;
             if(garden && age<1.1) {

@@ -25,6 +25,37 @@ final class Crossing {
         return new Point(-110+(x+110)*u,11.25+(y-11.25)*u+1.1*sin(PI*u),z*u);
     }
 
+    // 预告方块锁定在起音时的航迹上，命中后十二条棱沿各自法线散开。
+    private static void strikes(Points p,double t,Cyrene.Score score,int hand) {
+        double last=-1;
+        int color=COLORS[hand];
+        for(var n:score.notes()) {
+            double age=t-n[0];
+            if(age<-.46) break;
+            if(age>.31 || n[0]<44.2 || n[0]>=50.667 || n[3]!=hand || n[0]==last) continue;
+            last=n[0];
+            Point q=path(score,last,hand);
+            double burst=max(0,age)/.31;
+            double gain=smooth((age+.46)/.19)*(1-smooth(burst));
+            double r=.31+.07*smooth((age+.2)/.2);
+            if(age>=0) {
+                p.sprite(Sprite.STAR,q.x,q.y,q.z,.44,color,.67*exp(-13*age));
+                p.sprite(Sprite.HALO,q.x,q.y,q.z,.67,color,.22*exp(-11*age));
+            }
+            for(int axis=0;axis<3;axis++) for(int a=-1;a<=1;a+=2) for(int b=-1;b<=1;b+=2) {
+                for(int k=0;k<12;k++) {
+                    double d=r+.55*burst*(2-burst);
+                    double along=r*(k/6.-1)*(1-burst);
+                    double x=axis==0?along:a*d;
+                    double y=axis==1?along:(axis==0?a:b)*d;
+                    double z=axis==2?along:b*d;
+                    p.dot(q.x+.93*x+.37*z,q.y+y-.22*burst*burst,q.z+.93*z-.37*x,
+                            age<0?.046:.052,age>=0 && age<.066?0xfff6de:color,gain*(age<0?.65:.78));
+                }
+            }
+        }
+    }
+
     static void draw(Points p,double t,Cyrene.Score score) {
         double pulse=0;
         for(var n:score.notes()) {
@@ -50,6 +81,7 @@ final class Crossing {
             double fade=smooth((t-start)/.4)*smooth((52.444-t-i*.19)/1.18);
             if(fade<=0) continue;
             int color=COLORS[i];
+            if(i<2) strikes(p,t,score,i);
             Point a=path(score,t,i),b=path(score,t+.055,i),c=path(score,t-.055,i);
             // 用航迹切线定头尾，转弯时向内压翼。拍翅与尾部的起伏错开。
             double vx=b.x-c.x,vy=b.y-c.y,vz=b.z-c.z;
@@ -70,14 +102,16 @@ final class Crossing {
             p.pointLight(a.x,a.y,a.z,color,fade*(.3+.28*pulse),3.6);
             p.sprite(Sprite.STAR,a.x,a.y,a.z,.21+.31*pulse,color,fade*(.54+.42*pulse));
             // 固定采样网格使回看同一颗微尘时，位置和离散方向保持一致。
-            for(int j=0;j<110;j++) {
-                double sample=(floor(t*240)-j)/240.;
+            int hz=i<2?720:240;
+            for(int j=0;j<hz*.45;j++) {
+                double sample=(floor(t*hz)-j)/hz;
                 if(sample<start) break;
                 Point q=path(score,sample,i);
                 double age=t-sample;
                 double gain=fade*smooth((q.z-cameraZ-2)/5)*smooth(1-age/.45);
                 if(gain<=0) continue;
-                p.dot(q.x,q.y,q.z,.04,color,.74*gain);
+                p.dot(q.x,q.y,q.z,i<2?.063-.07*age:.04,color,.74*gain);
+                if(i<2 && j%3!=0) continue;
                 double phase=sample*613+i;
                 p.sprite(Sprite.CORE,q.x+age*1.8*cos(phase),q.y+age*2.1*sin(phase),
                          q.z,.056,color,gain*.55);

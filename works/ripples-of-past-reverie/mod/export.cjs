@@ -1,6 +1,9 @@
 const path = require("node:path");
 const score = require(path.join(__dirname, "../../../engine/out/assets", path.basename(path.dirname(__dirname)), "score.json"));
 // 谱面坐标与贴图由同一次排版生成，改谱后拒绝沿用过期的游标。
+score.harpPins=require("./harp-pins.json");
+if(score.harpPins.length!==15 || score.harpPins.some(([x,base,top],i,p)=>top-base<.20 || (i && x-p[i-1][0]<.075)))
+  throw Error("竖琴弦长或间距不足，请检查 scene/ensemble.py");
 score.notation=require("./notation.json");
 const played=score.notes.filter(n=>n[0]<31.111 || n[0]>=172);
 if(played.length!==score.notation.length || score.notation.some((m,i)=>{

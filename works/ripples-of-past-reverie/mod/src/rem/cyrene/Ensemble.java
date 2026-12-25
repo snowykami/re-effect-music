@@ -107,7 +107,7 @@ final class Ensemble {
         m.prop("rem_cyrene:pipes",X+2.83,Y,Z+.04,0,-18,0,1,t);
     }
 
-    static void draw(Points p,double t,double[][] notes) {
+    static void draw(Points p,double t,double[][] notes,double[][] pins) {
         // 舞台两侧交叉打光，光锥止于台口，避免照亮后面的控制室。
         for(int side:new int[]{-1,1})
             p.spotLight(X+side*3.3,Y+4.8,Z+2.8,side<0?0xffd4b1:0xc3e4ff,.78,9,
@@ -149,8 +149,8 @@ final class Ensemble {
                       .015,0xffce85,.67*sin(PI*u));
             }
         }
-        Harp.QUARTET.draw(p,t,notes);
-        Harp.LYRE.draw(p,t,notes);
+        Harp.QUARTET.draw(p,t,notes,pins);
+        Harp.LYRE.draw(p,t,notes,pins);
         for(double[] n:notes) {
             if(n[0]>t) break;
             double a=t-n[0];

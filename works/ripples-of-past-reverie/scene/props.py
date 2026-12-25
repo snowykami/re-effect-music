@@ -75,7 +75,7 @@ def signatures():
     with Image.open(photos_dir/'chairs.jpg') as shot:
         atlas.paste(shot,(16,14))
     paper=ImageDraw.Draw(atlas)
-    paper.text((192,225),'SnowyKami',font=ImageFont.truetype(font,43),fill='#73384b',anchor='mm')
+    paper.text((192,225),'Snowykami',font=ImageFont.truetype(font,43),fill='#73384b',anchor='mm')
     quad(root,[(-.3,0,-.2),(-.3,0,.2),(.3,0,.2),(.3,0,-.2)],(0,0,128,128))
     save('snapshot')
 
@@ -86,7 +86,7 @@ def signatures():
     for x in (35,349):
         brass.polygon([(x,9),(x+4,20),(x+19,24),(x+4,28),(x,39),
                        (x-4,28),(x-19,24),(x-4,20)],fill='#ffda8b')
-    brass.text((192,23),'SnowyKami',font=ImageFont.truetype(font,44),fill='#ffe1a1',anchor='mm')
+    brass.text((192,23),'Snowykami',font=ImageFont.truetype(font,44),fill='#ffe1a1',anchor='mm')
     quad(root,[(-.44,.055,0),(-.44,-.055,0),(.44,-.055,0),(.44,.055,0)],(0,0,128,128))
     save('maker')
 

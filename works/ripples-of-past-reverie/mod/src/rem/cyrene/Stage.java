@@ -70,9 +70,9 @@ final class Stage {
         return (melody?-.15:.8)-.65*fraction;
     }
 
-    static void draw(Points p,double t,double[][] notes,rem.api.Morph.Key[] stars,double[] strokes,Constellations.Butterfly[] flock) {
-        if(Ensemble.active(t)) { Ensemble.draw(p,t,notes); return; }
-        if(t>=111.111 && t<130.667) Harp.GARDEN.draw(p,t,notes);
+    static void draw(Points p,double t,double[][] notes,double[][] pins,rem.api.Morph.Key[] stars,double[] strokes,Constellations.Butterfly[] flock) {
+        if(Ensemble.active(t)) { Ensemble.draw(p,t,notes,pins); return; }
+        if(t>=111.111 && t<130.667) Harp.GARDEN.draw(p,t,notes,pins);
         if(t>=117.55 && t<130.667) Pages.draw(p,t,notes);
         if(t<31.111 || t>=172) for(int side:new int[]{-1,1})
             p.pointLight(110.5+side*1.29,2.29,-147.92,0xffbf78,.32,1.85);

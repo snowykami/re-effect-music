@@ -22,7 +22,7 @@ public final class Cyrene implements Project {
 
     record Key(double t, double[] p, Wipe wipe) {}
     record Word(double start,double end,double[][] points) {}
-    record Score(double duration, Key[] keys, double[][] notes, rem.api.Morph.Key[] stars, double[] strokes, Constellations.Butterfly[] flock, String[][] sections, String[] audioTracks, Map<String,String> trackNames,
+    record Score(double duration, Key[] keys, double[][] notes, double[][] harpPins, rem.api.Morph.Key[] stars, double[] strokes, Constellations.Butterfly[] flock, String[][] sections, String[] audioTracks, Map<String,String> trackNames,
                  Map<String,TitleCard> titleCards, Caption[] captions, Caption[] secondaryCaptions, Caption[] japaneseCaptions, MusicStand.Mark[] notation,
                  Map<String,Word[]> words, Map<String,String> languages,
                  Map<String,WordArt> lettering) implements Show {
@@ -156,7 +156,7 @@ public final class Cyrene implements Project {
             double t=frame.seconds();
             if(LAB) return;
             if(t>=50.667 && t<76) Field.draw(points,t,this);
-            else Stage.draw(points,t,notes,stars,strokes,flock);
+            else Stage.draw(points,t,notes,harpPins,stars,strokes,flock);
             if(t>=89.78 && t<90.667) Ensemble.unfold(points,t,camera(t),camera(90.667));
             if(t>=Crossing.START && t<52.444) Crossing.draw(points,t,this);
             if(t<31.111 || t>=172) MusicStand.draw(points,t,notation,notes);

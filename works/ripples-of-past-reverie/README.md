@@ -4,7 +4,7 @@
 
 [第二版分镜提案 · 一页涟漪](storyboard-v2.md) · [官方中文正片时间表](official-mv.md) · [整体脚本第一稿 · 等你回头的那座城](storyboard.md) · [与官方短片的对照笔记](reference.md)
 
-当前主线《一页涟漪》按 [MIDI 演出镜头表](mod/export.cjs)运行。第二版提案保留作旧稿。SnowyKami 在首尾水庭坐奏，风筝和列车不参与演出。跨景用翻页、萤火、五线谱、花瓣和水波遮挡换景。连续运动的镜头共享端点，特写切入时重新计算速度。各段时间使用歌曲秒数。
+当前主线《一页涟漪》按 [MIDI 演出镜头表](mod/export.cjs)运行。第二版提案保留作旧稿。Snowykami 在首尾水庭坐奏，风筝和列车不参与演出。跨景用翻页、萤火、五线谱、花瓣和水波遮挡换景。连续运动的镜头共享端点，特写切入时重新计算速度。各段时间使用歌曲秒数。
 
 | 时间 | 画面 | 音乐关系 |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 
 更换 MIDI 后，先用 [prepare.py](music/prepare.py) 更新演出数据，再从仓库根目录运行 `uv run works/ripples-of-past-reverie/scene/score.py`，同步生成开头和尾奏的谱面贴图及游标坐标。随后运行 `uv run works/ripples-of-past-reverie/scene/pianist.py`，从同一版音符和本地 cyrene.mid 的 CC64 烘焙双手与踏板。掌心跟随邻近音群，琴键仍逐音触发。换踏前后各留约 0.1 秒给脚踝旋转。
 
-[纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [SnowyKami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。四重奏和秋千共用 `concert_harp` 琴架，两段各按音域分配 15 根粒子弦，里拉琴用 7 根。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器，换谱还需核对 `Harp.java` 的定弦与起音测试。
+[纤细版皮肤](assets/skins/lineup.png)由 [skins.py](scene/skins.py) 生成，琴手参考 [Snowykami 自设](https://github.com/snowykami/stickers/blob/main/ref/oc_master_ref.png)。改色后先运行皮肤脚本，再运行琴手脚本。合奏复用粉发和金发皮肤，另以紫色和蓝色重配竖琴手和双管手。四重奏和秋千共用 `concert_harp` 琴架，两段各按音域分配 15 根粒子弦，里拉琴用 7 根。换谱或皮肤后运行 `uv run works/ripples-of-past-reverie/scene/ensemble.py` 重建四人和乐器，换谱还需核对 `Harp.java` 的定弦与起音测试。
 
 [Luna 导播间](scene/booth.py)参考[自设图](https://github.com/snowykami/stickers/blob/main/ref/luna_master_ref.png)。观察窗外直接渲染乐队，桌面时间轴跟随最后一小节，顶部预监复用相册截图，声场、天气与负载按节拍示意。左墙时钟用约一秒的同一窗口采样本地服务端（S）和客户端（C）游戏刻，波形按速率示意，未就绪显示 --，离线导出用 REF 标注两条 20 TPS 参考线。R 显示客户端实际帧率或离线导出目标帧率，A 显示 REM 的 PCM 采样率（kHz），实时静音时显示 --。区块图显示乐台周围 7×5 个客户端区块，青色表示已加载，金框标记乐台。右墙显示谱面卷帘、六次烟花的生效区间和晨曦倒计时，推杆启动后切换为行程百分比。更换谱面后重新生成导播间图集。正反打两组命令方块随推杆依次点亮指示灯，仅展示模型，不执行指令。运行 `uv run works/ripples-of-past-reverie/scene/booth.py` 重建皮肤、动作和设备。推杆位移与手臂共用 89.333–90.444 秒的动作区间，调整后检查穿窗及“光”的衔接。
 
