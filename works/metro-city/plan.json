@@ -1,0 +1,83 @@
+{
+  "name": "Metro-City",
+  "display_name": "Metro City · 256x256",
+  "style": "modern_coastal_metropolis",
+  "seed": 20261225,
+  "chunks": {
+    "x": 16,
+    "z": 16
+  },
+  "size": 256,
+  "ground_y": 0,
+  "water_y": -1,
+  "coast": {
+    "east_shore_x": 230,
+    "south_shore_z": 230,
+    "promenade_width": 8
+  },
+  "roads": {
+    "arterial_x": [121],
+    "arterial_z": [121],
+    "arterial_half_width": 9,
+    "secondary_x": [52, 186],
+    "secondary_z": [52, 186],
+    "secondary_half_width": 5
+  },
+  "transit": {
+    "line1_subway": {
+      "id": "line1",
+      "name": "1号线 南北快线|Line 1 North-South",
+      "color": "#1D6FA5",
+      "axis": "z",
+      "center_x": 121,
+      "track_y": -10,
+      "track_offset": 3,
+      "tunnel_half_width": 6,
+      "tunnel_height": 6,
+      "z_range": [8, 224],
+      "stations": [
+        {"id": "north_gate", "name": "北门站|North Gate", "x": 121, "z": 30, "platform_len": 36},
+        {"id": "central_hub_l1", "name": "中央枢纽站|Central Hub", "x": 121, "z": 121, "platform_len": 44, "interchange": true},
+        {"id": "south_bay", "name": "南湾站|South Bay", "x": 121, "z": 206, "platform_len": 36}
+      ]
+    },
+    "line2_elevated": {
+      "id": "line2",
+      "name": "2号线 滨海高架线|Line 2 Coastal Skyrail",
+      "color": "#E05A47",
+      "axis": "x",
+      "center_z": 121,
+      "deck_y": 10,
+      "track_offset": 3,
+      "deck_half_width": 5,
+      "pillar_spacing": 16,
+      "x_range": [8, 224],
+      "stations": [
+        {"id": "west_park", "name": "西城站|West District", "x": 30, "z": 121, "platform_len": 36},
+        {"id": "central_hub_l2", "name": "中央枢纽站|Central Hub", "x": 121, "z": 121, "platform_len": 44, "interchange": true},
+        {"id": "harbor_view", "name": "观海站|Harbor View", "x": 206, "z": 121, "platform_len": 36}
+      ]
+    }
+  },
+  "zones": [
+    {"id": "nw_res", "x0": 8, "z0": 8, "x1": 46, "z1": 46, "type": "residential", "height_range": [18, 28]},
+    {"id": "n_res_w", "x0": 58, "z0": 8, "x1": 111, "z1": 46, "type": "residential", "height_range": [22, 34]},
+    {"id": "n_res_e", "x0": 131, "z0": 8, "x1": 180, "z1": 46, "type": "residential", "height_range": [22, 36]},
+    {"id": "ne_mixed", "x0": 192, "z0": 8, "x1": 222, "z1": 46, "type": "mixed", "height_range": [26, 42]},
+
+    {"id": "w_res", "x0": 8, "z0": 58, "x1": 46, "z1": 111, "type": "residential", "height_range": [20, 32]},
+    {"id": "cbd_nw", "x0": 58, "z0": 58, "x1": 111, "z1": 111, "type": "cbd", "height_range": [48, 84]},
+    {"id": "cbd_ne", "x0": 131, "z0": 58, "x1": 180, "z1": 111, "type": "cbd", "height_range": [54, 92]},
+    {"id": "e_mixed", "x0": 192, "z0": 58, "x1": 222, "z1": 111, "type": "mixed", "height_range": [30, 48]},
+
+    {"id": "w_mixed", "x0": 8, "z0": 131, "x1": 46, "z1": 180, "type": "mixed", "height_range": [24, 38]},
+    {"id": "cbd_sw", "x0": 58, "z0": 131, "x1": 111, "z1": 180, "type": "cbd", "height_range": [46, 76]},
+    {"id": "cbd_se", "x0": 131, "z0": 131, "x1": 180, "z1": 180, "type": "cbd", "height_range": [42, 68]},
+    {"id": "harbor_park", "x0": 192, "z0": 131, "x1": 222, "z1": 180, "type": "park", "height_range": [0, 0]},
+
+    {"id": "sw_res", "x0": 8, "z0": 192, "x1": 46, "z1": 222, "type": "residential", "height_range": [18, 28]},
+    {"id": "s_mixed", "x0": 58, "z0": 192, "x1": 111, "z1": 222, "type": "mixed", "height_range": [24, 38]},
+    {"id": "s_park", "x0": 131, "z0": 192, "x1": 180, "z1": 222, "type": "park", "height_range": [0, 0]},
+    {"id": "se_plaza", "x0": 192, "z0": 192, "x1": 222, "z1": 222, "type": "plaza", "height_range": [0, 0]}
+  ]
+}

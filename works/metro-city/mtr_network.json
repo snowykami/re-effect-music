@@ -1,0 +1,242 @@
+{
+  "schema": "rem-mtr-network/v1",
+  "city": "Metro-City",
+  "bounds": {
+    "x0": 0,
+    "z0": 0,
+    "x1": 255,
+    "z1": 255
+  },
+  "lines": [
+    {
+      "id": "line1",
+      "name": "1号线 南北快线|Line 1 North-South",
+      "mode": "subway",
+      "color": "#1D6FA5",
+      "speed_limit_kmh": 80,
+      "headway_seconds": 60,
+      "stations": [
+        {
+          "id": "north_gate",
+          "name": "北门站|North Gate",
+          "center": {
+            "x": 121,
+            "y": -10,
+            "z": 30
+          },
+          "platform_length": 36,
+          "interchange": false,
+          "forward_platform": [
+            {
+              "x": 118,
+              "y": -10,
+              "z": 12
+            },
+            {
+              "x": 118,
+              "y": -10,
+              "z": 48
+            }
+          ],
+          "reverse_platform": [
+            {
+              "x": 124,
+              "y": -10,
+              "z": 48
+            },
+            {
+              "x": 124,
+              "y": -10,
+              "z": 12
+            }
+          ]
+        },
+        {
+          "id": "central_hub_l1",
+          "name": "中央枢纽站|Central Hub",
+          "center": {
+            "x": 121,
+            "y": -10,
+            "z": 121
+          },
+          "platform_length": 44,
+          "interchange": true,
+          "forward_platform": [
+            {
+              "x": 118,
+              "y": -10,
+              "z": 99
+            },
+            {
+              "x": 118,
+              "y": -10,
+              "z": 143
+            }
+          ],
+          "reverse_platform": [
+            {
+              "x": 124,
+              "y": -10,
+              "z": 143
+            },
+            {
+              "x": 124,
+              "y": -10,
+              "z": 99
+            }
+          ]
+        },
+        {
+          "id": "south_bay",
+          "name": "南湾站|South Bay",
+          "center": {
+            "x": 121,
+            "y": -10,
+            "z": 206
+          },
+          "platform_length": 36,
+          "interchange": false,
+          "forward_platform": [
+            {
+              "x": 118,
+              "y": -10,
+              "z": 188
+            },
+            {
+              "x": 118,
+              "y": -10,
+              "z": 224
+            }
+          ],
+          "reverse_platform": [
+            {
+              "x": 124,
+              "y": -10,
+              "z": 224
+            },
+            {
+              "x": 124,
+              "y": -10,
+              "z": 188
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "line2",
+      "name": "2号线 滨海高架线|Line 2 Coastal Skyrail",
+      "mode": "elevated",
+      "color": "#E05A47",
+      "speed_limit_kmh": 60,
+      "headway_seconds": 60,
+      "stations": [
+        {
+          "id": "west_park",
+          "name": "西城站|West District",
+          "center": {
+            "x": 30,
+            "y": 11,
+            "z": 121
+          },
+          "platform_length": 36,
+          "interchange": false,
+          "forward_platform": [
+            {
+              "x": 12,
+              "y": 11,
+              "z": 118
+            },
+            {
+              "x": 48,
+              "y": 11,
+              "z": 118
+            }
+          ],
+          "reverse_platform": [
+            {
+              "x": 48,
+              "y": 11,
+              "z": 124
+            },
+            {
+              "x": 12,
+              "y": 11,
+              "z": 124
+            }
+          ]
+        },
+        {
+          "id": "central_hub_l2",
+          "name": "中央枢纽站|Central Hub",
+          "center": {
+            "x": 121,
+            "y": 11,
+            "z": 121
+          },
+          "platform_length": 44,
+          "interchange": true,
+          "forward_platform": [
+            {
+              "x": 99,
+              "y": 11,
+              "z": 118
+            },
+            {
+              "x": 143,
+              "y": 11,
+              "z": 118
+            }
+          ],
+          "reverse_platform": [
+            {
+              "x": 143,
+              "y": 11,
+              "z": 124
+            },
+            {
+              "x": 99,
+              "y": 11,
+              "z": 124
+            }
+          ]
+        },
+        {
+          "id": "harbor_view",
+          "name": "观海站|Harbor View",
+          "center": {
+            "x": 206,
+            "y": 11,
+            "z": 121
+          },
+          "platform_length": 36,
+          "interchange": false,
+          "forward_platform": [
+            {
+              "x": 188,
+              "y": 11,
+              "z": 118
+            },
+            {
+              "x": 224,
+              "y": 11,
+              "z": 118
+            }
+          ],
+          "reverse_platform": [
+            {
+              "x": 224,
+              "y": 11,
+              "z": 124
+            },
+            {
+              "x": 188,
+              "y": 11,
+              "z": 124
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

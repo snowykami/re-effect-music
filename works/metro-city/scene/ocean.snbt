@@ -1,0 +1,61 @@
+{
+  data: {
+    bonus_chest: 0b,
+    seed: 20261225L,
+    generate_structures: 0b,
+    dimensions: {
+      "minecraft:overworld": {
+        generator: {
+          settings: {
+            features: 0b,
+            biome: "minecraft:plains",
+            layers: [
+              {
+                block: "minecraft:bedrock",
+                height: 1
+              },
+              {
+                block: "minecraft:stone",
+                height: 54
+              },
+              {
+                block: "minecraft:sand",
+                height: 1
+              },
+              {
+                block: "minecraft:water",
+                height: 8
+              }
+            ],
+            structure_overrides: [],
+            lakes: 0b
+          },
+          type: "minecraft:flat"
+        },
+        type: "minecraft:overworld"
+      },
+      "minecraft:the_nether": {
+        generator: {
+          settings: "minecraft:nether",
+          biome_source: {
+            preset: "minecraft:nether",
+            type: "minecraft:multi_noise"
+          },
+          type: "minecraft:noise"
+        },
+        type: "minecraft:the_nether"
+      },
+      "minecraft:the_end": {
+        generator: {
+          settings: "minecraft:end",
+          biome_source: {
+            type: "minecraft:the_end"
+          },
+          type: "minecraft:noise"
+        },
+        type: "minecraft:the_end"
+      }
+    }
+  },
+  DataVersion: 5023
+}
