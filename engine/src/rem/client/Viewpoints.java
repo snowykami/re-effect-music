@@ -17,7 +17,7 @@ final class Viewpoints {
                 && Math.abs(eye.pitch())<=90 && eye.fov()>0 && eye.fov()<180;
         }
     }
-    private final Path file;
+    final Path file;
     private static final com.google.gson.Gson JSON=new GsonBuilder().setPrettyPrinting().create();
     private final Map<String,Point> saved=new TreeMap<>();
     private boolean unreadable;

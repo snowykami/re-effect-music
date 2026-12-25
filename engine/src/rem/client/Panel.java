@@ -62,7 +62,12 @@ final class Panel extends Screen {
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        String update=d.live.status();
         if(compact) {
+            if(!update.isEmpty()) {
+                g.fill(5,height-30,15+font.width(update),height-14,0xe8091321);
+                g.text(font,update,10,height-26,MINT);
+            }
             timeline(g,mx,my);
             return;
         }
@@ -83,7 +88,7 @@ final class Panel extends Screen {
         if(!d.effects) hint="粒子已关闭    P 开启粒子";
         if(c.looping()) hint="循环  "+time(a)+" — "+time(b)+"    L 关闭";
         if(!d.warning.isEmpty()) hint=d.warning;
-        if(!d.live.error.isEmpty()) hint=d.live.error;
+        if(!update.isEmpty()) hint=update;
         if(font.width(hint)>width-84) hint="空格 播放/暂停   I 收起";
         g.text(font,hint,10,y+38,TEXT);
         g.fill(width-68,y+34,width-6,y+50,overHelp(mx,my)?0xff326b69:0xff1c4047);

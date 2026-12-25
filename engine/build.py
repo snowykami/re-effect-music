@@ -2,7 +2,7 @@
 import zipfile
 import argparse, json, math, os, re, subprocess, sys, tempfile
 from pathlib import Path
-import sprites, stage, props
+import sprites, stage
 from workspace import root, out, project, projects, select, slug, list_projects, configured
 from runtime import discover
 
@@ -67,27 +67,9 @@ def build(configs, force=False):
         shader=out/'REM-Stage.zip'
         if force or stale([shader],[here/'stage.py',*here.glob('*.glsl'),*(here/'shaders/rem-stage').rglob('*')]):
             stage.shader(shader)
+        from incremental import work_jar
         for config in configs:
-            project=json.loads(config.read_text(encoding='utf-8'))
-            jar=out/(project['id'].replace('_','-')+'.jar')
-            inputs=[engine,config,Path(__file__),root/'engine/props.py',config.parent/'src',
-                    *(config.parent/'src').rglob('*'),config.parent/'morph.json',config.parent,
-                    config.parent.parent/'models',*(config.parent.parent/'models').rglob('*')]
-            if not force and not stale([jar],inputs):
-                continue
-            song=Path(tmp)/project['id']
-            compile_to(song,list((config.parent/'src').rglob('*.java')),os.pathsep+str(engine))
-            (song/'fabric.mod.json').write_text(json.dumps(dict(schemaVersion=1,id=project['id'],
-                version=project['version'],name=project['name'],environment='client',
-                depends=dict(rem_engine='>=0.1.0'),entrypoints={'rem:project':[project['class']]})))
-            props.bake(config.parent.parent/'models',song,project['id'])
-            morph=config.parent/'morph.json'
-            if morph.is_file():
-                dest=song/'assets'/slug(config)/'morph.json'
-                dest.parent.mkdir(parents=True,exist_ok=True)
-                dest.write_bytes(morph.read_bytes())
-            jar=out/(project['id'].replace('_','-')+'.jar')
-            atomic_jar(jdk,jar,song)
+            work_jar(config,engine,force)
 
 def assets(config):
     work=config.parent
@@ -257,8 +239,14 @@ if __name__=='__main__':
     parser.add_argument('--all',action='store_true',help='构建全部已配置的作品')
     parser.add_argument('--data-only',action='store_true',help='使用现有素材，仅导出演出数据和更新过的音轨')
     parser.add_argument('--mod-only',action='store_true',help='仅增量构建作品模组，跳过素材和演出数据')
+    parser.add_argument('--shader-only',action='store_true',help='仅更新开发光影包')
+    parser.add_argument('--effects',help='开发光影效果，配合 --shader-only')
     parser.add_argument('--ide',action='store_true',help='更新 IDE 配置')
     args=parser.parse_args()
+    if args.effects and not args.shader_only:
+        parser.error('--effects 需要 --shader-only')
+    if args.shader_only and (args.mod_only or args.data_only):
+        parser.error('光影构建与其他模式互斥')
     if args.mod_only and args.data_only:
         parser.error('--mod-only 与 --data-only 不能并用')
     if args.list:
@@ -269,4 +257,8 @@ if __name__=='__main__':
         if args.all and args.workspace:
             parser.error('不能同时选择单个作品和全部作品')
         for config in projects() if args.all else [select(args.workspace,interactive=True)]:
-            prepare(config,data_only=args.data_only,mod_only=args.mod_only)
+            if args.shader_only:
+                from incremental import shader
+                shader(config,args.effects)
+            else:
+                prepare(config,data_only=args.data_only,mod_only=args.mod_only)

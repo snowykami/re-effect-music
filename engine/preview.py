@@ -16,6 +16,8 @@ parser.add_argument('--list',action='store_true',help='列出工作区')
 parser.add_argument('--last',action='store_true',help='打开上次启动的工作区')
 parser.add_argument('--doctor',action='store_true',help='检查本机路径和当前作品')
 parser.add_argument('--rebuild',action='store_true',help='重新编译模组并准备作品数据')
+parser.add_argument("--stage-shader",action="store_true",help="预览分发版 REM-Stage 光影")
+parser.add_argument("--watch",action="store_true",help="监控作品与光影源码，隔离预览还同步地图差异")
 parser.add_argument("--dream", action="store_true", help="在独立实例试用蓝紫柔光")
 parser.add_argument("--effects", metavar="效果", help="开发预览光影，默认 fast，可填 full 或要开启的 shadows,reflections,clouds")
 parser.add_argument("--test", action="store_true", help="在临时存档实测")
@@ -114,6 +116,10 @@ if args.render is not None:
     args.isolated = True
 if not math.isfinite(args.at) or args.at < 0:
     parser.error("起始秒数必须是非负有限数")
+if args.stage_shader and (args.render or args.dream or args.effects is not None):
+    parser.error("REM-Stage 仅用于交互预览和测试，不支持本地 BSL 选项")
+if args.watch and (args.render or args.test or args.stage):
+    parser.error("--watch 仅用于交互预览，不与候选存档、测试或导出并用")
 test = args.test
 if test and info.get('testProbe') not in ('Probe','CutProbe'):
     parser.error('当前作品未配置实机测试')
@@ -142,6 +148,8 @@ for path in (version/"mods").glob("*.jar"):
 for jar in ("rem-engine.jar",info["id"].replace("_","-")+".jar"):
     shutil.copyfile(out/jar,game/"mods"/jar)
 extra = ["-Drem.props=true"] if args.props else []
+if (args.watch and args.isolated) or (test and info["testProbe"]=="CutProbe"):
+    extra.append("-Drem.liveBlocks=true")
 if args.morph:
     if not args.morph.is_file():
         parser.error("找不到粒子变形文件")
@@ -209,11 +217,21 @@ if not world.exists():
     if not (source/'level.dat').is_file():
         parser.error(f'请先生成地图 {source} 或通过 --stage 指定存档')
     shutil.copytree(source,world)
-print("本地光影", "已关闭 " + "、".join(v[0] for k,v in shaderpack.FEATURES.items() if k in disabled)
-      if disabled else "完整效果", flush=True)
-shaderpack.prepare(game, dream=args.dream, exporting=bool(args.render),
-                   moon=stage.moon_config(config, info),
-                   source=version/'shaderpacks'/shaderpack.BASE, disabled=disabled)
+pack_name=stage.PACK if args.stage_shader else shaderpack.PACK
+if args.stage_shader:
+    stage.shader(game/'shaderpacks'/pack_name,stage.moon_config(config,info))
+    stage.select_shader(game,pack_name)
+    extra.append("-Drem.stageShader=true")
+else:
+    print("本地光影", "已关闭 " + "、".join(v[0] for k,v in shaderpack.FEATURES.items() if k in disabled)
+          if disabled else "完整效果", flush=True)
+    shaderpack.prepare(game, dream=args.dream, exporting=bool(args.render),
+                       moon=stage.moon_config(config, info),
+                       source=version/'shaderpacks'/shaderpack.BASE, disabled=disabled)
+if not args.render and not test:
+    hot=data/'hot'
+    hot.mkdir(exist_ok=True)
+    (hot/'options.json').write_text(json.dumps(dict(disabled=sorted(disabled),dream=args.dream,stage=args.stage_shader)))
 opts = game / "options.txt"
 if not opts.exists():
     extra.append("-Drem.initialView=32")
@@ -241,6 +259,8 @@ else:
         reload_dir.mkdir()
         jar=info["id"].replace("_","-")+".jar"
         shutil.copyfile(game/"mods"/jar,reload_dir/jar)
+        shutil.copyfile(game/"mods/rem-engine.jar",reload_dir/"rem-engine.jar")
+        extra.append(f"-Drem.hot={reload_dir}")
     extra.append(f"-Drem.outDir={reload_dir}")
     if args.render:
         score=json.loads((data/'show.json').read_text(encoding='utf-8'))
@@ -325,13 +345,23 @@ with log.open("w") as stream:
             if proc.wait():
                 raise RuntimeError(f"画面导出中断，请查看 {log}")
     else:
-        subprocess.run(command, cwd=game, stdout=stream, stderr=subprocess.STDOUT,
-                       timeout=180 if test else None, check=True)
+        watcher=None
+        if args.watch:
+            watch_args=['--world-dir',game] if args.isolated else []
+            watcher=subprocess.Popen([sys.executable,root/'engine/watch.py',name,*watch_args],cwd=root)
+        try:
+            subprocess.run(command, cwd=game, stdout=stream, stderr=subprocess.STDOUT,
+                           timeout=180 if test else None, check=True)
+        finally:
+            if watcher:
+                watcher.terminate()
+                watcher.wait()
+                (data/'hot/watch.status').unlink(missing_ok=True)
 report=log.read_text(encoding='utf-8',errors='replace')
 if args.render and args.backend and f"using graphics backend {args.backend}," not in report.lower():
     raise RuntimeError(f"未确认启用指定的图形后端 {args.backend}，请检查 {log}")
-if f'Using shaderpack: {shaderpack.PACK}' not in report or 'disabling shaders' in report:
-    raise RuntimeError(f'REM-Midnight 未正常加载，请查看 {log}')
+if f'Using shaderpack: {pack_name}' not in report or 'disabling shaders' in report:
+    raise RuntimeError(f'{pack_name} 未正常加载，请查看 {log}')
 if args.render and f"REM exported {args.render}" not in report:
     raise RuntimeError(log)
 if args.stills:
@@ -383,8 +413,11 @@ if test and "REM passed" not in report:
     raise RuntimeError(log)
 
 if test and helper=="CutProbe":
+    for result in ("机位已更新","音轨偏好已更新","光影已更新","粒子图集已更新","地图增量验证通过","实机作品 JAR 热重载验证通过"):
+        if result not in report:
+            raise RuntimeError(f"缺少{result}，请检查 {log}")
     for line in report.splitlines():
-        if "REM cut " in line:
+        if "REM cut " in line or "已更新" in line or "验证通过" in line:
             print(line)
     shutil.rmtree(game, ignore_errors=True)
 elif test:

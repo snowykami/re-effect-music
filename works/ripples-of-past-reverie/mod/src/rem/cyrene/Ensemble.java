@@ -25,7 +25,7 @@ final class Ensemble {
             }
         }
     }
-    private static double dawn(double t) {
+    static double dawn(double t) {
         return Cyrene.Score.smooth((t-89.333)/1.111);
     }
     private static boolean drum(double[] note) {
@@ -88,7 +88,7 @@ final class Ensemble {
             double push=dawn(t);
             commandRail(m,X-2.54,Z+10.22,1,push);
             commandRail(m,X+2.68,Z+13.41,-1,push);
-            m.luminous("gold_block",X+.191,Y+1.18,Z+10.65-.39*push,.26,.075,.095,0,.5);
+            m.prop("rem_cyrene:dawn_dial",X+.065,Y+1.09,Z+10.47,0,0,0,1,push);
             // 屏幕上的游标与本小节同步。
             m.luminous("sea_lantern",X-2.02+1.95*(t-REVEAL)/(90.667-REVEAL),Y+1.445,Z+9.94,.013,.285,.012,0,.9);
         }
@@ -114,21 +114,29 @@ final class Ensemble {
                         X-side*.75,Y+1.2,Z,39);
         if(t>=REVEAL) {
             double push=dawn(t);
-            // 主屏与两翼投冷色柔光，推杆推进时暖光沿桌面向上展开。
+            // 主屏与两翼投冷色柔光，拨盘转动时暖光沿桌面向上展开。
             p.pointLight(X+.48,Y+1.78,Z+10.12,0x78e7ff,.34,2.6);
             for(int side:new int[]{-1,1})
                 p.pointLight(X+side*2.5,Y+2.1,Z+10.42,0x67ffc6,.27,3);
-            p.pointLight(X+.24,Y+1.36,Z+10.69-.39*push,0xffb451,.15+.55*push,1.1+push);
+            p.pointLight(X+.065,Y+1.36,Z+10.47,0xffb451,.15+.55*push,1.1+push);
             for(int j=0;j<7*11;j++) {
                 int i=j%7;
                 double power=.5+.44*sin(8*t+j*4.);
                 p.dot(X-3.38+i*1.19,Y+.35+.29*(j/7),Z+13.86,.016,0x70efed,power);
             }
-            p.sprite(Sprite.HALO,X+.24,Y+1.19,Z+10.69-.39*push,.09+.058*push,0xffcb77,.26+.18*push);
-            // 推杆到顶前，金光依次越过窗沿与脸侧。
+            // 顺时针逐格点亮外圈，中心红石将信号交给晨曦的谱线。
+            for(int i=0;i<=48;i++) {
+                double a=toRadians(93*(i/48.-.5));
+                double x=X+.065+.32*cos(a),z=Z+10.47+.32*sin(a);
+                double lit=Cyrene.Score.smooth((push-i/48.)*24+1);
+                p.dot(x,Y+1.17,z,i%8==0?.025:.012,0xffd277,.1+.8*lit);
+            }
+            p.sprite(Sprite.CORE,X+.065,Y+1.25,Z+10.47,.054,0xff6341,.72);
+            p.sprite(Sprite.HALO,X+.065,Y+1.25,Z+10.47,.118,0xff9158,.28+.16*push);
+            // 指针接近日出时，金光依次越过窗沿与脸侧。
             if(t>89.94) {
                 double light=Cyrene.Score.smooth((t-89.94)/.42);
-                p.sprite(Sprite.HALO,X+.28,Y+1.23,Z+10.31,.19+.32*light,0xffbf61,.54*light);
+                p.sprite(Sprite.HALO,X+.065,Y+1.26,Z+10.47,.11+.16*light,0xffbf61,.54*light);
                 for(int i=0;i<15;i++) {
                     double u=i/14.;
                     p.sprite(Sprite.HALO,X+.32-2*u,Y+1.19,Z+9.68,.26,0xffd391,.32*Cyrene.Score.smooth(2*light-u));
@@ -185,12 +193,12 @@ final class Ensemble {
             }
         }
     }
-    // 将晨曦入口的谱线转入推杆镜头的局部坐标，按视角缩放，切点两侧保持同一投影。
+    // 将晨曦入口的谱线转入时盘镜头的局部坐标，按视角缩放，切点两侧保持同一投影。
     static void unfold(Points p,double t,Pose eye,Pose gate) {
         double yaw=toRadians(eye.yaw()),pitch=toRadians(eye.pitch()-gate.pitch());
         double scale=.064, zoom=tan(toRadians(eye.fov()/2))/tan(toRadians(gate.fov()/2));
         double fan=Cyrene.Score.smooth((t-90.02)/.59);
-        double z0=Z+10.69-.39*dawn(t);
+        double x0=X+.065,y0=Y+1.25,z0=Z+10.47;
         double lift=Cyrene.Score.smooth((t-89.78)/.52);
         for(int i=0;i<=300;i++) {
             double u=i/300., wave=Stage.wave(t,u);
@@ -208,12 +216,12 @@ final class Ensemble {
                     for(int j=0;j<48;j++) {
                         double r=j/47.,a=r*lift;
                         p.sprite(j==47?Sprite.STAR:Sprite.DOT,
-                            X+.32+(x-X-.32)*a,Y+1.21+(y-Y-1.21)*a,z0+(z-z0)*a,
+                            x0+(x-x0)*a,y0+(y-y0)*a,z0+(z-z0)*a,
                             j==47?.045:.009,0xffdfa0,(1-fan)*lift*(.26+.74*r));
                     }
                 }
                 double gain=sin(PI*u)*reach*(.44+.26*sin(PI*reach))*(line==0?1:fan);
-                p.dot(X+.32+(x-X-.32)*reach,Y+1.21+(y-Y-1.21)*reach,z0+(z-z0)*reach,
+                p.dot(x0+(x-x0)*reach,y0+(y-y0)*reach,z0+(z-z0)*reach,
                       .043*scale*zoom*(2-reach),0xffdda2,gain);
             }
         }

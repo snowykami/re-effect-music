@@ -188,6 +188,23 @@ uv run "engine/preview.py" endless-dreams --background --uhd --at 139 --render 1
 
 ## 运行中更新
 
+```sh
+# 保留常驻存档，保存后自动构建
+uv run "engine/preview.py" ripples-of-past-reverie --watch
+# 已有开发客户端时，可在另一个终端单独开启监控，Ctrl+C 停止
+uv run "engine/watch.py" ripples-of-past-reverie
+# 调整地形、建筑时使用新建的隔离副本
+uv run "engine/preview.py" ripples-of-past-reverie --isolated --watch
+# 使用分发版光影检查 engine/shaders/rem-stage 下的修改
+uv run "engine/preview.py" ripples-of-past-reverie --stage-shader --watch
+```
+
+同一作品只运行一个监控器。内置监控随客户端退出。监控器每 250 毫秒扫描一次，连续保存稳定 200 毫秒后执行生成脚本和构建。修改昔涟的 booth、ensemble、pianist、skins、score、loose、props 或 star_art 脚本会自动调用相应生成步骤。新增生成器需在 `engine/watch.py` 登记或手动运行。终端报告构建耗时，导演面板和收起的底栏显示加载结果及客户端耗时。编译失败后修正并保存，监控器会重试。
+
+默认 REM-Midnight 由本机 BSL 派生，预览光影配置沿用最近一次该作品的交互启动选项。用 `uv run "engine/build.py" <作品目录> --shader-only --effects full` 可在运行中切换 BSL 效果，也支持 fast 或逗号分隔的选项。REM-Stage 使用独立源码，不接受 BSL 选项。切换光影系列需要重新启动。Iris 重建渲染管线时画面可能短暂停顿。导出、截图及离线包不监控外部开发光影。
+
+隔离地图预览会重新运行作品的 `scene/world.py`，比较两版生成模板的主世界区块，向临时副本每批提交最多 512 个方块。只更新已加载、与旧模板状态相符且不含方块实体的位置。未加载、手改冲突、容器等位置会跳过，稍后进入该区块不会补写。单次最多 32,768 个差异，区块范围和高度范围必须保持一致。超过限制、更新实体、数据包、世界设置或需要完整同步时，重新启动隔离预览。常驻游玩存档不接收方块写入。
+
 独立预览通过 `rem.dataRoot` 读取演出数据，通过 `rem.outDir`（未指定时从 dataRoot 上级推导）监控作品 JAR。JAR 默认按 Project.id 推导；既有作品目录 ID 与模组 ID 不同时，采用 Fabric 入口提供者的实际模组 ID（如 `rem-cyrene.jar`）。每 10 tick 检查修改时间、大小和文件标识，后台等待 200 ms 稳定后读取，在主线程切换。通常约 0.5–0.7 秒加加载耗时更新，并非固定 0.5 秒上限。离线包无开发属性时不监控外部 JAR。
 
 | 修改内容 | 触发命令 | 客户端行为 |
@@ -197,11 +214,16 @@ uv run "engine/preview.py" endless-dreams --background --uhd --at 139 --render 1
 | 内置 `mod/morph.json` | 先运行生成脚本，再用 `--mod-only` | 随新 JAR 更新变形层 |
 | `-Drem.morph` 指定的外部 JSON | 保存该文件 | 自动重载；更换启动参数需要重启 |
 | 分镜、导出脚本读取的点云（如昔涟肖像）、已准备的字幕、混音及 PCM | `uv run "engine/build.py" <作品目录> --data-only` | 保留播放位置和暂停状态，更新时长、章节、同名音轨 |
+| 开发光影、月亮遮罩、GLSL | `--shader-only` | Iris 切换光影包，加载异常时尝试恢复原包 |
+| `engine/sprites.py` | `--mod-only` | 原尺寸更新 REM 粒子图集区域，改尺寸需重启 |
+| 当前单音模式的 `performance.json`、MIDI 模式的 `instrument.sf2` | 保存文件 | 重载演奏事件或音色库 |
+| 自定义 `.views.json`、`.track` | 保存文件 | 刷新机位列表或音轨偏好 |
+| 已登记的地图生成脚本 | `--isolated --watch` 下保存 | 临时存档按旧状态检查后分批更新 |
 | 引擎/core/Mixin、启动参数、地图区块重置 | 默认构建并重启；地图先运行生成脚本 | 需要重启客户端 |
 
-默认构建自动增量更新模组与演出数据；`--mod-only` 跳过素材及 show.json；`--data-only` 使用已有素材导出演出数据和音轨。原始 TTML、MIDI、音频或模型生成脚本变化时，先重新生成相应素材。AI 每次修改作品必须同轮自动完成生成和构建，不得只保存源码或要求常驻客户端重启。
+作品 JAR 按依赖时间戳复用 Java 编译结果、模型和贴图，Java 变更会重新编译该作品的完整源码。模型在后台预解析，渲染线程保留未变化的道具和贴图。默认构建自动增量更新模组与演出数据；`--mod-only` 跳过素材及 show.json；`--data-only` 使用已有素材导出演出数据和音轨。原始 TTML、MIDI、音频或模型生成脚本变化时，先重新生成相应素材。AI 每次修改作品必须同轮自动完成生成和构建，不得只保存源码或要求常驻客户端重启。
 
-热切换保留自由机位、当前秒数、播放/暂停与有效循环范围；时长缩短时位置和循环范围收敛到新末尾。同名音轨优先保留，删除时回退首轨或静音。JAR 或 JSON 无效时显示“热重载失败，已保留上一版演出”，修复保存后自动恢复。作品仍只依赖 rem.api、JDK 和 Gson；引擎接口保持父加载器共享。道具像素贴图使用 NEAREST 动态纹理并在替换/退出时释放。
+热切换保留自由机位、当前秒数、播放/暂停与有效循环范围；时长缩短时位置和循环范围收敛到新末尾。同名音轨优先保留，删除时回退首轨或静音。JAR 或 JSON 无效时显示“热重载失败，已保留上一版演出”，修复保存后自动恢复。现有作品使用 rem.api、JDK、Gson 和 JOML；引擎接口保持父加载器共享。道具像素贴图使用 NEAREST 动态纹理并在替换/退出时释放。
 
 ## AI 编辑地图
 

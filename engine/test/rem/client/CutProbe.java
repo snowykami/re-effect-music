@@ -63,6 +63,40 @@ public final class CutProbe implements ClientModInitializer {
             System.out.println("REM 实机作品 JAR 热重载验证通过");
         });
     }
+    private void checkAssets(Director d) throws Exception {
+        var game=mc.gameDirectory.toPath();
+        var hot=game.resolve("reload");
+        String pack=Boolean.getBoolean("rem.stageShader")?"REM-Stage.zip":"REM-Midnight.zip";
+        java.nio.file.Files.copy(game.resolve("shaderpacks").resolve(pack),hot.resolve(pack));
+        java.nio.file.Files.createDirectories(d.preference.getParent());
+        java.nio.file.Files.writeString(d.preference,"mute");
+        java.nio.file.Files.writeString(d.viewpoints.file,"""
+            {"测试":{"seconds":1,"eye":{"x":1,"y":10,"z":2,"yaw":0,"pitch":0,"roll":0,"fov":70}}}
+            """);
+        java.nio.file.Files.setLastModifiedTime(hot.resolve("rem-engine.jar"),
+            java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()+1000));
+        var patch=game.resolve("blocks.json");
+        java.nio.file.Files.writeString(patch,"""
+            [{"x":32,"y":200,"z":48,"before":"minecraft:air","after":"minecraft:gold_block"},
+             {"x":33,"y":200,"z":48,"before":"minecraft:stone","after":"minecraft:gold_block"}]
+            """);
+        long deadline=System.nanoTime()+30_000_000_000L;
+        while(java.nio.file.Files.exists(patch) && System.nanoTime()<deadline) Thread.sleep(100);
+        var server=mc.getSingleplayerServer();
+        CompletableFuture.runAsync(()->{
+            var world=server.overworld();
+            if(!world.getBlockState(new net.minecraft.core.BlockPos(32,200,48)).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)
+                || !world.getBlockState(new net.minecraft.core.BlockPos(33,200,48)).isAir())
+                throw new AssertionError("地图增量或冲突保护失败");
+        },server).get(10,TimeUnit.SECONDS);
+        boolean[] ready={false};
+        do {
+            Thread.sleep(100);
+            run(()->ready[0]=d.viewpoints.get("测试")!=null && d.track==-1);
+        } while(!ready[0] && System.nanoTime()<deadline);
+        if(!ready[0]) throw new AssertionError("机位更新失败");
+        System.out.println("REM 地图增量验证通过");
+    }
     private int waits;
     private boolean finished;
     private double last,maxGap;
@@ -87,6 +121,7 @@ public final class CutProbe implements ClientModInitializer {
                 });
                 var d=Director.active;
                 checkReload(d);
+                checkAssets(d);
                 if(d.show.transitions()==null || d.show.transitions().length==0)
                     throw new AssertionError("no cuts");
                 run(()->{

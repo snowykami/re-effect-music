@@ -13,7 +13,7 @@ final class Origins {
 
     // 水道的夜色先转入晨曦，再用四句念白走完一天。跨零点时沿同一方向推进。
     static long skyTicks(double t) {
-        double ticks=17100+6200*smooth((t-86)/(LIGHT-86))
+        double ticks=17100+6200*Ensemble.dawn(t)
                 +13100*smooth((t-LIGHT)/(SEA-LIGHT))
                 +1400*dusk(t)+3300*smooth((t-NIGHT)/1.778);
         return Math.round(ticks)%24000;

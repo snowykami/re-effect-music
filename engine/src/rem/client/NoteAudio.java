@@ -20,8 +20,19 @@ final class NoteAudio implements AudioSource {
     private double anchor,rate;
     private boolean running;
 
-    NoteAudio(Path folder,boolean midi) throws Exception {
-        events=new Gson().fromJson(Files.readString(folder.resolve("performance.json")),double[][].class);
+    static double[][] read(Path folder) throws Exception {
+        var rows=new Gson().fromJson(Files.readString(folder.resolve("performance.json")),double[][].class);
+        double last=0;
+        for(var row:rows) {
+            if(row.length<3 || !Double.isFinite(row[0]+row[1]+row[2]) || row[0]<last ||
+                row[1]<-1 || row[1]>127 || row[2]<0 || row[2]>127) throw new java.io.IOException("无效演奏事件");
+            last=row[0];
+        }
+        return rows;
+    }
+    NoteAudio(Path folder,boolean midi) throws Exception { this(folder,midi,read(folder)); }
+    NoteAudio(Path folder,boolean midi,double[][] events) throws Exception {
+        this.events=events;
         if(midi) {
             synth=MidiSystem.getSynthesizer();
             synth.open();

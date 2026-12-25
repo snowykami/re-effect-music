@@ -20,6 +20,9 @@ final class ProjectLoader extends ClassLoader {
         }
         if(!entries.containsKey("fabric.mod.json")) throw new IOException("作品 JAR 缺少入口清单");
     }
+    boolean same(ProjectLoader other,String name) {
+        return other!=null && Arrays.equals(entries.get(name),other.entries.get(name));
+    }
     Set<String> resourceNames() { return Collections.unmodifiableSet(entries.keySet()); }
     Project project() throws Exception {
         var meta=JsonParser.parseString(new String(entries.get("fabric.mod.json"),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();

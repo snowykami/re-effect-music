@@ -9,11 +9,13 @@ import static rem.cyrene.Cyrene.Score.smooth;
 final class Crossing {
     static final double START=43.472; // “请把我模糊的字迹当作笑脸”
     private static final int[] COLORS={0xffb1d5,0x94edff,0xffc78b};
+    static double start(int i) { return START+i*.17; }
+    static int color(int i) { return COLORS[i]; }
     private record Point(double x,double y,double z) {}
 
     private static Point path(Cyrene.Score score,double t,int i) {
         var eye=score.camera(t);
-        double u=smooth((t-START-i*.17)/1.53);
+        double u=smooth((t-start(i))/1.53);
         double free=smooth((t-50.3)/2.1);
         double phase=2.68*(t+.26*max(0,50.667-t))+2.094*i;
         double depth=10+1.35*i+free*10;
@@ -79,7 +81,7 @@ final class Crossing {
                          strength*(.59-.16*abs(k)));
         }
         for(int i=0;i<3;i++) {
-            double start=START+i*.17;
+            double start=start(i);
             double fade=smooth((t-start)/.4)*smooth((52.444-t-i*.19)/1.18);
             if(fade<=0) continue;
             int color=COLORS[i];

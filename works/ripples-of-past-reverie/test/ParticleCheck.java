@@ -10,7 +10,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     private int count, starPlane, outlines;
     private int contacts, melody, bass, plucks;
     private int wishHead, ring, streams, goldHalos;
-    private double diary, booth, meters;
+    private double diary, booth, meters, dial;
     private final java.util.List<Integer> logTimes=new java.util.ArrayList<>();
     private int letters;
     private double letterX,letterY,letterZ;
@@ -77,6 +77,7 @@ public final class ParticleCheck implements Project.Points, Project.Models {
         if(id.equals("rem_cyrene:log_time")) logTimes.add((int)seconds);
         if(id.equals("rem_cyrene:booth")) booth=seconds;
         if(id.equals("rem_cyrene:meters")) meters=seconds;
+        if(id.equals("rem_cyrene:dawn_dial")) dial=seconds;
         if(id.equals("rem_cyrene:diary")) diary=seconds;
         add(id.hashCode()); add(x); add(y); add(z); add(rx); add(ry); add(rz); add(scale); add(seconds);
     }
@@ -200,6 +201,16 @@ public final class ParticleCheck implements Project.Points, Project.Models {
     public static void main(String[] args) throws Exception {
         var show=new Cyrene().load(Path.of("engine/out/rem/ripples-of-past-reverie"));
         var probe=new ParticleCheck();
+        double last=0;
+        for(int i=89*60;i<=90*60+36;i++) {
+            probe.dial=-1;
+            show.models(Frame.at(i,60),probe,"zh_piano");
+            if(probe.dial<last || probe.dial>1 ||
+                    show.skyTicks(i/60.)!=Math.round(17100+6200*probe.dial))
+                throw new AssertionError("时盘与天色不同步 "+i);
+            last=probe.dial;
+        }
+        if(last!=1) throw new AssertionError("时盘未到达晨曦刻度");
         if(!show.alternateCaptions() || show.captions().length!=28 || show.secondaryCaptions().length!=39)
             throw new AssertionError("原唱歌词行数错误");
         if(!java.util.Arrays.equals(show.audioTracks(),new String[]{"piano","zh_piano","en_piano","ja_piano"}))

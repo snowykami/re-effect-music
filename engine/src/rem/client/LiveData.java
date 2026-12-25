@@ -7,8 +7,8 @@ import rem.api.Project;
 
 /** 后台准备稳定快照，主线程一次切换；失败继续运行上一版。 */
 final class LiveData {
-    private record Stamp(FileTime modified,long bytes,Object key) {}
-    private static Stamp stamp(Path path) {
+    record Stamp(FileTime modified,long bytes,Object key) {}
+    static Stamp stamp(Path path) {
         if(path==null) return null;
         try {
             var a=Files.readAttributes(path,BasicFileAttributes.class);
@@ -24,6 +24,13 @@ final class LiveData {
     private int ticks;
     private boolean loading;
     String error="";
+    private final LiveAssets assets;
+    private final LiveBlocks blocks;
+    String status() {
+        if(!error.isEmpty()) return error;
+        if(!blocks.status().isEmpty()) return blocks.status();
+        return loading?"正在更新演出…":assets.status();
+    }
     LiveData(Director d) {
         this.d=d;
         json=d.folder.resolve("show.json");
@@ -41,6 +48,8 @@ final class LiveData {
             }
         }
         jar=candidate;
+        assets=new LiveAssets(d,jar);
+        blocks=new LiveBlocks(d);
         String external=System.getProperty("rem.morph");
         morph=external==null?null:Path.of(external);
         current=revision();
@@ -54,11 +63,16 @@ final class LiveData {
         if(current.equals(revision())) error="";
     }
     void tick() {
-        if(loading || ++ticks<10) return;
+        blocks.tick(assets);
+        if(++ticks<10) return;
         ticks=0;
+        assets.tick();
+        if(loading) return;
         var nextRevision=revision();
-        if(nextRevision.equals(current) || nextRevision.equals(failed)) return;
+        boolean rosterChanged=!Arrays.equals(d.tracks,AudioSource.available(d.folder,d.show.audioTracks()));
+        if(nextRevision.equals(current) && !rosterChanged || nextRevision.equals(failed)) return;
         loading=true;
+        long start=System.nanoTime();
         var previous=current;
         var oldProject=d.project;
         var oldShow=d.show;
@@ -70,7 +84,8 @@ final class LiveData {
                 if(!nextRevision.equals(revision())) { d.mc.execute(()->loading=false); return; }
                 boolean jarChanged=!Objects.equals(previous.jar,nextRevision.jar);
                 ProjectLoader loader=jarChanged?new ProjectLoader(jar):null;
-                if(loader!=null) StageProp.validate(loader);
+                var props=loader==null?null:StageProp.prepare(loader,
+                    oldProject.getClass().getClassLoader() instanceof ProjectLoader old?old:null);
                 Project project=jarChanged?loader.project():oldProject;
                 if(!project.id().equals(oldProject.id())) throw new IllegalArgumentException("作品标识不可变更");
                 Project.Show show=jarChanged || !Objects.equals(previous.json,nextRevision.json)?project.load(d.folder):oldShow;
@@ -113,7 +128,7 @@ final class LiveData {
                     d.chapters=chapters;
                     d.plannedShow=null;
                     d.tracks=tracks;
-                    if(jarChanged) StageProp.reload(loader);
+                    if(jarChanged) StageProp.reload(props);
                     if(!oldTrack.equals(index<0?"":tracks[index]) || !Objects.equals(oldAudio,nextAudio)
                         || (index>=0 && d.pcm==null && nextAudio!=null)) d.audio(index,samples);
                     else {
@@ -127,7 +142,7 @@ final class LiveData {
                     current=new Revision(nextRevision.json,audio==null?null:selectedStamp,nextRevision.jar,nextRevision.morph);
                     failed=null;
                     error="";
-                    System.out.println("REM 热重载完成");
+                    assets.done(jarChanged?"作品模组":show!=oldShow?"演出数据":audioChanged || rosterChanged?"音轨":"变形粒子",start);
                 });
             } catch(Exception | LinkageError | AssertionError failure) {
                 d.mc.execute(()->{

@@ -50,11 +50,22 @@ def operator():
         limb(knee,(0,-.468,0),[[0,82,0,0]],leg,6,12)
         upper,lower=[],[]
         for t in times:
-            z=.445+.34*move(t) if side>0 else .57+.019*sin(t*14)
-            y=.166 if side>0 else .232+.018*sin(t*28)
-            tilt=degrees(atan2(z,y))
-            bend=degrees(acos(hypot(y,z)/(2*LENGTH)))
-            upper.append([t,bend-tilt-3-4*move(t),0,0])
+            lean=(3+4*move(t))*pi/180
+            if side>0:
+                # 指向拨盘外圈握柄。先把腕点逆变换到肩坐标，再解肘关节。
+                a=(move(t)-.5)*tau*6.2/24
+                dx=.321-(.065+.272*cos(a))
+                dy=.65+.78*cos(lean)-1.267
+                dz=11.2-.78*sin(lean)-(10.47+.272*sin(a))
+                y=dy*cos(lean)-dz*sin(lean)
+                z=dz*cos(lean)+dy*sin(lean)
+            else:
+                dx=0
+                y=.232+.018*sin(t*28)
+                z=.57+.019*sin(t*14)
+            tilt=degrees(atan2(hypot(z,dx),y))
+            bend=degrees(acos(min(1,hypot(y,z,dx)/(2*LENGTH))))
+            upper.append([t,bend-tilt-(0 if side>0 else degrees(lean)),degrees(atan2(dx,z)),0])
             lower.append([t,-2*bend,0,0])
         arm='right' if side<0 else 'left'
         elbow=limb(torso,(side*5.5*UNIT,.78,0),upper,arm,0,6,1.7)
@@ -77,7 +88,7 @@ JAPANESE = {
     '音符拖尾':'軌跡','鼓点光环':'光輪','烟花':'花火','演出时间轴  /  四重奏':'進行表  /  四重奏',
     '舞台控制  ·  REM':'舞台制御  ·  REM','粒子负载':'粒子負荷','樱湾':'桜の入り江',
     '星夜':'星空','回放':'再生','声场':'音場','区块':'チャンク','时钟':'クロック',
-    '音符卷帘':'ピアノロール','烟花时序':'花火の進行','晨曦推杆':'夜明け調整',
+    '音符卷帘':'ピアノロール','烟花时序':'花火の進行','晨曦时盘':'夜明け調整',
 }
 
 
@@ -113,7 +124,7 @@ def panel_text(image, colors, row):
     label(20,680,220,56,'粒子负载','Load',36,colors[4])
     panels=[('樱湾','Cherry Bay'),('星夜','Starry Night'),('回放','Replay'),
             ('声场','Sound field'),('区块','Chunks'),('时钟','Clock'),('音符卷帘','Piano roll'),
-            ('烟花时序','Fireworks'),('晨曦推杆','Dawn fader')]
+            ('烟花时序','Fireworks'),('晨曦时盘','Dawn dial')]
     for i,(zh,en) in enumerate(panels):
         x,y=panel_origin(i)
         label(x+9,y+3,144,23,zh,en,21,colors[7])
@@ -222,12 +233,9 @@ def station():
     for i in range(15):
         for j in range(4):
             box(.83+i*.071,1.09,.884+j*.073,.062,.025,.061,3 if j else 0)
-    for i in range(9):
+    for i in range(7):
         box(-1.85+i*.21,1.09,.97,.033,.013,.53,0)
         box(-1.85+i*.21,1.103,.96+.19*sin(i*3.6),.123,.057,.079,4+i%3)
-    box(.32,1.09,.97,.068,.02,.61,0)
-    for i in range(8):
-        box(.201,1.09,.73+.067*i,.071,.02,.012,5)
     # 转椅。
     box(.75,0,1.7,.61,.08,.62,1)
     box(.75,.07,1.7,.12,.43,.12,3)
@@ -377,7 +385,7 @@ def meters():
                 d.rectangle((x,y,x+min(36,round((t-start)*15)),y+7),ink[j%3])
         x=8+round((t-79.88)*15)
         d.line((x,98,x,190),'#fff1cb',2)
-        # 推杆开始前倒计时，动作期间切换为晨曦推杆百分比。
+        # 拨盘开始前倒计时，动作期间切换为晨曦时盘百分比。
         u=max(0,min(1,(t-89.333)/1.111))
         push=u*u*(3-2*u)
         d.arc((202,113,263,174),135,405,'#36507a',6)
@@ -417,7 +425,64 @@ def meters():
     props.save('meters')
 
 
+def dial():
+    """从摄影机一侧读盘。24 小时环从深夜顺时针转到日出。"""
+    props.start()
+    props.atlas=props.atlas.resize((512,512),Image.Resampling.NEAREST)
+    d=ImageDraw.Draw(props.atlas)
+    def polar(a,r):
+        return (240+r*sin(a),240-r*cos(a))
+    def disc(r,c):
+        d.ellipse((240-r,240-r,240+r,240+r),fill=c)
+    for r,c in [(240,'#bc7636'),(231,'#ffe2a1'),(226,'#182d46'),(183,'#dcad64'),
+                (180,'#0e2039')]:
+        disc(r,c)
+    for i,c in enumerate(['#294c75','#b87549','#457f90','#614066']):
+        d.pieslice((65,65,415,415),i*90-123,i*90-33,fill=c)
+    disc(134,'#10283b')
+    for i in range(96):
+        a=(i/4-2.2)*tau/24
+        d.line([polar(a,187 if i%4==0 else 209),polar(a,221)],
+               '#ffe8a9' if i%4==0 else '#84bfc5',5 if i%4==0 else 2)
+        if i%12==0:
+            d.text(polar(a,155),f'{i//4:02}',font=ui_face(24,True),anchor='mm',fill='#fff1c4')
+    for i in range(16):
+        a=i*pi/8
+        d.polygon([polar(a,117 if i%2==0 else 79),polar(a+.22,42),polar(a,30),
+                   polar(a-.22,42)],fill='#b98c51' if i%2==0 else '#437989')
+    for x in (144,336):
+        d.ellipse((x-19,221,x+19,259),fill='#fff2bb')
+        if x<240:
+            d.ellipse((x-10,215,x+26,251),fill='#10283b')
+        else:
+            for i in range(8):
+                a=i*pi/4
+                d.line([(x+r*cos(a),240+r*sin(a)) for r in (23,31)],'#ffd66a',4)
+    def rim(i,y,r):
+        a=i*tau/64
+        return (r*cos(a),y,r*sin(a))
+    for i in range(64):
+        for bottom,top,r0,r1,c in [(0,.053,.356,.356,6),(.053,.074,.356,.345,2)]:
+            props.quad(props.root,[rim(i,bottom,r0),rim(i,top,r1),rim(i+1,top,r1),rim(i+1,bottom,r0)],c)
+        face=[]
+        for k in (i+1,i,None,None):
+            x,y,z=rim(k or 0,.074,.345 if k is not None else 0)
+            face.append([x,y,z,(240+238*z/.345)/512,(240-238*x/.345)/512])
+        props.root['faces'].append(face)
+    needle=props.bone(0,keys=[[0,0,46.5,0],[1,0,-46.5,0]])
+    # 让握柄对面的配重露在手外，俯拍也能看清转角。
+    props.box(-.226,.079,-.012,.507,.017,.024,2,needle)
+    props.box(-.233,.096,-.033,.064,.018,.066,10,needle)
+    props.box(-.227,.114,-.024,.048,.011,.048,5,needle)
+    props.box(.234,.096,-.039,.078,.068,.078,15,needle)
+    props.box(.229,.164,-.044,.088,.014,.088,10,needle)
+    props.box(-.055,.097,-.055,.11,.026,.11,2)
+    props.box(-.036,.123,-.036,.072,.032,.072,1)
+    props.save('dawn_dial')
+
+
 if __name__=='__main__':
+    dial()
     operator()
     station()
     log_time()

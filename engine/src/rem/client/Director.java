@@ -89,7 +89,7 @@ public final class Director {
     Frame now=new Frame(0);
     public Project.Pose pose;
     public volatile boolean free;
-    final Viewpoints viewpoints;
+    Viewpoints viewpoints;
     private net.minecraft.client.CameraType previousCamera;
     private Project.Pose lens;
     private int lensTicks;
@@ -210,7 +210,7 @@ public final class Director {
         }
         return false;
     }
-    private final Path preference, spectatorFile;
+    final Path preference, spectatorFile;
     private SpectatorPose spectator, savedSpectator, previousFree;
     private int spectatorTicks;
     private SpectatorPose initialSpectator(Minecraft m) {

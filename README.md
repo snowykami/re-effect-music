@@ -45,4 +45,4 @@
 
 [首次构建](docs/director.md#构建和验证) · [打包整合包](docs/modpack.md) · [AI 知识库](docs/README.md)
 
-作品 Java、道具/贴图与变形粒子支持免重启更新：修改后运行 `uv run "engine/build.py" <作品目录>`；仅模组用 `--mod-only`，仅演出数据用 `--data-only`。AI 修改作品后须同轮自动生成素材并构建。引擎、启动参数或地图区块重置需要重启，详见 [运行中更新](docs/director.md#运行中更新)。
+启动加 `--watch`，保存作品代码、模型、歌词或光影后自动构建，导演面板显示结果。试改地图用 `--isolated --watch`，只在临时副本更新方块。AI 修改作品后须同轮完成生成和构建。手动命令及限制见 [运行中更新](docs/director.md#运行中更新)。

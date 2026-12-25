@@ -1,6 +1,9 @@
 package rem.client;
 
 import com.google.gson.Gson;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.util.HashMap;
+import java.util.Map;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -18,12 +21,32 @@ final class StageProp {
     private static final ConcurrentHashMap<String,StageProp> CACHE=new ConcurrentHashMap<>();
     private static ProjectLoader resources;
     private static final java.util.Set<Identifier> dynamic=new java.util.HashSet<>();
-    static void reload(ProjectLoader next) {
-        CACHE.clear();
-        for(var id:dynamic) Minecraft.getInstance().getTextureManager().release(id);
-        dynamic.clear();
-        resources=next;
+    record Image(int width,int height,byte[] data) {
+        NativeImage unpack() {
+            var pixels=new NativeImage(width,height,false);
+            pixels.getPixelBytes().put(data);
+            return pixels;
+        }
     }
+    record Prepared(ProjectLoader loader,Map<String,Bone[]> models,Map<String,Image> images) {}
+    private static Prepared pending;
+    static void reload(Prepared next) {
+        ProjectLoader loader=next==null?null:next.loader;
+        CACHE.entrySet().removeIf(e->{
+            var key=Identifier.parse(e.getKey());
+            String base="assets/"+key.getNamespace()+"/";
+            return loader==null || !loader.same(resources,base+"rem_models/"+key.getPath()+".json")
+                || !loader.same(resources,base+"textures/rem_models/"+key.getPath()+".png");
+        });
+        dynamic.removeIf(id->{
+            if(loader!=null && loader.same(resources,file(id))) return false;
+            Minecraft.getInstance().getTextureManager().release(id);
+            return true;
+        });
+        resources=loader;
+        pending=next;
+    }
+    private static String file(Identifier id) { return "assets/"+id.getNamespace()+"/"+id.getPath(); }
     /** 切换前先解析作品模型和纹理，损坏资源不会清掉正在使用的缓存。 */
     static void validatePlan(ProjectLoader loader,rem.api.Project.Preload plan) throws IOException {
         if(plan==null) return;
@@ -33,13 +56,17 @@ final class StageProp {
             if(!loader.resourceNames().contains(file)) throw new IOException("缺少预热道具 "+id);
         }
     }
-    static void validate(ProjectLoader loader) throws IOException {
+    static Prepared prepare(ProjectLoader loader,ProjectLoader previous) throws IOException {
+        var models=new HashMap<String,Bone[]>();
+        var images=new HashMap<String,Image>();
         for(String name:loader.resourceNames()) {
             if(name.startsWith("assets/") && name.contains("/rem_models/") && name.endsWith(".json")) {
                 String png=name.replace("/rem_models/","/textures/rem_models/").replaceFirst("[.]json$",".png");
                 if(!loader.resourceNames().contains(png)) throw new IOException("缺少道具贴图 "+png);
+                if(loader.same(previous,name)) continue;
                 try(var reader=new java.io.InputStreamReader(loader.getResourceAsStream(name),java.nio.charset.StandardCharsets.UTF_8)) {
                     var bones=new Gson().fromJson(reader,Bone[].class);
+                    models.put(name,bones);
                     if(bones==null || bones.length==0) throw new IOException("道具缺少骨骼");
                     for(int i=0;i<bones.length;i++) {
                         var b=bones[i];
@@ -57,12 +84,17 @@ final class StageProp {
                 }
             }
             if(name.startsWith("assets/") && name.contains("/textures/rem_models/") && name.endsWith(".png")) {
+                if(loader.same(previous,name)) continue;
                 try(var stream=loader.getResourceAsStream(name);
                     var pixels=com.mojang.blaze3d.platform.NativeImage.read(stream)) {
-                    if(pixels.getWidth()<1 || pixels.getHeight()<1) throw new IOException("道具贴图无效");
+                    var bytes=pixels.getPixelBytes();
+                    byte[] data=new byte[bytes.remaining()];
+                    bytes.get(data);
+                    images.put(name,new Image(pixels.getWidth(),pixels.getHeight(),data));
                 }
             }
         }
+        return new Prepared(loader,models,images);
     }
     private static java.io.InputStream open(Identifier id) throws IOException {
         if(resources!=null) {
@@ -82,10 +114,12 @@ final class StageProp {
         texture=Identifier.parse(key.getNamespace()+":textures/rem_models/"+key.getPath()+".png");
         var path=Identifier.parse(key.getNamespace()+":rem_models/"+key.getPath()+".json");
         try(var reader=new java.io.InputStreamReader(open(path),java.nio.charset.StandardCharsets.UTF_8)) {
-            bones=new Gson().fromJson(reader,Bone[].class);
-            if(resources!=null) {
+            var baked=pending==null?null:pending.models.remove(file(path));
+            bones=baked!=null?baked:new Gson().fromJson(reader,Bone[].class);
+            if(resources!=null && !dynamic.contains(texture)) {
                 try(var stream=open(texture)) {
-                    var pixels=com.mojang.blaze3d.platform.NativeImage.read(stream);
+                    var image=pending.images.remove(file(texture));
+                    var pixels=image==null?NativeImage.read(stream):image.unpack();
                     Minecraft.getInstance().getTextureManager().register(texture,
                         new net.minecraft.client.renderer.texture.DynamicTexture(()->"REM 道具",pixels) {
                             { sampler=com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
