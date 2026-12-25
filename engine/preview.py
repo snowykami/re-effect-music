@@ -6,7 +6,7 @@ import stage
 import encoding
 import argparse, json, math, shutil, subprocess, tempfile
 import os, sys
-from workspace import root, out, select, slug, project, list_projects, game_dir
+from workspace import root, out, select, slug, project, list_projects, game_dir, tagged_out_path, prune_temp_dirs
 from runtime import discover
 from build import compile_to, prepare
 
@@ -39,9 +39,12 @@ quality.add_argument(
     "--master", action="store_true", help="2560×1440 120 帧，RGB 无损母版"
 )
 parser.add_argument("--stills", type=float, nargs="+", metavar="SEC", help="按指定秒数依次截取游戏画面 PNG")
+parser.add_argument("-o", "--output", type=Path, help="直接将导出的预览画面或截图保存到目标路径（自动带 preview- 前缀）并立即回收临时实例")
 parser.add_argument("--morph", type=Path, help="临时使用指定的粒子变形 JSON")
 parser.add_argument("--props", action="store_true", help="启用作品提供的道具展示机位")
 args = parser.parse_args()
+if args.output is not None and args.render is None and not args.stills:
+    parser.error("--output 仅用于 --render 或 --stills")
 if args.stills:
     if args.render is not None or args.at or any(not math.isfinite(t) or t<0 for t in args.stills):
         parser.error("截图需指定有效秒数，不与 --render 或 --at 并用")
@@ -115,9 +118,11 @@ test = args.test
 if test and info.get('testProbe') not in ('Probe','CutProbe'):
     parser.error('当前作品未配置实机测试')
 print('当前作品',name,flush=True)
+prune_temp_dirs()
 prepare(config, force=args.rebuild)
+temp_prefix = "rem-test-" if test else ("rem-preview-" if args.render else "rem-isolated-")
 game = (
-    Path(tempfile.mkdtemp(prefix="rem-director-"))
+    Path(tempfile.mkdtemp(prefix=temp_prefix))
     if test or args.isolated
     else game_dir(config)
 )
@@ -169,6 +174,23 @@ if args.render:
     print("视频编码",codec.split()[0],flush=True)
     sources = list((root / "engine/render").rglob("*.java"))
     visual_track=args.track or info["tracks"][0]
+    (game / "picture.meta.json").write_text(
+        json.dumps(
+            dict(
+                kind="preview",
+                workspace=name,
+                mode="stills" if args.stills else "render",
+                start=args.at,
+                frames=args.render,
+                fps=fps,
+                width=width,
+                height=height,
+                track=visual_track,
+            ),
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     extra += [
         f"-Drem.exportTrack={visual_track}",
         f"-Drem.frames={args.render}",
@@ -306,11 +328,23 @@ if f'Using shaderpack: {shaderpack.PACK}' not in report or 'disabling shaders' i
 if args.render and f"REM exported {args.render}" not in report:
     raise RuntimeError(log)
 if args.stills:
+    shots = []
     for i,t in enumerate(args.stills,1):
         shot=game/f"shot-{i:03}.png"
         if not shot.is_file():
             raise RuntimeError(f"缺少截图 {shot}")
-        print(f"{t:.3f} 秒  {shot}")
+        shots.append((t, shot))
+    if args.output is not None:
+        dest_dir = tagged_out_path(args.output, release=False)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        for t, shot in shots:
+            dest = dest_dir / shot.name
+            shutil.move(shot, dest)
+            print(f"{t:.3f} 秒  {dest}")
+        shutil.rmtree(game, ignore_errors=True)
+    else:
+        for t, shot in shots:
+            print(f"{t:.3f} 秒  {shot}")
     raise SystemExit()
 if args.render:
     picture=game/"picture.mp4"
@@ -322,7 +356,22 @@ if args.render:
             raise RuntimeError(f"输出尺寸、帧率或帧数不符，请检查 {game/'export.log'}")
     if info.get("trackVisuals"):
         picture.with_suffix(".track").write_text(visual_track,encoding="utf-8")
-    print("画面导出完成",picture,flush=True)
+    if args.output is not None:
+        if args.output.suffix.lower() in (".mp4", ".mov"):
+            dest = tagged_out_path(args.output, release=False)
+        else:
+            dest_dir = tagged_out_path(args.output, release=False)
+            dest = dest_dir / f"preview-{name}-{height}p{fps}.mp4"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(picture, dest)
+        if picture.with_suffix(".track").is_file():
+            shutil.move(picture.with_suffix(".track"), dest.with_suffix(".track"))
+        if (game / "picture.meta.json").is_file():
+            shutil.move(game / "picture.meta.json", dest.with_suffix(".meta.json"))
+        shutil.rmtree(game, ignore_errors=True)
+        print("画面导出完成",dest,flush=True)
+    else:
+        print("画面导出完成",picture,flush=True)
 if test and "REM passed" not in report:
     raise RuntimeError(log)
 
@@ -330,9 +379,11 @@ if test and helper=="CutProbe":
     for line in report.splitlines():
         if "REM cut " in line:
             print(line)
+    shutil.rmtree(game, ignore_errors=True)
 elif test:
     images = sorted((game / "screenshots").glob("*.png"))
-    (out / "shots").mkdir(exist_ok=True)
+    shots_dir = out / "preview-shots"
+    shots_dir.mkdir(exist_ok=True)
     names = [
         "intro-chord",
         "bridge",
@@ -357,5 +408,8 @@ elif test:
         "piano",
     ]
     assert len(images) == len(names)
-    for name, shot in zip(names, images):
-        shutil.copyfile(shot, out / "shots" / f"{name}.png")
+    for shot_name, shot in zip(names, images):
+        shutil.copyfile(shot, shots_dir / f"{shot_name}.png")
+    shutil.rmtree(game, ignore_errors=True)
+elif args.isolated and not args.render:
+    shutil.rmtree(game, ignore_errors=True)

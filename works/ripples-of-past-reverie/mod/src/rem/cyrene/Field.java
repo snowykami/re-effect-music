@@ -39,6 +39,15 @@ final class Field {
         }
         return grains;
     }
+    // 从林窗出场时渐入冷色天光。近灯掠过林冠，远灯只照山脊，避开麦田暖灯。
+    static void moonlight(Points p,double t) {
+        double gain=Cyrene.Score.smooth((t-47)/3.8)*Cyrene.Score.smooth((END-t)/1.6);
+        for(int i=-1;i<=1;i++) {
+            p.pointLight(-110+i*58,53,234,0x8dbfff,.175*gain,90);
+            p.pointLight(-110+i*43,32,198,0x86beeb,.094*gain,47);
+        }
+    }
+
     static void draw(Points p,double t,Cyrene.Score score) {
         var notes=score.notes();
         var camera=score.camera(t);

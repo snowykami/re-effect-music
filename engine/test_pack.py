@@ -1,5 +1,5 @@
-"""在独立客户端测试本机构建的离线包，保留日志与截图。"""
-import json, os, subprocess, sys, tempfile
+"""在独立客户端测试本机构建的离线包，失败时保留日志与截图，通过后回收临时目录。"""
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from zipfile import ZipFile
 from build import compile_to, root
@@ -44,6 +44,7 @@ def smoke(pack):
         raise RuntimeError(log)
     if 'REM pack passed' not in report or 'disabling shaders' in report or 'unknown soundEvent: rem_engine' in report:
         raise RuntimeError(log)
+    shutil.rmtree(game, ignore_errors=True)
 
 if __name__=='__main__':
     smoke(sys.argv[1])

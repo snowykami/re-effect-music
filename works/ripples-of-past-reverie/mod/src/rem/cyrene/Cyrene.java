@@ -155,6 +155,7 @@ public final class Cyrene implements Project {
         public void draw(Frame frame, Points points) {
             double t=frame.seconds();
             if(LAB) return;
+            if(t>47 && t<76) Field.moonlight(points,t);
             if(t>=50.667 && t<76) Field.draw(points,t,this);
             else Stage.draw(points,t,notes,harpPins,stars,strokes,flock);
             if(t>=89.78 && t<90.667) Ensemble.unfold(points,t,camera(t),camera(90.667));

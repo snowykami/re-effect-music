@@ -50,7 +50,7 @@ public final class Director {
             if(effects) transitions.draw(g,show.transitions(),t);
             float scale=Captions.scale(g,show);
             boolean swap=show.secondaryFirst(visualTrack()) && show.secondaryCaptions(visualTrack())!=null;
-            boolean panel=panelOpen(mc);
+            boolean panel=mc.gui.screen() instanceof Panel controls && !controls.compact;
             if(captions.title(g,show,visualTrack(),t,panel)) return;
             double shade=show.captionShade(t);
             if(shade>0) {
@@ -240,6 +240,7 @@ public final class Director {
         if(!free) previousCamera=mc.options.getCameraType();
         mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         free=true;
+        if(mc.gui.screen() instanceof Panel p && p.compact) mc.gui.setScreen(null);
         lens=eye;
         lensTicks=0;
         spectator=new SpectatorPose(eye.x(),eye.y()-mc.player.getEyeHeight(),eye.z(),eye.yaw(),eye.pitch());
@@ -423,6 +424,12 @@ public final class Director {
             return;
         }
         if(!EXPORTING) {
+            // 从聊天、暂停菜单或自由飞行返回时恢复底栏。离线导出不创建交互界面。
+            if(!free && mc.gui.screen()==null && mc.gui.overlay()==null) {
+                var bar=new Panel(this);
+                bar.compact=true;
+                mc.gui.setScreen(bar);
+            }
             sampleTicks(server.getTickCount());
             live.tick();
         }

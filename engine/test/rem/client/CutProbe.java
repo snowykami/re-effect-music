@@ -4,12 +4,30 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.input.*;
+import static com.mojang.blaze3d.platform.InputConstants.*;
 
 /** 在真实客户端跨过每个切点，区分定位等待与播放中断。 */
 public final class CutProbe implements ClientModInitializer {
     private Minecraft mc;
     private void run(Runnable action) throws Exception {
         CompletableFuture.runAsync(action,mc).get(15,TimeUnit.SECONDS);
+    }
+    private void key(int k) {
+        mc.keyboardHandler.keyPress(mc.getWindow().handle(),PRESS,new KeyEvent(k,0,0));
+    }
+    private void checkBar(Director d) {
+        if(!(mc.gui.screen() instanceof Panel panel) || !panel.compact || mc.mouseHandler.isMouseGrabbed())
+            throw new AssertionError("导演底栏或鼠标状态异常");
+        var left=new MouseButtonInfo(MOUSE_BUTTON_LEFT,0);
+        double x=10+(panel.width-20)*59.861/d.show.duration();
+        var hit=new MouseButtonEvent(x,panel.height-1,left);
+        var start=new MouseButtonEvent(x-10,panel.height-4,left);
+        if(panel.mouseClicked(new MouseButtonEvent(x,panel.height-31,left),false)
+            || !panel.mouseClicked(start,false) || !panel.mouseDragged(hit,10,3)
+            || !panel.mouseReleased(hit) || Math.abs(d.now.seconds()-59.861)>.001 || d.resume)
+            throw new AssertionError("底栏拖动定位失败");
     }
     private int waits;
     private boolean finished;
@@ -36,6 +54,29 @@ public final class CutProbe implements ClientModInitializer {
                 var d=Director.active;
                 if(d.show.transitions()==null || d.show.transitions().length==0)
                     throw new AssertionError("no cuts");
+                run(()->{
+                    d.clock.pause();
+                    d.resume=false;
+                    key(KEY_I);
+                    checkBar(d);
+                    key(KEY_I);
+                    if(!(mc.gui.screen() instanceof Panel panel) || panel.compact)
+                        throw new AssertionError("展开面板失败");
+                    key(KEY_ESCAPE);
+                    checkBar(d);
+                });
+                Thread.sleep(3500);
+                run(()->Screenshot.grab(mc.gameDirectory,mc.gameRenderer.mainRenderTarget(),message->{}));
+                run(()->{
+                    var bar=(Panel)mc.gui.screen();
+                    d.toggle();
+                    var click=new MouseButtonEvent(bar.width*.5,bar.height-3,
+                            new MouseButtonInfo(MOUSE_BUTTON_LEFT,0));
+                    if(!bar.mouseClicked(click,false) || !bar.mouseReleased(click) || !d.resume
+                            || Math.abs(d.now.seconds()-d.show.duration()*.5)>.001)
+                        throw new AssertionError("播放中点击底栏后未恢复");
+                    d.toggle();
+                });
                 int interrupted=0;
                 for(var cue:d.show.transitions()) {
                     // 片尾淡出不换场，也没有切点后一秒的播放区间。
@@ -88,6 +129,8 @@ public final class CutProbe implements ClientModInitializer {
                     d.shortcut(com.mojang.blaze3d.platform.InputConstants.KEY_C,false);
                     if(d.free || d.now.seconds()!=59) throw new AssertionError("return director");
                 });
+                Thread.sleep(600);
+                run(()->checkBar(d));
                 System.out.println("REM passed");
             } catch(Throwable e) {
                 e.printStackTrace();

@@ -46,3 +46,4 @@ if video:
 else:
     for name, shot in zip(['front','side','bridge','river','rain','islands','twins','returning'], images):
         shutil.copyfile(shot, public/f'midnight-{name}.png')
+shutil.rmtree(game, ignore_errors=True)

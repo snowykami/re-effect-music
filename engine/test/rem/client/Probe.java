@@ -16,12 +16,15 @@ public class Probe implements ClientModInitializer {
     private void key(int k) {
         m.keyboardHandler.keyPress(m.getWindow().handle(),InputConstants.PRESS,new KeyEvent(k,0,0));
     }
+    private boolean bottomBar() {
+        return m.gui.screen() instanceof Panel p && p.compact && !m.mouseHandler.isMouseGrabbed();
+    }
     private void drag(double target) {
         var panel=(Panel)m.gui.screen();
         var d=Director.active;
         var left=new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0);
         double x=10+(panel.width-20)*target/d.show.duration();
-        double y=panel.height-31;
+        double y=panel.height-(panel.compact?4:31);
         var point=new MouseButtonEvent(x,y-19,left);
         if(!panel.mouseClicked(new MouseButtonEvent(x-12,y,left),false)
            || !panel.mouseDragged(point,12,-19) || d.clock.playing()
@@ -64,10 +67,10 @@ public class Probe implements ClientModInitializer {
                     m.keyboardHandler.keyPress(m.getWindow().handle(),InputConstants.PRESS,shiftI);
                     if(!Director.panelOpen(m) || d.clock.in()!=d.now.seconds()) throw new AssertionError("panel Shift+I");
                     key(InputConstants.KEY_I);
-                    if(m.gui.screen()!=null) throw new AssertionError("close I");
+                    if(!bottomBar()) throw new AssertionError("close I");
                     d.clock.region(0,d.show.duration(),false);
                     m.keyboardHandler.keyPress(m.getWindow().handle(),InputConstants.PRESS,shiftI);
-                    if(m.gui.screen()!=null || d.clock.in()!=d.now.seconds()) throw new AssertionError("hidden Shift+I");
+                    if(!bottomBar() || d.clock.in()!=d.now.seconds()) throw new AssertionError("hidden Shift+I");
                     key(InputConstants.KEY_I);
                     m.keyboardHandler.keyPress(m.getWindow().handle(),InputConstants.REPEAT,new KeyEvent(InputConstants.KEY_I,0,0));
                     if(!Director.panelOpen(m) || d.clock.in()!=d.now.seconds()) throw new AssertionError("reopen I");
@@ -162,13 +165,13 @@ public class Probe implements ClientModInitializer {
                 run(()->{
                     var d=Director.active;
                     key(InputConstants.KEY_I);
-                    if(m.gui.screen()!=null) throw new AssertionError("hide panel");
+                    if(!bottomBar()) throw new AssertionError("hide panel");
                     key(InputConstants.KEY_SPACE);
                     m.keyboardHandler.keyPress(m.getWindow().handle(),InputConstants.REPEAT,new KeyEvent(InputConstants.KEY_SPACE,0,0));
                     if(!d.clock.playing()) throw new AssertionError("hidden play");
                     key(InputConstants.KEY_SPACE);
                     key(InputConstants.KEY_P);
-                    if(d.clock.playing() || d.effects || m.gui.screen()!=null) throw new AssertionError("hidden controls");
+                    if(d.clock.playing() || d.effects || !bottomBar()) throw new AssertionError("hidden controls");
                     key(InputConstants.KEY_P);
                     double before=d.now.seconds();
                     key(InputConstants.KEY_RIGHT);

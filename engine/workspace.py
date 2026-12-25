@@ -3,7 +3,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
+import tempfile
+import time
 
 root = Path(__file__).resolve().parents[1]
 out = root / 'engine/out'
@@ -96,3 +99,52 @@ def game_dir(config):
     if info.get('legacyDirector') and (legacy/'saves'/info.get('save',slug(config))/'level.dat').is_file():
         return legacy
     return out/'workspaces'/slug(config)
+
+def has_export_prefix(path: Path, prefix: str) -> bool:
+    resolved = path.resolve()
+    out_resolved = out.resolve()
+    if resolved != out_resolved and resolved.is_relative_to(out_resolved):
+        top = resolved.relative_to(out_resolved).parts[0]
+        if top.startswith(prefix):
+            return True
+    return path.name.startswith(prefix)
+
+def tagged_out_path(target: Path, release: bool = False) -> Path:
+    """确保落盘到 engine/out 的视频/截图产物或其顶层子目录带有 preview- 或 release- 前缀。"""
+    prefix = 'release-' if release else 'preview-'
+    other = 'preview-' if release else 'release-'
+    if has_export_prefix(target, other):
+        raise SystemExit(f'输出路径 {target} 的前缀与当前模式（{prefix[:-1]}）冲突')
+    if has_export_prefix(target, prefix):
+        return target
+    resolved = target.resolve()
+    out_resolved = out.resolve()
+    if resolved != out_resolved and resolved.is_relative_to(out_resolved):
+        rel_parts = list(resolved.relative_to(out_resolved).parts)
+        rel_parts[0] = prefix + rel_parts[0]
+        fixed = out.joinpath(*rel_parts)
+    else:
+        fixed = target.with_name(prefix + target.name)
+    print(f'已自动补齐导出标记前缀：{fixed}', flush=True)
+    return fixed
+
+def prune_temp_dirs(max_age_hours: float = 6.0):
+    """自动清理系统临时目录中超过指定时长未修改的 REM 孤儿临时实例。"""
+    cutoff = time.time() - max_age_hours * 3600
+    prefixes = ('rem-preview-', 'rem-director-', 'rem-test-', 'rem-isolated-', 'rem-pack-', 'rem-stage-', 'rem-lyrics-')
+    try:
+        entries = list(Path(tempfile.gettempdir()).iterdir())
+    except OSError:
+        return
+    for item in entries:
+        if not item.name.startswith(prefixes):
+            continue
+        try:
+            if item.is_symlink() or item.stat().st_mtime > cutoff:
+                continue
+            if item.is_dir():
+                shutil.rmtree(item, ignore_errors=True)
+            else:
+                item.unlink(missing_ok=True)
+        except OSError:
+            pass

@@ -106,7 +106,7 @@ uv run "engine/check.py"
 uv run "engine/preview.py" --test
 ```
 
-`check.py` 以 MC 分镜脚本为参照，逐帧检查位置、朝向、横滚和视场角，同时检查时钟、插值及特效数值。`--test` 用临时世界和静音 PCM 实测按键、鼠标拖动定位及松手恢复播放、声卡时钟、跨段定位、循环和退出，成功后将实机截图保存到 `engine/out/shots/`。脚本的离线测试账号无法登录 Realms。
+`check.py` 以 MC 分镜脚本为参照，逐帧检查位置、朝向、横滚和视场角，同时检查时钟、插值及特效数值。`--test` 用临时世界和静音 PCM 实测按键、鼠标拖动定位及松手恢复播放、声卡时钟、跨段定位、循环和退出，成功后将实机截图保存到 `engine/out/preview-shots/` 并自动回收临时实例。脚本的离线测试账号无法登录 Realms。
 
 修改作品地图生成脚本后重新运行对应 `world.py`，并用 `--isolated` 在临时副本中验收（已有游玩存档不会自动覆盖区块）。参考案例见 [Endless Dreams 场景文档](../works/endless-dreams/docs/scene.md)。
 
@@ -139,8 +139,10 @@ uv run "engine/preview.py" --test
 
 ```sh
 uv run "engine/preview.py" <作品目录> --render <帧数>
-uv run "engine/mux.py" --workspace <作品目录> "上一步临时目录/picture.mp4" "engine/out/preview-1080p60.mp4"
+uv run "engine/mux.py" --workspace <作品目录> --clean-source "上一步临时目录/picture.mp4" "engine/out/preview-1080p60.mp4"
 ```
+
+所有写入 `engine/out/` 的预览文件与审片目录统一使用 `preview-` 前缀，正式全曲成片与母带目录统一使用 `release-` 前缀（传入无前缀路径时会自动补齐对应前缀）。`preview.py` 支持加 `-o engine/out/preview-<批次>` 直接落盘画面或 `--stills` 截图并立即回收临时实例；`mux.py` 支持分段或全曲预览音画封装，省略输出路径时自动按前缀命名，加 `--clean-source` 可在封装后立即清理源临时目录。
 
 导出实例不接管鼠标。加 `--background` 后，MC 启动并进入演出时隐藏窗口，终端每秒显示画面进度、处理速度和预计剩余时间。前台导出也显示在窗口标题栏。帧数按已交给编码器的画面统计，收尾后再封装音轨和章节。进度不进入成片。后台导出仍需要图形桌面，保持电脑唤醒。
 
@@ -149,13 +151,13 @@ uv run "engine/mux.py" --workspace <作品目录> "上一步临时目录/picture
 2K60 高清预览使用 H.264，目标平均 50 Mbps，峰值参数 65 Mbps；4K120 全曲成片使用 HEVC Main 10，硬编目标 150 Mbps。封装时加 `--track mix` 可输出单条立体声混音轨，省略该选项时按作品的 `exportTracks` 分轨（具体帧数按作品总时长 × 帧率计算，实操示例见 [Endless Dreams 导出记录](../works/endless-dreams/docs/troubleshooting.md#验收参数与全曲导出命令)）：
 
 ```sh
-# 2K60 预览
+# 2K60 预览（默认 preview- 前缀）
 uv run "engine/preview.py" <作品目录> --background --qhd --render <帧数>
-uv run "engine/mux.py" --workspace <作品目录> --track mix "上一步临时目录/picture.mp4" "engine/out/preview-1440p60.mp4"
+uv run "engine/mux.py" --workspace <作品目录> --track mix --clean-source "上一步临时目录/picture.mp4" "engine/out/preview-1440p60.mp4"
 
-# 4K120 成片
+# 4K120 成片（--release 强制校验全曲帧数并使用 release- 前缀）
 uv run "engine/preview.py" <作品目录> --uhd --render <帧数>
-uv run "engine/mux.py" --workspace <作品目录> --track mix "上一步临时目录/picture.mp4" "engine/out/master-4K120.mp4"
+uv run "engine/mux.py" --workspace <作品目录> --track mix --release --clean-source "上一步临时目录/picture.mp4" "engine/out/release-4K120.mp4"
 ```
 
 导出实例按帧号除以输出帧率求值，REM 在单人地图中重放镜头、粒子和字幕，直接异步回读主颜色缓冲并由专用线程送入 FFmpeg。无需安装 Replay Mod。封装保留视频并加入音轨和章节。输出文件重名时需另选名称。
